@@ -1,0 +1,91 @@
+{
+  "version": "1.0.0",
+  "role": "gameGround",
+  "frame": "SIM-1",
+  "axes": ["east", "up", "south"],
+  "unit": "m",
+  "zeroY": "game-coast",
+  "field": {
+    "surveyed": false,
+    "verticalDatum": null,
+    "originElevationM": null,
+    "horizontalErrorM": null,
+    "verticalErrorM": null
+  },
+  "source": {
+    "path": "data/survey/terrain/ground.json",
+    "sha256": "01adfbaa9ff962996e532235a801c5e9baad77035a88cc37c6e974fe87813eba",
+    "bytes": 582689,
+    "grade": "C",
+    "grid": {
+      "x": -2352,
+      "z": -1312,
+      "step": 4,
+      "cols": 1024,
+      "rows": 544
+    },
+    "count": 558625,
+    "quantizationM": 0.01,
+    "rangeM": [0, 205.51],
+    "scope": "网页用拟合网格，未含运行时局部整平或地面查询修正。"
+  },
+  "upstream": {
+    "record": "not-code/terrain.md",
+    "locator": "数据来源和署名",
+    "pipeline": [
+      "source-code/terrain/survey.py",
+      "source-code/terrain/fit.py",
+      "source-code/terrain/pack.py"
+    ],
+    "nominalArcSeconds": 1,
+    "products": [
+      {
+        "id": "Copernicus DEM GLO-30",
+        "source": "https://doi.org/10.5270/ESA-c5d3d65",
+        "terms": "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM"
+      },
+      {
+        "id": "Mapzen Terrain Tiles / Skadi",
+        "source": "https://registry.opendata.aws/terrain-tiles/",
+        "terms": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md"
+      },
+      {
+        "id": "DeltaDTM v1.1",
+        "source": "https://doi.org/10.4121/21997565.v4",
+        "terms": "https://creativecommons.org/licenses/by/4.0/"
+      }
+    ],
+    "scope": "上游高程产品按项目记录列出。裁切、偏移、融合和拟合见脚本。未重新获取或分发栅格，许可和完整署名见来源页。"
+  },
+  "stages": [
+    {
+      "id": "decoded",
+      "module": "heightmap.ts",
+      "reader": "unpack",
+      "scope": "解出打包厘米高程，按 Float32 米读取。"
+    },
+    {
+      "id": "adjusted",
+      "module": "field-grades.ts",
+      "reader": "levelFields",
+      "scope": "对完整网格做局部整平。"
+    },
+    {
+      "id": "grid",
+      "module": "relief.ts",
+      "reader": "gridHeight",
+      "scope": "在已整平地面查三角形插值，另处理隧道切口。"
+    },
+    {
+      "id": "terrain",
+      "module": "relief.ts",
+      "reader": "terrainHeight",
+      "scope": "含运动场边和局部挡墙两侧的游戏地面。未查角色支撑、楼面、桥面、水面。"
+    }
+  ],
+  "decoded": {
+    "format": "Int16LE cm",
+    "sha256": "fce17ea33e59ee8261ba54656e52d6045d92712c14772984c53ee4c6d2bb382e",
+    "zeroCount": 128105
+  }
+}

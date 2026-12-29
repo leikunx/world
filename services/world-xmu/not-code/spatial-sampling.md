@@ -10,6 +10,28 @@
 - [项目网格](../data/survey/terrain/ground.json)的 grid 为 1024 × 544 个 4 米单元，含边 558625 点。覆盖 [X −2352 至 1744，Z −1312 至 864](../not-code/terrain.md)。原文件连同其他字段 582689 字节，SHA-256 前 16 位 `01adfbaa9ff96299`。其编码与下表不同，不能拿文件字节数直接推算放大倍数。
 - [SIM-1](../test/dataset/坐标系统.json)原点 118.100°E、24.437°N，东、上、南，单位米。游戏海岸零面与现场高程基准之间的联系未知。厘米整数的理论舍入误差至多 0.005 米，仅指编码，同址平面和垂直误差均未知。区分无数据、零高度和多层支撑面。[现有原型](../source-code/terrain/spatial/ground-tiles.ts)一块只表示连续地面，桥面、楼面、梯面、水面另查[分层数据](../data/survey/spatial/route.schema.json)，不得按同一平面位置择最高值替代。
 
+## 取高时保留来源和处理阶段
+
+[整图来源记录](../data/survey/spatial/ground-source.json)对应网页使用的完整地形文件，列有版本、摘要、单位、游戏零面和未测项。上游 Copernicus DEM、Mapzen Terrain Tiles、DeltaDTM 的使用范围、改编与署名见[地形资料](terrain.md#数据来源和署名)。这里只读已有游戏网格，不复算上游融合。游戏网格按 C 级读取，以下差值是 D 级计算。基准、现场误差均不能从网格推导。
+
+按 [6c1913919 的完整游戏场景](https://github.com/leikunx/world/tree/6c1913919/services/world-xmu/source-code/frontend-web-ux)逐个比较原有的 558625 个顶点。第一列是处理顺序，末列为后一阶段减前一阶段的最大绝对差处，保留正负号。超过一厘米按未取整读数严格大于 0.01 游戏米计，便于区分细微浮点变化。
+
+| 取高阶段                                                                                                                                            | 改变的顶点数 | 差值绝对值超过一厘米 | 最大处 X,Z 与有符号差  |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- | -----------: | -------------------: | ---------------------- |
+| [原文件解码](../source-code/frontend-web-ux/src/pages/home/heightmap.ts)至[局部整平](../source-code/frontend-web-ux/src/pages/home/field-grades.ts) |         2130 |                 2091 | (1216, −684) −10.230 m |
+| 局部整平至 [gridHeight](../source-code/frontend-web-ux/src/pages/home/relief.ts)                                                                    |            0 |                    0 | 无                     |
+| gridHeight 至 terrainHeight                                                                                                                         |          532 |                  420 | (−180, 220) −9.940 m   |
+| 原文件解码至 terrainHeight                                                                                                                          |         2592 |                 2462 | (1216, −688) −10.170 m |
+
+同一顶点可在多处改变，各行不能相加。后两种查询还会涉及切口、场边和挡墙。顶点处一致不能代表格内处处一致。上述差值不代表现场高差、数据错误或角色脚下落差。生成分块清单时应区分所用函数及其代码版本，不可只记一个 `ground.json` 文件名。
+
+[只读复算](../source-code/terrain/tests/spatial-ground.mjs)核对原文件 SHA-256 和解码后的 `decoded` 摘要。后者按 Z 递增、行内 X 递增将米值还原为有符号小端两字节厘米整数，仅对这串数值取摘要。没有块头或空码。128105 个零高度仍保留为零。报告只输出汇总，不输出网格。数值来自完整开发网格，不涵盖分段加载过程或线上状态。
+
+```sh
+bun --no-env-file source-code/terrain/tests/spatial-ground.mjs
+bun --no-env-file test ./source-code/terrain/tests/spatial-ground.test.mjs
+```
+
 ## 两种范围的容量
 
 [现有分块原型](../source-code/terrain/spatial/ground-tiles.ts)使用 64 字节块头，小端有符号 16 位厘米值，−32768 留为空值，数值范围 −327.67 至 327.67 游戏米。下表含共边重复和块头，按 1 MiB = 1048576 字节计。不包括缓存、目录、压缩封装、网络请求、对齐和多层通行图。右栏为假设每点 4 字节、块头不变的容量对照，未实现另一编码。
