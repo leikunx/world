@@ -20,6 +20,12 @@ Pass the opening map from the HTML loader and remove its property from the page 
 - Models use gzip unless `rawModel(name)` returns true. The caller handles any additional decoding. Use `textureImage(name, needed)` for WebP payloads, including images split across binary parts. Part lengths must be below 100,000 bytes.
 - Use a live `needed` predicate for optional work. A superseded view rejects with the supplied symbol. An interrupted foreground or automatic read may retry a failed part once. Completed parts remain cached.
 
+### Network estimates and events
+
+Read `networkConnection()` from `@libraries/world-resources/network-events` in a browser. Apply the service's own data saver, latency and visibility checks even if the connection cannot send events. Keep online and visibility listeners on the host.
+
+Use `watchNetworkChanges(link, check, "page")` for a page queue. A short-lived texture pass should save the result of `watchNetworkChanges(link, check, "view")` and call `stop?.()` on exit. A view subscribes only when it can detach again.
+
 ### Checking content-addressed downloads
 
 For `splitAsset` URLs with an eight-character base64url SHA-256 prefix, import the standalone subpath. This does not start a queue or attach listeners.

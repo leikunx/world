@@ -1,11 +1,11 @@
+import { networkConnection, watchNetworkChanges } from "@libraries/world-resources/network-events";
 import { allowPrefetch } from "./model-parts";
 import { Texture } from "three";
 import { assetPaths } from "./model-bytes";
 export { modelBytes } from "./model-bytes";
 const assets = assetPaths();
 
-type Connection = EventTarget & { saveData?: boolean; effectiveType?: string; downlink?: number };
-const connection = (navigator as Navigator & { connection?: Connection }).connection;
+const connection = networkConnection();
 const disabled = new URLSearchParams(location.search).get("prefetch") === "0";
 function image(url: string, priority: "low" | "high") {
   const img = new Image();
@@ -80,10 +80,11 @@ export function campusTextures(compact: boolean) {
     // A map can switch layers while an idle callback or a download is pending.
     // Keep decoded images available, but detach observers and drop the queue.
     const stop = () => {
+      if (stopWarming !== stop) return;
+      stopWarming = undefined;
       document.removeEventListener("visibilitychange", resume);
       window.removeEventListener("online", resume);
-      connection?.removeEventListener("change", resume);
-      if (stopWarming === stop) stopWarming = undefined;
+      detach?.();
     };
     const resume = async () => {
       if (busy || stopWarming !== stop || !allowPrefetch()) return;
@@ -102,7 +103,7 @@ export function campusTextures(compact: boolean) {
     };
     stopWarming = stop;
     window.addEventListener("online", resume);
-    connection?.addEventListener("change", resume);
+    const detach = watchNetworkChanges(connection, resume, "view");
     document.addEventListener("visibilitychange", resume);
     if (window.requestIdleCallback) window.requestIdleCallback(resume);
     else setTimeout(resume, 250);

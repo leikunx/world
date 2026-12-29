@@ -1,28 +1,23 @@
+import { networkConnection, watchNetworkChanges } from "@libraries/world-resources/network-events";
 import {
   canPrefetchOn,
   promotePart,
   retryableInterruption,
-  type NetworkHints,
   type PartDemand,
 } from "@libraries/world-resources/part-policy";
 
-type Connection = EventTarget & NetworkHints;
 const requests = new Map<string, { demand: PartDemand; result: Promise<ArrayBuffer> }>();
 const pending = new Map<string, { start: () => void; demand: PartDemand }>();
 let active = 0;
 let speculative = 0;
 let watching = false;
 
-function connection() {
-  return (navigator as Navigator & { connection?: Connection }).connection;
-}
-
 function isOffline() {
   return navigator.onLine === false;
 }
 
 export function allowPrefetch() {
-  const network = connection();
+  const network = networkConnection();
   return (
     !document.hidden &&
     !isOffline() &&
@@ -113,7 +108,7 @@ export function prefetch(urls: string[], relevant: () => boolean = () => true) {
     watching = true;
     document.addEventListener("visibilitychange", pump);
     window.addEventListener("online", pump);
-    connection()?.addEventListener?.("change", pump);
+    watchNetworkChanges(networkConnection(), pump, "page");
   }
   const start = () =>
     relevant() &&

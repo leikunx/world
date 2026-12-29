@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/resources.ts",
+    "./network-events": "./src/network-events.ts",
     "./part-integrity": "./src/part-integrity.ts",
     "./part-policy": "./src/part-policy.ts",
     "./tests/page": "./tests/page.ts"
@@ -15,6 +16,7 @@
   ],
   "scripts": {
     "test": "bun test tests",
+    "test:network": "bun test tests/network-events.test.ts",
     "test:integrity": "bun test tests/part-integrity.test.ts"
   }
 }

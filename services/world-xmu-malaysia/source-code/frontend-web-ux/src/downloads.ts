@@ -1,14 +1,13 @@
+import {
+  networkConnection,
+  watchNetworkChanges,
+  type NetworkConnection,
+} from "@libraries/world-resources/network-events";
 import { expectedPartDigest, verifyPartDigest } from "@libraries/world-resources/part-integrity";
 
 type Part = readonly [url: string, length: number];
 export type Resource = string | { full: Part[]; compact?: Part[] };
 type Job = { request: Promise<ArrayBuffer>; controller: AbortController; background: boolean };
-type Link = EventTarget & {
-  saveData?: boolean;
-  effectiveType?: string;
-  downlink?: number;
-  rtt?: number;
-};
 type Transfer = (url: string, options: RequestInit) => Promise<Response>;
 type RetryStore = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 const retryKey = "world-xmu-malaysia.v1.failed-assets";
@@ -18,7 +17,7 @@ function parts(asset: Resource, compact = false): readonly Part[] {
   return compact && asset.compact ? asset.compact : asset.full;
 }
 
-export function economical(link?: Partial<Link>) {
+export function economical(link?: NetworkConnection) {
   return !!(
     link &&
     (link.saveData ||
@@ -78,12 +77,12 @@ export class Downloads {
 
   connect() {
     if (this.optOut) return;
-    const connection = (navigator as Navigator & { connection?: Link }).connection;
+    const connection = networkConnection();
     const check = () => this.allow(!document.hidden && navigator.onLine && !economical(connection));
     document.addEventListener("visibilitychange", check);
     window.addEventListener("online", check);
     window.addEventListener("offline", check);
-    connection?.addEventListener("change", check);
+    watchNetworkChanges(connection, check, "page");
     check();
   }
 

@@ -489,6 +489,22 @@ try {
     assert.equal((await resources(saver)).filter(detail).length, 0);
     await saver.context().close();
   }
+  const partial = await open("/campus?mode=sandbox", false, {
+    saveData: true,
+    effectiveType: "4g",
+    downlink: 10,
+    addEventListener: null,
+    removeEventListener: null,
+  });
+  await partial.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
+  assert.equal((await resources(partial)).filter(detail).length, 0);
+  await partial.click("#start");
+  await partial.waitForSelector('body.playing[data-detail="ready"]');
+  assert((await resources(partial)).some(detail));
+  await beforeUnload(partial);
+  await partial.context().close();
   for (const [path, scene] of [
     ["/sky-view", "whitebox"],
     ["/sky-view?mode=whitebox", "whitebox"],

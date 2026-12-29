@@ -457,6 +457,31 @@ test("idle requests start after first play, respect Data Saver and cap at two lo
   expect(new Set(files.map((f) => f.file)).size).toBe(files.length);
 });
 
+async function locateOnDetailedMap(page: Page) {
+  await page.keyboard.press("m");
+  await waitMap(page);
+  await page.locator("[data-action=locate]").click();
+  await expect
+    .poll(async () => (await names(page)).some((k) => /^granite-\d+-/.test(k)))
+    .toBe(true);
+  await waitMap(page);
+}
+
+test("data saver without connection events still allows a detailed map on demand", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "connection", {
+      value: { saveData: true, effectiveType: "4g", downlink: 10 },
+    });
+  });
+  await page.goto("/?place=field");
+  await ready(page);
+  await afterStartup(page);
+  expect((await names(page)).filter((file) => detailedFiles.has(file))).toEqual([]);
+  await locateOnDetailedMap(page);
+});
+
 test("offline, hidden and slow states suspend hints while map details remain available on demand", async ({
   page,
 }) => {
@@ -482,13 +507,7 @@ test("offline, hidden and slow states suspend hints while map details remain ava
     Reflect.deleteProperty(document, "hidden");
     document.dispatchEvent(new Event("visibilitychange"));
   });
-  await page.keyboard.press("m");
-  await waitMap(page);
-  await page.locator("[data-action=locate]").click();
-  await expect
-    .poll(async () => (await names(page)).some((k) => /^granite-\d+-/.test(k)))
-    .toBe(true);
-  await waitMap(page);
+  await locateOnDetailedMap(page);
   expect((await status()).low).toBe(4);
   expect(await active()).toBe(0);
 });
