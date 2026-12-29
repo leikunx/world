@@ -40,6 +40,7 @@ import {
   atlasRequest,
   bindAtlasPlaces,
   bindAtlasDrag,
+  bindAtlasMotion,
   bindAtlasOrbit,
   placeSearch,
   readView,
@@ -187,8 +188,7 @@ export function atlas(world: World) {
     mode: MapMode = "whitebox",
     selected: Place | undefined,
     angle = 0;
-  let automatic = true,
-    interacting = false;
+  let automatic = true;
   let location = getSaved() ?? spawn;
   const center = new T.Vector3(),
     eye = new T.Vector3();
@@ -500,6 +500,7 @@ export function atlas(world: World) {
   }
   function afterFrame() {
     if (!active || touring !== "idle") return;
+    motion.rendered();
     if (document.body.dataset.atrium) return;
     trail();
     const azimuth = controls.getAzimuthalAngle();
@@ -624,18 +625,14 @@ export function atlas(world: World) {
       select(custom(x, z), false);
     }
   });
-  controls.addEventListener("start", () => {
-    interacting = true;
-  });
-  controls.addEventListener("end", () => {
-    interacting = false;
-  });
-  controls.addEventListener("change", () => {
-    if (active) {
-      if (interacting) automatic = false;
+  const motion = bindAtlasMotion(
+    controls,
+    () => active,
+    (manual) => {
+      if (manual) automatic = false;
       frames.request();
-    }
-  });
+    },
+  );
   function tick(now: number) {
     if (touring !== "running" || !active) return;
     const t = clock.advance(now);
@@ -759,7 +756,7 @@ export function atlas(world: World) {
       controls.enabled = false;
       touches.clear();
       tap = undefined;
-      interacting = false;
+      motion.cancel();
       el("atlas").hidden = true;
     },
     selected: () => selected,

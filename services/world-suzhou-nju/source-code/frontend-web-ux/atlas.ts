@@ -38,6 +38,7 @@ import {
   atlasRequest,
   bindAtlasPlaces,
   bindAtlasDrag,
+  bindAtlasMotion,
   bindAtlasOrbit,
   placeSearch,
   readView,
@@ -88,8 +89,7 @@ export function atlas(world: World) {
     mode: MapMode = "whitebox",
     selected: Place | undefined,
     angle = 0;
-  let automatic = true,
-    interacting = false;
+  let automatic = true;
   let location = getSaved() ?? spawn;
   const center = new T.Vector3(),
     eye = new T.Vector3();
@@ -387,12 +387,9 @@ export function atlas(world: World) {
       ...landmarks,
     ]),
   );
-  const renderedEye = new T.Vector3();
-  const renderedTarget = new T.Vector3();
   function afterFrame() {
     if (!active || touring !== "idle") return;
-    renderedEye.copy(camera.position);
-    renderedTarget.copy(target);
+    motion.rendered();
     // Reading viewport dimensions between label writes forces synchronous
     // style updates on mobile. Use the same snapshot for the entire frame.
     viewportWidth = innerWidth;
@@ -483,9 +480,9 @@ export function atlas(world: World) {
   let tap: PointerEvent | undefined;
   const touches = new Set<number>();
   function cancelGesture() {
-    if (!touches.size && !interacting) return;
+    if (!touches.size && !motion.interacting) return;
     tap = undefined;
-    interacting = false;
+    motion.cancel();
     for (const id of touches) {
       if (markerRoot.hasPointerCapture(id)) markerRoot.releasePointerCapture(id);
     }
@@ -562,28 +559,17 @@ export function atlas(world: World) {
       select(custom(x, z), false);
     }
   });
-  controls.addEventListener("start", () => {
-    interacting = true;
-  });
-  controls.addEventListener("end", () => {
-    interacting = false;
-  });
-  controls.addEventListener("change", () => {
-    if (active) {
-      if (interacting) {
-        // OrbitControls can report tiny rounding errors as zoom changes at
-        // either limit. Keep the sharp frame until the view actually moves.
-        if (
-          camera.position.distanceToSquared(renderedEye) < 1e-16 &&
-          target.distanceToSquared(renderedTarget) < 1e-16
-        )
-          return;
+  const motion = bindAtlasMotion(
+    controls,
+    () => active,
+    (manual) => {
+      if (manual) {
         automatic = false;
         frames.motion();
       }
       frames.request();
-    }
-  });
+    },
+  );
   function tick(now: number) {
     if (touring !== "running" || !active) return;
     const t = clock.advance(now);

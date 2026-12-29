@@ -328,6 +328,62 @@ export function bindAtlasOrbit<V extends OrbitVector<V>>(
   };
 }
 
+// OrbitControls can emit a change at a zoom limit from rounding alone.
+// Compare with the last drawing, so small deltas still accumulate into motion.
+export function bindAtlasMotion<
+  V extends {
+    clone(): V;
+    copy(v: V): V;
+    distanceToSquared(v: V): number;
+  },
+>(
+  controls: {
+    object: { position: V };
+    target: V;
+    addEventListener(type: "start" | "end" | "change", listener: () => void): void;
+  },
+  active: () => boolean,
+  change: (manual: boolean) => void,
+) {
+  const {
+    object: { position },
+    target,
+  } = controls;
+  const eye = position.clone();
+  const center = target.clone();
+  let interacting = false;
+  let drawn = false;
+  function cancel() {
+    interacting = false;
+  }
+  controls.addEventListener("start", () => {
+    interacting = true;
+  });
+  controls.addEventListener("end", cancel);
+  controls.addEventListener("change", () => {
+    if (!active()) return;
+    if (
+      interacting &&
+      drawn &&
+      position.distanceToSquared(eye) < 1e-16 &&
+      target.distanceToSquared(center) < 1e-16
+    )
+      return;
+    change(interacting);
+  });
+  return {
+    cancel,
+    get interacting() {
+      return interacting;
+    },
+    rendered() {
+      eye.copy(position);
+      center.copy(target);
+      drawn = true;
+    },
+  };
+}
+
 type Drag = { PAN: number; ROTATE: number };
 
 export function bindAtlasDrag(
