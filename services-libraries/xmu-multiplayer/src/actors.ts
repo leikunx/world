@@ -129,7 +129,7 @@ class Walker {
         ? "car" + (p.edition ?? p.electric)
         : (p.character ?? p.avatar) + ":" + p.skin;
     const extra = p.mode === "bike" || p.mode === "boat" || p.mode === "chute" ? p.mode : undefined;
-    const next = k + (extra ?? "");
+    const next = k + (extra ?? "") + (p.paddle ?? "");
     if (next === this.last || performance.now() < this.retryAt) return;
     this.last = next;
     const generation = ++this.change;
@@ -196,7 +196,7 @@ class Walker {
     }
     const d = camera.position.distanceTo(v);
     this.point.copy(v);
-    this.point.y += 2.25;
+    this.point.y += p.paddle === "kayak" ? 1.61 : 2.25;
     this.point.project(camera);
     const shown =
       !hide &&

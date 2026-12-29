@@ -17,7 +17,7 @@ async function observe(p: Page) {
   const sent: Motion[] = [];
   const received: number[] = [];
   p.on("websocket", (ws) => {
-    if (!ws.url().endsWith("/api/campus/live")) return;
+    if (new URL(ws.url()).pathname !== "/api/campus/live") return;
     ws.on("framereceived", ({ payload }) => {
       const m: Down = JSON.parse(String(payload));
       if (m.type === "steps") for (const step of m.updates) received.push(step[5]);

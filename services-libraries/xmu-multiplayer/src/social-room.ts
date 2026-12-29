@@ -12,6 +12,7 @@ import {
   tag,
   validList,
   validMotion,
+  waterCentre,
   type Invitation,
   type SceneShot,
   type Up,
@@ -88,6 +89,9 @@ export class Campus {
       g.close(4013, "Slow connection");
       return;
     }
+    // Only an admitted connection can refresh the active seat from persistent marks.
+    const admitted = current ?? g;
+    admitted.paddleStamp = marks.some((mark) => mark.site === waterCentre);
     if (!current) return g;
     // Keep the same slot, pose, visibility, invitations and rate limits.
     // Only the new receiver needs a fresh baseline for movement deltas.
@@ -203,7 +207,11 @@ export class Campus {
     try {
       // Capture the accepted names together with the party in one transaction.
       const result = this.db.stamp(shot.people, e.site, now, e.token);
-      group.forEach((g, i) => g.tell({ type: "picture", shot, mark: result[i]!.mark }));
+      group.forEach((g, i) => {
+        const { mark } = result[i]!;
+        if (mark.site === waterCentre) g.paddleStamp = true;
+        g.tell({ type: "picture", shot, mark });
+      });
     } catch {
       return this.end(e, "合影未能保存，请重试");
     }
@@ -318,6 +326,8 @@ export class Campus {
       if (!validMotion(pose, this.allowCharacter)) return;
       if (!this.allowCharacter && pose.character !== undefined) delete pose.character;
       // The five Hz client also sends one final position before an action.
+      // A device-only stamp cannot equip a craft on a public profile.
+      if (pose.paddle && !g.paddleStamp) delete pose.paddle;
       this.street.move(g, pose);
       return;
     }
@@ -405,6 +415,7 @@ export class Campus {
         if (m.type === "invite") return this.invite(g, m.site, now);
         if (m.type === "stamp") {
           const result = this.db.stamp([g.me], m.site, now)[0]!;
+          if (result.mark.site === waterCentre) g.paddleStamp = true;
           // Travel and the floating stamp only need a receipt. The details
           // panel asks for stats itself when open, including after a mark.
           return g.tell({ type: "mark", ...result });

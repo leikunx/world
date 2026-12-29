@@ -16,6 +16,9 @@ export function dockPoint(u: number, v: number) {
   return { x: platform.x + u * c + v * s, z: platform.z + u * s - v * c };
 }
 export const dockOrigin = dockPoint(-3.3, -2.1);
+// Leave the original photo/map entrance facing the skyline. Passport
+// trips point down the last clear stretch, beyond the shade and berths.
+export const paddleLaunch = { ...dockPoint(-4.8, 10), yaw: platformHeading };
 
 function local(x: number, z: number) {
   const dx = x - platform.x,

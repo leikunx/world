@@ -1,3 +1,5 @@
+import { paddleLaunch } from "./training-dock";
+import { waterCentre } from "@libraries/xmu-multiplayer/protocol";
 import { haiyunWestArchiveReference } from "./haiyun-west-descriptions";
 import { haiyunWestApproach } from "./haiyun-west-visits";
 import { haiyunEdgeApproach } from "./haiyun-edge-stops";
@@ -96,6 +98,7 @@ export class CampusLife {
    ${onlineControls}
    <div id="stampDock">
    <button id="passportOpen" title="打卡护照" aria-label="打卡护照" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="12" cy="10" r="4"/><path d="M8 10h8M9 17h6"/></svg><span>护照</span></button>
+   <button id="waterGear" aria-label="水上载具" title="水上载具" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h20l-4 5H6zm6 0 6-7 3 2-6 5M2 20q2-2 5 0t5 0 5 0 5 0"/></svg><span>水上载具</span></button>
    <button id="stampNow" hidden><span aria-hidden="true">✦</span><b></b></button>
    <div id="stampSuccess" role="status" hidden></div>
    </div>
@@ -126,6 +129,8 @@ export class CampusLife {
       this.openChat();
     });
     el("passportOpen").onclick = () => this.open("book");
+    input.g.waterPass = this.book;
+    el("waterGear").onclick = () => this.open("site", byKey.get(waterCentre)!);
     el("stampNow").onclick = () => {
       if (!this.primary) return;
       if (this.stamped(this.primary)) this.open("site", this.primary);
@@ -277,12 +282,20 @@ export class CampusLife {
       ? Math.atan2((exterior?.look[0] ?? p.x) - x, z - (exterior?.look[1] ?? p.z))
       : p.yaw;
     const front = spot && !exterior ? exteriorStart(p.key) : undefined;
-    const target = front ??
+    const launch = spot && p.key === waterCentre ? paddleLaunch : undefined;
+    const target = launch ??
+      front ??
       (spot ? (nanputuoWalk(p.key) ?? museumWalk(p.key)) : undefined) ?? { x, z, yaw };
     const request = this.panel?.pageId;
     this.input.prepareArrival(target, () => {
       if (!this.panel?.isOpen || this.panel.pageId !== request) return;
-      if (!this.input.g.walkTo(target, target.yaw, exterior?.pitch ?? front?.pitch ?? -0.1))
+      if (
+        !this.input.g.walkTo(
+          target,
+          target.yaw,
+          exterior?.pitch ?? front?.pitch ?? (launch ? 0.14 : -0.1),
+        )
+      )
         return this.say("附近没有安全落点");
       this.input.g.stampArrival = spot
         ? tunnel ||
@@ -575,8 +588,10 @@ export class CampusLife {
     clearTimeout(this.waiting.get(mark.site));
     this.waiting.delete(mark.site);
     const first = this.book.marks.size === 0;
+    const awarded = mark.site === waterCentre && !this.book.marks.has(waterCentre);
     this.book.add({ ...mark, name: this.nickname }, online);
     this.book.save();
+    if (!online) this.panel?.update({ type: "mark", mark, first });
     const site = byKey.get(mark.site)!;
     // Keep received records from older clients without promoting a reference into a reward.
     if (isLocationOnlyNumberedBuilding(site) || site.key === haiyunWestArchiveReference.legacyKey)
@@ -594,6 +609,7 @@ export class CampusLife {
       : `护照收集 ${mainCollected}/${main.length}`;
     this.say(
       unlock(passportSiteName(site)) +
+        (awarded ? " · 已解锁皮划艇和桨板" : "") +
         (this.book.stored ? (online ? "" : " · 仅本机") : " · 仅本次") +
         " · " +
         progress +
@@ -696,6 +712,9 @@ export class CampusLife {
         named[0];
     }
     const site = this.primary;
+    const showGear = g.boating || this.nearby.some((s) => s.key === waterCentre);
+    const gear = el("waterGear");
+    if (gear.hidden === showGear) gear.hidden = !showGear;
     const prompt =
       site && !isLocationOnlyNumberedBuilding(site)
         ? (this.stamped(site) ? "已打卡 · " : "打卡 · ") +

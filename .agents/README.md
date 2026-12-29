@@ -16,6 +16,8 @@ Use [`$world-deploy-services`](skills/world-deploy-services/SKILL.md) for workst
 
 Use [`$handoff-world-xmu-xiangan`](skills/handoff-world-xmu-xiangan/SKILL.md) to plan, build or resume the Xiang’an campus service. It includes a local Blender-to-Three.js check with synthetic geometry.
 
+Use [`$make-video`](skills/make-video/SKILL.md) to plan a Blender flythrough, estimate render time from a short trial, resume verified frames or finish an MP4. The skill includes the City Sandbox Astra tools and the XMU film workflow.
+
 See the [World XMU guide](WORLD-XMU.md) for skill sources, visual validation and campus replay commands.
 
 ## Orca Bot 截图预览

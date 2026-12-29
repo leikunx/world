@@ -371,6 +371,8 @@ test("pages and icons negotiate sidecars and only content-addressed model URLs a
     "zhiqing",
     "ironman",
     "watersports",
+    "kayak",
+    "sup",
     "transit",
     "luxun",
     "chen-jiageng",

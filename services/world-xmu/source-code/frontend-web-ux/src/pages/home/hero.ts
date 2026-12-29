@@ -1,3 +1,6 @@
+import type { Paddle } from "@libraries/xmu-multiplayer/protocol";
+import type { PaddleRig } from "./paddling";
+import { preparePaddle, preparedPaddle } from "./watercraft";
 import { seriesOf, type Character } from "../../../../backend-service/characters";
 import { defaultOutfit, egret, skinIndex, skinName, wearsArmor, type Wardrobe } from "./outfits";
 import { heroFile, modelBytes } from "./model-transfer";
@@ -220,7 +223,9 @@ function actions(asset: Awaited<ReturnType<typeof loadSuit>>, holdGlide: boolean
     const pose = g.falling
       ? "Drop"
       : g.boating
-        ? "Surf"
+        ? g.paddle && preparedPaddle(g.paddle)
+          ? "Idle"
+          : "Surf"
         : g.biking
           ? "Bike"
           : g.flying
@@ -427,9 +432,9 @@ async function loadCharacter(scene: T.Scene, key: RigKey) {
     hero,
     character,
     dress,
-    setCockpit(enabled: boolean) {
+    setCockpit(enabled: boolean, paddling: boolean) {
       cockpit = enabled;
-      mesh.view(enabled);
+      mesh.view(enabled, paddling);
     },
     resetDining,
     move,
@@ -487,15 +492,44 @@ export async function protagonist(scene: T.Scene, character: Character, outfit =
     },
     hull,
   );
+  let paddler: PaddleRig | undefined;
+  const retryAt = new Map<Paddle, number>();
+  function prepareWatercraft(id: Paddle) {
+    if (performance.now() < (retryAt.get(id) ?? 0)) return;
+    retryAt.set(id, Infinity);
+    return preparePaddle(id)
+      .then(() => retryAt.delete(id))
+      .catch((error) => {
+        retryAt.set(id, performance.now() + 10000);
+        console.warn("Watercraft unavailable", error);
+      });
+  }
+  function dismount() {
+    paddler?.group.removeFromParent();
+    paddler = undefined;
+  }
+  function board(id: Paddle | undefined) {
+    if (paddler?.id === id) return;
+    dismount();
+    if (!id) return;
+    const create = preparedPaddle(id);
+    if (!create) {
+      void prepareWatercraft(id);
+      return;
+    }
+    paddler = create(active.hero);
+    root.add(paddler.group);
+    scene.userData.lightAddedMeshes?.(paddler.group);
+  }
   async function prepare(
-    game: Pick<Game, "biking" | "boating" | "flying">,
+    game: Pick<Game, "biking" | "boating" | "flying"> & Partial<Pick<Game, "paddle">>,
     mode: "resume" | "trial",
   ) {
     // Start detail downloads on a restored ride, but let the player
     // move immediately. Timed starts can still prepare ahead of the clock.
     const pending = [
       game.biking && bike.prepare(),
-      game.boating && boat.prepare(),
+      game.boating && (game.paddle ? prepareWatercraft(game.paddle) : boat.prepare()),
       game.flying && active.prepareFlight?.(),
     ];
     if (mode === "trial") await Promise.all(pending);
@@ -510,11 +544,14 @@ export async function protagonist(scene: T.Scene, character: Character, outfit =
   ) {
     const dt = T.MathUtils.clamp(t - prev, 0, 0.12);
     prev = t;
+    // Undo the last stroke before the mixer or a replacement rig takes over.
+    paddler?.reset();
     const key = rigKey(g.character, g.outfit);
     const next = rigs.select(key);
     if (next) {
       fallback = undefined;
       if (next !== active) {
+        dismount();
         active.deactivate();
         active = next;
         mount(active);
@@ -523,7 +560,7 @@ export async function protagonist(scene: T.Scene, character: Character, outfit =
     const seatedView =
       g.firstPerson && (g.biking || g.boating) && Math.cos(g.player.yaw - g.view) > 0.22;
     const dining = g.seated ? diningSeat : undefined;
-    active.setCockpit(seatedView || (!!dining && (g.roomView || g.closeCamera)));
+    active.setCockpit(seatedView || (!!dining && (g.roomView || g.closeCamera)), !!g.paddle);
     const look = next ? g : fallback?.key === key ? fallback.look : undefined;
     if (look) {
       const skin = active.dress(look);
@@ -533,15 +570,17 @@ export async function protagonist(scene: T.Scene, character: Character, outfit =
     if (!root.visible) {
       active.resetDining();
       bike.use(false);
+      dismount();
       if (world.dataset.watercraft !== "off") world.dataset.watercraft = "off";
       if (world.dataset.parachute !== "off") world.dataset.parachute = "off";
       if (!photo && world.dataset.canopy !== "closed") world.dataset.canopy = "closed";
       return;
     }
     const ride = bike.use(g.biking);
-    const skim = boat.use(g.boating);
+    board(g.paddle);
+    const skim = boat.use(g.boating && !paddler, g.boating && !paddler, !g.paddle);
     const wings = !!ride;
-    const craft = !skim ? "off" : boat.simple.visible ? "hull" : "ready";
+    const craft = paddler?.id ?? (!skim ? "off" : boat.simple.visible ? "hull" : "ready");
     if (world.dataset.watercraft !== craft) world.dataset.watercraft = craft;
     const waves = Math.sin(2 * t);
     active.hero.visible = !(g.firstPerson || g.closeCamera) || seatedView || !!dining;
@@ -583,7 +622,9 @@ export async function protagonist(scene: T.Scene, character: Character, outfit =
     root.position.x += Math.sin(yaw) * shift + Math.cos(yaw) * side;
     root.position.z += -Math.cos(yaw) * shift + Math.sin(yaw) * side;
     root.position.y += 0.96 * (1 - Math.cos(tilt) * Math.cos(bank));
-    const { pose, chute, motion } = active.move(g, t, dt, dining, diningAction);
+    const { pose: clip, chute, motion } = active.move(g, t, dt, dining, diningAction);
+    paddler?.pose(g.speed, dt, root.position.y - g.height);
+    const pose = paddler ? (paddler.id === "sup" ? "SUP" : "Kayak") : clip;
     if (world.dataset.gait !== motion) world.dataset.gait = motion;
     if (world.dataset.pose !== pose) world.dataset.pose = pose;
     if (world.dataset.parachute !== chute) world.dataset.parachute = chute;

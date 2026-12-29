@@ -1,3 +1,4 @@
+import { preparePaddle } from "./watercraft";
 import { haiyunWestArchiveReference, haiyunWestDescription } from "./haiyun-west-descriptions";
 import { haiyunWestTarget } from "./haiyun-west-visits";
 import { haiyunEastDescription, haiyunEastTarget } from "./haiyun-east-descriptions";
@@ -17,6 +18,8 @@ import type { CampusLife } from "./campus-life";
 import { byKey, type Site } from "../../../../backend-service/social-sites";
 import {
   boardNames,
+  waterCentre,
+  type Paddle,
   type BoardKey,
   type Down,
   type SiteReport,
@@ -252,6 +255,17 @@ export class CampusPanel {
     this.body.append(group("cp-inline", counter, badge), progress);
     if (!this.link.connected)
       this.body.append(info("单人打卡只保存在本机。再次在线到访并打卡即可上榜。"));
+    const equipment = button("", () => this.show("site", byKey.get(waterCentre)!), "cp-water-link");
+    equipment.append(
+      label(
+        "水上载具",
+        marks.has(waterCentre)
+          ? "切换摩托艇、皮划艇和桨板"
+          : "到水上运动中心打卡，解锁皮划艇和桨板",
+      ),
+      el("span", "›"),
+    );
+    this.body.append(equipment);
     const nearby = this.campus.closeBy.filter((site) => !isUnverifiedBuildingName(site));
     if (nearby.length) {
       this.body.append(head("就在身边"));
@@ -439,6 +453,9 @@ export class CampusPanel {
     const reference = numberedBuildingReference(s);
     const locationOnly = legacy || reference?.locationOnly === true;
     const kind = isUnverifiedBuildingName(s) ? "楼外记录" : s.kind;
+    // On the water the next action is a transfer. Show all three craft
+    // above the visit history and the button that returns to the dock.
+    if (s.key === waterCentre && mark) this.equipment(true, here);
     const title = label(passportSiteName(s), region(s) + " · " + kind);
     this.body.append(
       group(
@@ -501,6 +518,7 @@ export class CampusPanel {
         for (const button of actions.querySelectorAll("button")) button.disabled = true;
     }
     if (actions.childElementCount) this.body.append(actions);
+    if (s.key === waterCentre && !mark) this.equipment(false, here);
     if (!this.link.connected) {
       if (!locationOnly) this.body.append(empty("联机后可查看足迹墙或邀请附近玩家合影。"));
       return;
@@ -514,6 +532,68 @@ export class CampusPanel {
     );
     this.body.append(el("div", "正在查看访客记录…", "cp-stats"));
     this.link.send({ type: "info", site: s.key });
+  }
+  private equipment(unlocked: boolean, here: boolean) {
+    const choices = group("cp-water");
+    choices.setAttribute("role", "group");
+    choices.setAttribute("aria-label", "选择水上载具");
+    const guide = !unlocked
+      ? here
+        ? "在这里点击打卡，解锁皮划艇和桨板。"
+        : "在水上运动中心打卡后，即可使用皮划艇和桨板。"
+      : this.g.boating
+        ? "选择后立即换乘。靠岸自动下艇。"
+        : "选好后走入水中即可乘坐。靠岸自动下艇。";
+    const kit = group("cp-water-kit", head("水上载具"));
+    if (unlocked) kit.append(choices, info(guide));
+    else kit.append(info(guide), choices);
+    this.body.append(kit);
+    for (const [id, name, description] of [
+      [undefined, "摩托艇", "动力巡航"],
+      ["kayak", "皮划艇", "坐姿 · 双头桨"],
+      ["sup", "桨板", "站姿 · 单头桨"],
+    ] as const) {
+      const chosen = this.book.paddle === id;
+      const locked = !!id && !unlocked;
+      const pick = button("", () => void this.equip(id, name, pick));
+      pick.dataset.craft = id ?? "jet";
+      pick.disabled = locked;
+      pick.setAttribute("aria-pressed", String(chosen));
+      const art = el("span", "", "cp-hull");
+      art.setAttribute("aria-hidden", "true");
+      pick.append(
+        art,
+        label(name, description),
+        el("span", locked ? "待解锁" : chosen ? "已选择" : "选择", "cp-choose"),
+      );
+      choices.append(pick);
+    }
+  }
+  private equipRequest = 0;
+  private async equip(id: Paddle | undefined, name: string, button: HTMLButtonElement) {
+    if (button.hasAttribute("aria-busy") || (id && !this.book.marks.has(waterCentre))) return;
+    const request = ++this.equipRequest;
+    const page = this.pageId;
+    const active = () => this.isOpen && request === this.equipRequest && page === this.pageId;
+    if (id) {
+      button.setAttribute("aria-busy", "true");
+      try {
+        await preparePaddle(id);
+      } catch {
+        if (active()) this.notice("载具暂时无法载入，请重试");
+        return;
+      } finally {
+        button.removeAttribute("aria-busy");
+      }
+    }
+    if (!active() || !this.book.selectPaddle(id)) return;
+    this.close();
+    this.campus.say(
+      (this.g.boating ? "已换乘" : "已选择") +
+        name +
+        (this.g.boating ? " · 靠岸自动下艇" : " · 入水自动乘坐") +
+        (this.book.stored ? "" : " · 仅本次"),
+    );
   }
   private stats(report: SiteReport) {
     const box = this.body.querySelector(".cp-stats");

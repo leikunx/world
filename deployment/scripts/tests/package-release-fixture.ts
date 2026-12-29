@@ -42,6 +42,8 @@ export const modelNames = [
   ...roster,
   "campus-white",
   "watersports",
+  "kayak",
+  "sup",
   "transit",
   "luxun",
   "chen-jiageng",

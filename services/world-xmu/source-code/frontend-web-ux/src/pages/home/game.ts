@@ -1,3 +1,4 @@
+import type { StampBook } from "./stamp-book";
 import { ExteriorDiscovery } from "./exterior-discovery";
 import { haiyunRoomAt, haiyunRoomDoorAt, haiyunLibraryLook } from "./haiyun-rooms";
 import { chemistryLinkRecovery } from "./chemistry-link-status";
@@ -212,6 +213,11 @@ export class Game {
   mechSkin = 0;
   // Passport rewards never change the legacy save format.
   rewardFinish = 0;
+  waterPass?: Pick<StampBook, "paddle">;
+  get paddle() {
+    // Timed outings use identical equipment for every competitor.
+    return this.boating && !this.onOuting ? this.waterPass?.paddle : undefined;
+  }
   waveAt = -Infinity;
   outfit: number = defaultOutfit;
   styles: Styles = {};
@@ -2271,10 +2277,19 @@ export class Game {
         support.floor &&
         !support.deck.count &&
         this.walks?.roomAt(actor.x, actor.z, support.y);
+      const paddle = this.paddle;
       const limit = this.boating
-        ? sprint
-          ? 15
-          : 7
+        ? paddle === "sup"
+          ? sprint
+            ? 3.8
+            : 2.15
+          : paddle === "kayak"
+            ? sprint
+              ? 5.9
+              : 3.45
+            : sprint
+              ? 15
+              : 7
         : this.biking
           ? sprint
             ? 39
@@ -2295,7 +2310,12 @@ export class Game {
         ? clamp(1 - grade * 0.55, 0.75, 1.055)
         : clamp(1 - grade * 1.65 - Math.max(0, -grade - 0.05) * 3.1, 0.5, 1.07);
       requested = strength * limit * effort;
-      this.speed = approach(this.speed, requested, dt * 29);
+      const acceleration = paddle === "kayak" ? 5.8 : paddle === "sup" ? 3.8 : 29;
+      this.speed = approach(
+        paddle ? Math.min(this.speed, limit) : this.speed,
+        requested,
+        dt * acceleration,
+      );
     }
     const stamp = this.travel(dt, heading, requested);
     if (this.driving)

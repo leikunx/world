@@ -26,6 +26,9 @@ export const pageSize = 12;
 export const livePath = "/api/campus/";
 export const publicId = /^[0-9A-F]{10}$/;
 export type Person = { id: string; name: string };
+export const waterCentre = "watersports";
+export type Paddle = "kayak" | "sup";
+export const isPaddle = (value: unknown): value is Paddle => value === "kayak" || value === "sup";
 export type Travel = "foot" | "flight" | "bike" | "car" | "boat" | "chute";
 export type Motion = {
   x: number;
@@ -34,6 +37,7 @@ export type Motion = {
   yaw: number;
   speed: number;
   mode: Travel;
+  paddle?: Paddle;
   avatar: "lanyu" | "changfeng";
   /** Optional Siming character. The legacy avatar and skin remain renderable. */
   character?: string;
@@ -151,6 +155,7 @@ export function validMotion(o: Motion, allowCharacter?: (id: string, skin: numbe
     Number.isFinite(o.speed) &&
     Math.abs(o.speed) <= 200 &&
     ["foot", "flight", "bike", "car", "boat", "chute"].includes(o.mode) &&
+    (o.paddle === undefined || (o.mode === "boat" && isPaddle(o.paddle))) &&
     (o.avatar === "lanyu" || o.avatar === "changfeng") &&
     Number.isInteger(o.skin) &&
     o.skin >= 0 &&
@@ -178,6 +183,7 @@ export function motion({
   yaw,
   speed,
   mode,
+  paddle,
   avatar,
   character,
   skin,
@@ -187,6 +193,7 @@ export function motion({
   const pose: Motion = { x, y, z, yaw, speed, mode, avatar, skin, electric };
   if (character !== undefined) pose.character = character;
   if (edition !== undefined) pose.edition = edition;
+  if (paddle !== undefined) pose.paddle = paddle;
   return pose;
 }
 export function validList(list: Selected) {

@@ -26,6 +26,7 @@ export function locationOf(g: Game): Motion {
             : g.flying
               ? "flight"
               : "foot",
+    ...(g.paddle ? { paddle: g.paddle } : {}),
     electric: g.carModel === "electric",
     ...(g.driving && g.carModel !== "gt3" && g.carModel !== "electric"
       ? { edition: carEditions.indexOf(g.carModel) + 1 }

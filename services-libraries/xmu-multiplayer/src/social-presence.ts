@@ -14,6 +14,7 @@ import {
 export type Send = (frame: string) => boolean;
 export class Guest {
   pose?: Motion;
+  paddleStamp = false;
   cell?: number;
   seat = 0;
   // A same-player handover or return can supersede an unfinished join.
@@ -85,6 +86,7 @@ const tile = (v: number) => Math.floor(v / 100);
 const address = (x: number, z: number) => x * 1024 + z;
 const sameAppearance = (a: Motion, b: Motion) =>
   a.mode === b.mode &&
+  a.paddle === b.paddle &&
   a.avatar === b.avatar &&
   a.character === b.character &&
   a.skin === b.skin &&

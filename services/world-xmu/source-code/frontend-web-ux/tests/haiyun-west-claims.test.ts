@@ -54,9 +54,10 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+  const waterGear = { hidden: true };
   previousDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
   Object.defineProperty(globalThis, "document", {
-    value: { getElementById: () => stampButton },
+    value: { getElementById: (id: string) => (id === "waterGear" ? waterGear : stampButton) },
     configurable: true,
   });
 });

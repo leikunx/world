@@ -277,7 +277,12 @@ async function start(
   // Tours hide the player. A slow equipment chunk must not delay a photo.
   if (!tourLink) {
     if (record.state?.biking) prepareModules("moto", "low");
-    if (record.state?.boating) prepareModules("surf", "low");
+    if (record.state?.boating) {
+      // The social HUD starts later. Restore the choice before the first ride.
+      const { StampBook } = await import("./stamp-book");
+      game.waterPass = new StampBook();
+      if (!game.waterPass.paddle) prepareModules("surf", "low");
+    }
     if (record.state?.flightY !== undefined && seriesOf[characterForSave(record.state)] === "jet")
       prepareModules("flight", "low");
   }
@@ -1473,7 +1478,7 @@ async function start(
         focus.z,
         !waterTraining && !retryDock && (behind ? "behind" : true),
         game.relocations,
-        walking,
+        walking && !game.waterPass?.paddle,
         landmark,
       );
     }

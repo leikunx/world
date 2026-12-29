@@ -1,7 +1,7 @@
 import { haiyunWestArchiveReference } from "./haiyun-west-descriptions";
 import { chemistryBuildingOrder, chemistryGroup } from "./chemistry-directory";
 import { passportCollection } from "./numbered-building-presentation";
-import type { Mark } from "@libraries/xmu-multiplayer/protocol";
+import { isPaddle, waterCentre, type Paddle, type Mark } from "@libraries/xmu-multiplayer/protocol";
 import { legacySites, byKey, sites, type Site } from "../../../../backend-service/social-sites";
 
 const key = "siming.passport.v1";
@@ -31,6 +31,18 @@ export const formatDay = (time: number) => stampDate(time).slice(0, 10).replaceA
 export type Stamp = Mark & { online?: boolean; name?: string };
 export class StampBook {
   readonly marks = new Map<string, Stamp>();
+  // A preference alone is never an unlock. The passport owns the award,
+  // independently of the legacy travel log, save imports and map pins.
+  private preferred?: Paddle;
+  get paddle() {
+    return this.marks.has(waterCentre) ? this.preferred : undefined;
+  }
+  selectPaddle(choice?: Paddle) {
+    if (choice !== undefined && (!isPaddle(choice) || !this.marks.has(waterCentre))) return false;
+    this.preferred = choice;
+    this.save();
+    return true;
+  }
   title = "";
   color = 0;
   stored = true;
@@ -40,6 +52,7 @@ export class StampBook {
       for (const m of data.marks ?? [])
         if (m && byKey.has(m.site) && Number.isFinite(m.at) && Math.abs(m.at) < 8e15)
           this.marks.set(m.site, m);
+      if (isPaddle(data.paddle) && this.marks.has(waterCentre)) this.preferred = data.paddle;
       if (typeof data.title === "string") this.title = data.title;
       if (Number.isInteger(data.color)) this.color = data.color;
     } catch {
@@ -50,7 +63,12 @@ export class StampBook {
     try {
       localStorage.setItem(
         key,
-        JSON.stringify({ marks: [...this.marks.values()], title: this.title, color: this.color }),
+        JSON.stringify({
+          marks: [...this.marks.values()],
+          title: this.title,
+          color: this.color,
+          paddle: this.paddle,
+        }),
       );
       this.stored = true;
     } catch {

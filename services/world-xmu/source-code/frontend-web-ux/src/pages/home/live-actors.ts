@@ -1,3 +1,4 @@
+import { preparePaddle } from "./watercraft";
 import { CampusVisitors, type Costume } from "@libraries/xmu-multiplayer/actors";
 import * as T from "three";
 import type { Peer } from "@libraries/xmu-multiplayer/protocol";
@@ -142,7 +143,10 @@ function vehicle(mode: "bike" | "boat" | "chute") {
 
 async function localActor(p: Peer, light: (model: T.Group) => void): Promise<Costume> {
   if (p.mode === "car") return driver(p);
-  const asset = await prototypeFor(p);
+  const [asset, mount] = await Promise.all([
+    prototypeFor(p),
+    p.mode === "boat" && p.paddle ? preparePaddle(p.paddle) : undefined,
+  ]);
   const rig = costume(asset, p);
   const jets = p.skin === 1 ? asset.jets?.(rig.model) : undefined;
   rig.model.rotation.y = Math.PI;
@@ -151,7 +155,9 @@ async function localActor(p: Peer, light: (model: T.Group) => void): Promise<Cos
   const character = characterOf(p);
   const series = seriesOf[character];
   const hasFlightGear = series !== "jet" && series !== "mech";
-  if (
+  const paddle = mount?.(rig.model);
+  if (paddle) model.add(paddle.group);
+  else if (
     p.mode === "bike" ||
     p.mode === "boat" ||
     (p.mode === "chute" && !hasFlightGear && character !== "ironman")
@@ -165,7 +171,9 @@ async function localActor(p: Peer, light: (model: T.Group) => void): Promise<Cos
     model,
     animate(peer, dt, nearby, wave) {
       flight?.resetPose();
+      paddle?.reset();
       rig.animate(peer, dt, wave);
+      paddle?.pose(peer.speed, dt, 0.025);
       if (jets) {
         const dropping = peer.mode === "chute";
         jets.update(
@@ -221,6 +229,7 @@ async function localActor(p: Peer, light: (model: T.Group) => void): Promise<Cos
       return !!flight;
     },
     dispose() {
+      paddle?.reset();
       flight?.dispose();
       jets?.dispose();
       rig.dispose();

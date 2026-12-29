@@ -678,3 +678,49 @@ test("twenty chatters can exchange messages with at most ten peers and idle tick
     p.close();
   }
 });
+
+test("only a recorded centre stamp authorises a shared paddle, including on reconnect", () => {
+  const service = pool();
+  try {
+    const { who, send } = service.join(1);
+    const water = byKey.get("watersports")!;
+    const ride: Motion = { ...pose, mode: "boat", paddle: "kayak" };
+    expect(validMotion({ ...ride, mode: "foot" })).toBe(false);
+    expect(validMotion({ ...ride, paddle: "canoe" } as unknown as Motion)).toBe(false);
+    send({ type: "stamp", site: gate });
+    send({ type: "stamp", site: water.key }); // still at the gate
+    send({ type: "move", pose: ride });
+    expect(who.pose?.paddle).toBeUndefined();
+    ride.x = water.walkX;
+    ride.z = water.walkZ;
+    ride.y = 41.3;
+    send({ type: "move", pose: ride });
+    send({ type: "visit", site: water.key });
+    expect(who.paddleStamp).toBe(false);
+    send({ type: "stamp", site: water.key });
+    send({ type: "move", pose: ride });
+    expect(who.pose?.paddle).toBe("kayak");
+    const style = who.style;
+    send({ type: "move", pose: { ...ride, paddle: "sup" } });
+    expect(who.style).toBeGreaterThan(style);
+    expect(JSON.parse(who.full()).paddle).toBe("sup");
+    // A foreground handover reuses the same player. Refresh its authorisation
+    // from the recorded stamp without changing the pose or adding a second seat.
+    const incoming = player(4).who;
+    Object.assign(incoming.me, who.me);
+    who.paddleStamp = false;
+    const active = service.campus.arrive(incoming, now + 1000, true);
+    expect(active).toBe(who);
+    expect(active?.paddleStamp).toBe(true);
+    expect(active?.pose?.paddle).toBe("sup");
+    expect(service.campus.active.size).toBe(1);
+    service.campus.leave(who);
+    const reconnect = player(3).who;
+    Object.assign(reconnect.me, who.me);
+    service.campus.arrive(reconnect, now + 2000);
+    expect(reconnect.paddleStamp).toBe(true);
+    expect(service.join(2).who.paddleStamp).toBe(false);
+  } finally {
+    service.close();
+  }
+});
