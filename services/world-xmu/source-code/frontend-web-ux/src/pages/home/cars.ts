@@ -72,6 +72,21 @@ export function carBounds(model: CarModel) {
   return model === "gt3" || model === "electric" ? legacyBounds : cars[model].bounds;
 }
 
+export type VehicleBox = { dx: number; dz: number; half: number; width: number };
+
+// Project the displacement between centres onto both pairs of axes.
+// This works for two vehicles or a parked car next to fixed furniture.
+export function boxesOverlap(a: VehicleBox, b: VehicleBox, x: number, z: number, pad: number) {
+  const dot = Math.abs(a.dx * b.dx + a.dz * b.dz),
+    cross = Math.abs(a.dx * b.dz - a.dz * b.dx);
+  return (
+    Math.abs(x * a.dx + z * a.dz) < a.half + dot * b.half + cross * b.width + pad &&
+    Math.abs(z * a.dx - x * a.dz) < a.width + dot * b.width + cross * b.half + pad &&
+    Math.abs(x * b.dx + z * b.dz) < b.half + dot * a.half + cross * a.width + pad &&
+    Math.abs(z * b.dx - x * b.dz) < b.width + dot * a.width + cross * a.half + pad
+  );
+}
+
 export function carGroup(id: CarModel) {
   return id === "gt3" || id === "electric" ? id : "garage-car";
 }

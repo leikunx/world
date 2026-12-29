@@ -1,5 +1,5 @@
 import type { CarModel } from "../../../../backend-service/save";
-import { carBounds } from "./cars";
+import { boxesOverlap, carBounds, type VehicleBox } from "./cars";
 import type { Line } from "./transit-lines";
 import { teachingGate } from "./east-plan";
 import { haiyun } from "./public-places";
@@ -11,14 +11,10 @@ import { passingLimit } from "./transit-passing";
 
 // One simulated fleet per service, shared by both directions. Only trips that
 // leave the modelled roads have an off-map layover. Distance is in metres.
-export type Body = {
+export type Body = VehicleBox & {
   x: number;
   y: number;
   z: number;
-  dx: number;
-  dz: number;
-  half: number;
-  width: number;
   footRadius?: number;
 };
 export function carBody(x: number, z: number, yaw: number, model: CarModel = "gt3"): Body {
@@ -121,14 +117,7 @@ export function overlaps(a: Body, b: Body, pad = 0) {
     (a.footRadius && atFeet(b, x, z, a.footRadius + pad))
   )
     return true;
-  const dot = Math.abs(a.dx * b.dx + a.dz * b.dz),
-    cross = Math.abs(a.dx * b.dz - a.dz * b.dx);
-  return (
-    Math.abs(x * a.dx + z * a.dz) < a.half + dot * b.half + cross * b.width + pad &&
-    Math.abs(z * a.dx - x * a.dz) < a.width + dot * b.width + cross * b.half + pad &&
-    Math.abs(x * b.dx + z * b.dz) < b.half + dot * a.half + cross * a.width + pad &&
-    Math.abs(z * b.dx - x * b.dz) < b.width + dot * a.width + cross * a.half + pad
-  );
+  return boxesOverlap(a, b, x, z, pad);
 }
 
 // Footprint of all 13 painted stripes in east-campus.ts in the gate frame.

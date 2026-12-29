@@ -68,7 +68,7 @@ import {
   type CarModel,
   type SaveData,
 } from "../../../../backend-service/save";
-import { carBounds } from "./cars";
+import { boxesOverlap, carBounds, cars, type VehicleBox } from "./cars";
 export { stops };
 export type Point = { x: number; z: number };
 type LandingTarget = Point & { freePin?: boolean };
@@ -99,6 +99,7 @@ export type Obstacle = Point & {
   height: number;
   outline?: Outline;
   newFootprint?: boolean;
+  vehicleBox?: VehicleBox;
   wall?: boolean;
   gateLeaf?: boolean;
   retainingWall?: boolean;
@@ -731,6 +732,13 @@ export class Game {
   ) {
     const dx = Math.sin(yaw),
       dz = -Math.cos(yaw);
+    // Narrow new fixtures can slip between the legacy bumper discs.
+    // Use the full catalogue envelope and allow for the projecting trim.
+    for (const b of nearbyObstacles(this.obstacles, x, z, 3)) {
+      if (!b.vehicleBox) continue;
+      const { half, width } = cars[model].bounds;
+      if (boxesOverlap({ dx, dz, half, width }, b.vehicleBox, b.x - x, b.z - z, 0.03)) return true;
+    }
     if (model === "gt3" || model === "electric") {
       for (const offset of [-1.18, 0, 1.18]) {
         if (hit(x + dx * offset, z + dz * offset, 1.05)) return true;

@@ -60,7 +60,19 @@ export function gateGardens(c: Campus) {
     for (const [x, z, n, yaw] of gateHedges(s)) border(c, x, z, n, yaw);
     for (const z of [-9, -33, 16.8]) {
       c.lamp(s * 6, z, -s);
-      seat(c, s * 7.81, z - 2, Math.PI * 0.5);
+      const x = s * 7.81;
+      seat(c, x, z - 2, Math.PI * 0.5);
+      // The rotated boards run along the gate's local Z axis. Cover the
+      // projecting feet and recover saves made inside the old open space.
+      const width = 0.57,
+        length = 2.13;
+      c.solid(x, z - 2, width, length, 0.935, true);
+      c.game.obstacles.at(-1)!.vehicleBox = {
+        dx: Math.sin(c.axis),
+        dz: Math.cos(c.axis),
+        half: length / 2,
+        width: width / 2,
+      };
     }
     c.box(s * 5.29, 0.067, 16.7, 0.17, 0.157, 13.9, "#c3b7a9");
     for (let j = 0; j < 14; j++) {
