@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "frame": "SIM-1",
   "role": "mapReference",
   "source": {
@@ -130,5 +130,25 @@
     "labelRightDeg": 23.98,
     "outerRightDeg": [1.07, 45.98],
     "innerRightDeg": [7.59, 43.25]
+  },
+  "sideCheck": {
+    "marks": ["S09A", "S09B", "dormWalk", "hallLabel", "hallWalk", "hallStart"],
+    "approaches": [
+      {
+        "way": 479151598,
+        "join": 4723005357,
+        "towardEdge": [4723005359, 4723005490, 4723005358, 4723005357],
+        "signedDistanceM": [-51.96, -19.21, -38.46, 29.69, 45.2, 47.7]
+      },
+      {
+        "way": 1499069542,
+        "join": 4723005352,
+        "towardEdge": [
+          1408154386, 4723005356, 14423213580, 4723005355, 4723005354, 4723005353, 4723005352
+        ],
+        "signedDistanceM": [-97.33, -65.83, -84.39, -30.79, -17.93, -15.85]
+      }
+    ],
+    "joinGapM": 40.02
   }
 }

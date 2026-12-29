@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "spatial"))
-from haiyun_context import SURVEY, locate, read, verify
+from haiyun_context import SURVEY, locate, read, signed_distance, verify
 
 
 class HaiyunTests(unittest.TestCase):
@@ -21,6 +21,15 @@ class HaiyunTests(unittest.TestCase):
             self.assertEqual(locate((4, 1), points), -1)
             with self.assertRaisesRegex(ValueError, "closed ring"):
                 locate((1, 1), points[:-1])
+
+    def test_signed_distance_uses_finite_segments_and_unambiguous_direction(self):
+        line = [(0, 0), (1, 0), (2, 0)]
+        self.assertEqual(signed_distance((5, -4), line), -5)
+        self.assertEqual(signed_distance((5, -4), line[::-1]), 5)
+        self.assertEqual(signed_distance((1, 4), line), 4)
+        for points in ([], [(1, 0)], [(0, 0), (1, 0), (0, 0)], [(0, 0), (1, 1)]):
+            with self.assertRaisesRegex(ValueError, "ambiguous"):
+                signed_distance((1, 1), points)
 
     def test_single_match(self):
         data = read(SURVEY / "haiyun-context.json")
@@ -39,6 +48,8 @@ class HaiyunTests(unittest.TestCase):
             (("inventory", "coincidences", 0, "sharedNodeIds"), 16, "inventory"),
             (("junction", "node"), 4723005352, "road layers"),
             (("junction", "gameGapM"), 0, "road layers"),
+            (("sideCheck", "approaches", 1, "join"), 4723005357, "approach sides"),
+            (("sideCheck", "approaches", 0, "signedDistanceM", 5), -47.70, "approach sides"),
         ]:
             with self.subTest(keys=keys):
                 data = copy.deepcopy(original)

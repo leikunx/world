@@ -143,6 +143,47 @@ def place(code):
     return read(path)
 
 
+def signed_distance(point, line):
+    """Only sign the finite-segment distance when every segment agrees on the side."""
+    sides = [cross(a, b, point) for a, b in zip(line, line[1:])]
+    if not sides or not (all(s > 0 for s in sides) or all(s < 0 for s in sides)):
+        raise ValueError("ambiguous side of approach")
+    return math.copysign(line_distance(point, line), sides[0])
+
+
+def compare_approaches(snapshot, game_view):
+    edge = set(snapshot.ways[EDGE])
+    incident = {
+        w: sorted(edge.intersection(ids)) for w, ids in snapshot.ways.items()
+        if w != EDGE and "highway" in snapshot.tags["way"][w] and not edge.isdisjoint(ids)
+    }
+    other, second = 1499069542, 4723005352
+    check("roads at edge", incident, {APPROACH: [JOIN], other: [second]})
+    folder, = (ROOT / "test/dataset").glob("306-*")
+    context = read(folder / "04-周边环境/相邻地点.json")
+    wings, = [r["值"] for r in context["可见环境"] if r["属性"] == "关联住宅及围墙"]
+    check("wing IDs", [w["id"] for w in wings], ["S09A", "S09B"])
+    dorm, hall = place("306"), place("099")
+    marks = {w["id"]: [w["x"], w["z"]] for w in wings}
+    marks.update(dormWalk=dorm["目录入口"][0]["步行入口"], hallLabel=hall["位置"][::2],
+                 hallWalk=hall["目录入口"][0]["步行入口"], hallStart=game_view["walkXZ"])
+    approaches = []
+    for way, end in ((APPROACH, JOIN), (other, second)):
+        ids = snapshot.ways[way]
+        # Stop at the junction. The second way continues beyond the road by the track.
+        toward = ids[:ids.index(end) + 1]
+        line = [snapshot.xz[n] for n in toward]
+        distances = [signed_distance(p, line) for p in marks.values()]
+        approaches.append({
+            "way": way, "join": end, "towardEdge": toward,
+            "signedDistanceM": [round(d, 2) for d in distances],
+        })
+    return {
+        "marks": list(marks), "approaches": approaches,
+        "joinGapM": round(math.dist(snapshot.xz[JOIN], snapshot.xz[second]), 2),
+    }
+
+
 def check_places(snapshot, inventory):
     match, = [item for item in inventory["tracks"] if item["relation"] == TRACK]
     areas = [HOUSING, SITE, match["outer"], match["inner"], SOCCER, BASKETBALL, NEIGHBOUR]
@@ -169,7 +210,7 @@ def check_places(snapshot, inventory):
 def verify(data):
     snapshot = Snapshot(data["source"])
     check("map reference", (data["version"], data["frame"], data["role"]),
-          ("1.0.0", "SIM-1", "mapReference"))
+          ("1.1.0", "SIM-1", "mapReference"))
     check("unmeasured", data["field"], {
         "surveyed": False, "footOfRamp": None, "footOfStairs": None,
         "platformElevationM": None, "totalRisers": None,
@@ -178,6 +219,7 @@ def verify(data):
     inventory = site_inventory(snapshot)
     check("sports inventory", data["inventory"], inventory)
     check("road layers", data["junction"], roads(snapshot))
+    check("approach sides", data["sideCheck"], compare_approaches(snapshot, data["gameView"]))
     check_places(snapshot, inventory)
     return {
         "relation": TRACK, "tracks": len(inventory["tracks"]),

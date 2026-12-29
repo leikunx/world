@@ -67,6 +67,42 @@ test("从公寓方向看，两种中线都能分开宿舍和餐厅，回看左�
   }
 });
 
+test("到餐厅起点最近的另一条路把两组参照都放在左边", () => {
+  const { approaches, marks } = context.sideCheck;
+  const wings = surroundings.可见环境.find((p) => p.属性 === "关联住宅及围墙").值;
+  const points = {
+    S09A: [wings[0].x, wings[0].z],
+    S09B: [wings[1].x, wings[1].z],
+    dormWalk: walk(dorm),
+    hallLabel: xz(hall),
+    hallWalk: walk(hall),
+    hallStart: view.walkXZ,
+  };
+  expect(marks).toEqual(Object.keys(points));
+  expect(approaches.map((a) => a.join)).toEqual([junction.node, 4723005352]);
+  for (const [index, road] of approaches.entries()) {
+    const original = path(full, road.way).slice(0, road.towardEdge.length);
+    const join = junction.ways[1].rawNodes.indexOf(road.join);
+    expect(join).toBeGreaterThanOrEqual(0);
+    expect(original.at(-1)).toEqual(path(full, junction.ways[1].way)[join]);
+    // A cropped tail can leave the nearest point at the clip. Compare sides only.
+    for (const line of [original, path(map, road.way)]) {
+      for (const [i, key] of marks.entries()) {
+        const point = points[key];
+        const sign = index === 1 || i < 3 ? -1 : 1;
+        expect(Math.sign(road.signedDistanceM[i])).toBe(sign);
+        for (let j = 1; j < line.length; j++) {
+          expect(Math.sign(side(line[j - 1], line[j], point))).toBe(sign);
+          expect(Math.sign(side(line[j], line[j - 1], point))).toBe(-sign);
+        }
+      }
+    }
+  }
+  expect(Math.abs(approaches[1].signedDistanceM[marks.indexOf("hallStart")])).toBeLessThan(
+    Math.abs(approaches[0].signedDistanceM[marks.indexOf("hallStart")]),
+  );
+});
+
 test("面对第二餐厅和面对运动场是两种视向，不能按图签设置实拍转角", () => {
   const target = haiyunDiningTarget(view.target);
   expect(view.place).toBe(hall.编号);
