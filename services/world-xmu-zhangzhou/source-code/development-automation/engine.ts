@@ -1,67 +1,15 @@
+import { threeChunks } from "@libraries/development-automation/three-chunks";
 import type { GetManualChunk } from "rollup";
 
-// Packing the Three.js source tree by directory creates cross-file cycles.
-// Class declarations such as "extends Object3D" then run too early. Traverse
-// the static graph once, keeping strongly connected components together and
-// putting each dependency before its consumers. Dynamic routes stay separate.
 export function engineChunks(): GetManualChunk {
-  const assigned = new Map<string, string>();
-  let initialized = false;
-  return (id, { getModuleInfo, getModuleIds }) => {
-    if (!initialized) {
-      initialized = true;
-      const ids = [...getModuleIds()]
-        .filter((key) => key.includes("/node_modules/three/src/") && getModuleInfo(key)?.isIncluded)
-        .sort();
-      const vendor = new Set(ids);
-      const index = new Map<string, number>(),
-        low = new Map<string, number>();
-      const stack: string[] = [];
-      const active = new Set<string>();
-      const parts: string[][] = [];
-      function visit(key: string) {
-        const rank = index.size;
-        index.set(key, rank);
-        low.set(key, rank);
-        stack.push(key);
-        active.add(key);
-        for (const dep of getModuleInfo(key)!.importedIds) {
-          if (!vendor.has(dep)) continue;
-          if (!index.has(dep)) {
-            visit(dep);
-            low.set(key, Math.min(low.get(key)!, low.get(dep)!));
-          } else if (active.has(dep)) low.set(key, Math.min(low.get(key)!, index.get(dep)!));
-        }
-        if (low.get(key) !== rank) return;
-        const group: string[] = [];
-        let next;
-        do {
-          next = stack.pop()!;
-          active.delete(next);
-          group.push(next);
-        } while (next !== key);
-        parts.push(group);
-      }
-      for (const key of ids) if (!index.has(key)) visit(key);
-      const estimate = new Bun.Transpiler({ loader: "js", minifyWhitespace: true });
-      let weight = 0,
-        n = 1;
-      for (const group of parts) {
-        const cost = group.reduce(
-          (sum, key) =>
-            sum + Buffer.byteLength(estimate.transformSync(getModuleInfo(key)?.code ?? "")) + 65,
-          0,
-        );
-        // This estimate precedes Rollup's export pruning and minification.
-        // The strict emitted-byte check runs for every client file in parts.ts.
-        if (weight > 0 && weight + cost > 100_000) {
-          weight = 0;
-          n++;
-        }
-        for (const key of group) assigned.set(key, "three-" + n);
-        weight += cost;
-      }
-    }
+  const engine = threeChunks({
+    prefix: "three-",
+    targetBytes: 100_000,
+    moduleOverhead: 65,
+    cacheEmpty: true,
+  });
+  return (id, graph) => {
+    const chunk = engine(id, graph);
     // Keep the static kit independent of the animated avatar loader.
     // All routes need the former, only third person needs the latter.
     if (id.endsWith("/GLTFLoader.js") || id.endsWith("/SkeletonUtils.js")) return "geometry-reader";
@@ -143,7 +91,6 @@ export function engineChunks(): GetManualChunk {
       id.endsWith("vite/preload-helper.js")
     )
       return "exterior";
-    const chunk = assigned.get(id);
     // After actor code is split out, four pairs of engine chunks fit
     // together. The 9/10 group has no dependency on 8. Rollup output
     // is checked for cycles and the 100 kB limit on every build.

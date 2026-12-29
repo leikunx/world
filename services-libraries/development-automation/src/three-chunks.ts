@@ -15,6 +15,8 @@ interface ThreeChunkOptions {
   prefix?: string;
   // Some build adapters supply the final graph on the very first call.
   cacheEmpty?: boolean;
+  // Keep optional modules out of both dependency traversal and size estimates.
+  exclude?: (id: string) => boolean;
 }
 
 // Keep static dependencies before their consumers, and never split a cycle
@@ -24,6 +26,7 @@ export function threeChunks({
   moduleOverhead = 90,
   prefix = "engine-",
   cacheEmpty = false,
+  exclude,
 }: ThreeChunkOptions = {}) {
   const groups = new Map<string, string>();
   let initialized = false;
@@ -32,7 +35,10 @@ export function threeChunks({
       const engine = new Set(
         [...graph.getModuleIds()]
           .filter(
-            (k) => k.includes("/node_modules/three/src/") && graph.getModuleInfo(k)?.isIncluded,
+            (k) =>
+              k.includes("/node_modules/three/src/") &&
+              !exclude?.(k) &&
+              graph.getModuleInfo(k)?.isIncluded,
           )
           .sort(),
       );

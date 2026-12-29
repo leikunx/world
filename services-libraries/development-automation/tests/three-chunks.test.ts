@@ -115,3 +115,28 @@ test("separate cycles keep the lower dependency before both consumers", () => {
     "three-1",
   ]);
 });
+
+test("excluded sources do not contribute bytes or pull dependencies into a component", () => {
+  const modules = graph({
+    [a]: node(source(45000), [b]),
+    [b]: node(source(82000), [c]),
+    [c]: node(source(45000), [a]),
+    [other]: node(""),
+  });
+  const visited: string[] = [];
+  const chunk = threeChunks({
+    exclude: (id) => {
+      visited.push(id);
+      return id === b;
+    },
+  });
+  expect([a, b, c, other].map((id) => chunk(id, modules))).toEqual([
+    "engine-1",
+    undefined,
+    "engine-1",
+    undefined,
+  ]);
+  expect(visited).toEqual([a, b, c]);
+  // Another build without the exclusion still sees a complete cycle.
+  expect(threeChunks()(b, modules)).toBe("engine-1");
+});
