@@ -1,4 +1,4 @@
-import { canPrefetch, dispatchParts, joinParts, type Source } from "./resource-parts";
+import { canPrefetch, dispatchParts, joinParts, startPart, type Source } from "./resource-parts";
 
 export { canPrefetch, type Source };
 
@@ -57,9 +57,7 @@ export class Resources {
     return job;
   }
   private async run(job: Job) {
-    job.phase = "loading";
-    const controller = new AbortController();
-    job.controller = controller;
+    const { controller, finish } = startPart(job, this.pump);
     let timer: ReturnType<typeof setTimeout> | undefined;
     let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
     const stop = () => {
@@ -125,8 +123,7 @@ export class Resources {
       job.phase = "done";
       job.resolve(bytes);
     } catch (e) {
-      if (controller.signal.aborted) job.phase = "queued";
-      else {
+      if (!controller.signal.aborted) {
         stop();
         fail(e);
       }
@@ -134,8 +131,7 @@ export class Resources {
       clearTimeout(timer);
       controller.signal.removeEventListener("abort", stop);
       reader?.releaseLock();
-      job.controller = undefined;
-      this.pump();
+      finish();
     }
   }
   // Limit speculative requests, including ones queued by a module import

@@ -278,7 +278,9 @@ dispatchParts(jobs, canPrefetch, priority, start);
 const bytes = joinParts(await Promise.all(orderedParts));
 ```
 
-Keep one ordered map of jobs per page. Register every part of a selection before dispatch. The priority callback returns `"high"` for a selection, `"low"` for eligible background work, or `"paused"` or `undefined` to suspend a part. Mark a job `"loading"` synchronously in `start`, handle completion or abort in the host and dispatch again when a slot becomes available. A pending abort holds its slot until the host finishes that attempt.
+Keep one ordered map of jobs per page. Register every part of a selection before dispatch. The priority callback returns `"high"` for a selection, `"low"` for eligible background work, or `"paused"` or `undefined` to suspend a part. Mark a job `"loading"` synchronously in `start`, handle completion or abort in the host and dispatch again when a slot becomes available.
+
+For a custom transport, import `startPart` from the same subpath. Call `const { controller, finish } = startPart(job, pump)` from the dispatch callback. Pass its signal into the request and check `controller.signal.throwIfAborted()` after each asynchronous read. Mark the job done before resolving it. Only reject or evict the job for errors when the signal is still live. Always call `finish()` in `finally`. A pause releases the slot in a microtask even if the transport never settles. The original callers keep their promise while another attempt takes over.
 
 There are six total slots and at most two background reads. A foreground read blocks new background starts, including on the call that resumes a paused queue. The default background policy requires a visible page, no known offline state, no data saver, a connection faster than 3G when known, and a reported downlink strictly above 1.5 Mbps when present. `?prefetch=0` disables it.
 

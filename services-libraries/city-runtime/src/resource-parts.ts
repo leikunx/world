@@ -22,6 +22,26 @@ type Part = {
   controller?: AbortController;
 };
 
+// A paused transport may ignore abort. Release its slot after this dispatch,
+// and let only the owner of the current attempt update the queue.
+export function startPart(job: Part, pump: () => void) {
+  const controller = new AbortController();
+  job.controller = controller;
+  job.phase = "loading";
+  function finish() {
+    controller.signal.removeEventListener("abort", paused);
+    if (job.controller !== controller) return;
+    if (controller.signal.aborted) job.phase = "queued";
+    job.controller = undefined;
+    pump();
+  }
+  function paused() {
+    queueMicrotask(finish);
+  }
+  controller.signal.addEventListener("abort", paused, { once: true });
+  return { controller, finish };
+}
+
 // The host owns retries and cancellation. Starting a part marks it loading synchronously.
 export function dispatchParts<T extends Part>(
   jobs: ReadonlyMap<string, T>,

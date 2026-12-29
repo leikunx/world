@@ -2,6 +2,7 @@ import {
   canPrefetch,
   dispatchParts,
   joinParts,
+  startPart,
   type Source,
 } from "@libraries/city-runtime/resource-parts";
 
@@ -43,29 +44,27 @@ export class Resources {
     return job.promise;
   }
   private async run(job: Job) {
-    job.phase = "loading";
-    const controller = new AbortController();
-    job.controller = controller;
+    const { controller, finish } = startPart(job, this.pump);
     try {
       const res = await this.get(job.url, {
         signal: controller.signal,
         priority: job.background ? "low" : "high",
       } as RequestInit);
+      controller.signal.throwIfAborted();
       if (!res.ok) throw Error("资源载入失败 " + res.status + " " + job.url);
       const bytes = await res.arrayBuffer();
+      controller.signal.throwIfAborted();
       if (!bytes.byteLength || (job.size !== 0 && bytes.byteLength !== job.size))
         throw Error("资源不完整 " + job.url);
       job.phase = "done";
       job.resolve(bytes);
     } catch (e) {
-      if (controller.signal.aborted) job.phase = "queued";
-      else {
+      if (!controller.signal.aborted) {
         this.jobs.delete(job.url);
         job.reject(e);
       }
     } finally {
-      job.controller = undefined;
-      this.pump();
+      finish();
     }
   }
   readonly pump = () => {

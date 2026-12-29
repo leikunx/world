@@ -78,6 +78,64 @@ test("resuming a texture does not start other upgrades alongside a foreground mo
   expect(bytes.map((body) => new TextDecoder().decode(body))).toEqual(["model", "sky", "trees"]);
 });
 
+test("late bytes from a paused texture cannot replace the player's new request", async () => {
+  let allowed = true;
+  const old = Promise.withResolvers<Response>();
+  const fresh = Promise.withResolvers<Response>();
+  const priorities: (string | undefined)[] = [];
+  const queue = new Resources(
+    () => allowed,
+    (_, options) => {
+      priorities.push(options.priority);
+      return priorities.length === 1 ? old.promise : fresh.promise;
+    },
+  );
+  const preview = queue.read("texture", true);
+  allowed = false;
+  queue.pump();
+  const chosen = queue.read("texture");
+  await Promise.resolve();
+  const order = priorities.slice();
+  old.resolve(new Response("old"));
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  fresh.resolve(new Response("new"));
+  const results = await Promise.all([preview, chosen, queue.read("texture")]);
+  expect(results.map((b) => new TextDecoder().decode(b))).toEqual(["new", "new", "new"]);
+  expect(order).toEqual(["low", "high"]);
+  expect(priorities).toEqual(order);
+});
+
+test("an aborted texture body cannot publish bytes while a replacement is loading", async () => {
+  const started = Promise.withResolvers<void>();
+  const body = Promise.withResolvers<ArrayBuffer>();
+  const current = Promise.withResolvers<Response>();
+  let reads = 0;
+  let allowed = true;
+  const queue = new Resources(
+    () => allowed,
+    async () => {
+      if (reads++) return current.promise;
+      const response = new Response();
+      response.arrayBuffer = () => {
+        started.resolve();
+        return body.promise;
+      };
+      return response;
+    },
+  );
+  const low = queue.read([["preview", 1]], true);
+  await started.promise;
+  allowed = false;
+  queue.pump();
+  const high = queue.read([["preview", 1]]);
+  body.resolve(Uint8Array.of(0).buffer);
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  current.resolve(new Response(Uint8Array.of(1)));
+  for (const bytes of await Promise.all([low, high]))
+    expect([...new Uint8Array(bytes)]).toEqual([1]);
+  expect(reads).toBe(2);
+});
+
 test("failed requests and truncated parts are retriable", async () => {
   let attempts = 0;
   const queue = new Resources(

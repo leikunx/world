@@ -222,6 +222,41 @@ test("suspending a partial prefetch does not expire its reader or mark its retry
   expect(modes).toEqual([undefined, undefined]);
 });
 
+test("an ignored prefetch abort cannot stall a visit or detach its replacement", async () => {
+  let allowed = true;
+  const calls: { signal: AbortSignal; finish: (response: Response) => void }[] = [];
+  const queue = new Resources(
+    () => allowed,
+    (_, init) =>
+      new Promise<Response>((finish) => {
+        calls.push({ signal: init.signal!, finish });
+      }),
+  );
+  const preload = queue.read("near", true);
+  allowed = false;
+  queue.pump();
+  const trip = new AbortController();
+  const visit = queue.read("near", false, trip.signal);
+  await Promise.resolve();
+  expect(calls).toHaveLength(2);
+  expect(calls[0]!.signal.aborted).toBe(true);
+  calls[0]!.finish(new Response("old"));
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  expect(calls).toHaveLength(2);
+  trip.abort(Error("leave"));
+  await expect(visit).rejects.toThrow("leave");
+  expect(calls[1]!.signal.aborted).toBe(true);
+  allowed = true;
+  await Promise.resolve();
+  queue.pump();
+  expect(calls).toHaveLength(3);
+  calls[1]!.finish(new Response("obsolete"));
+  calls[2]!.finish(new Response("new"));
+  expect(new TextDecoder().decode(await preload)).toBe("new");
+  expect(new TextDecoder().decode(await queue.read("near"))).toBe("new");
+  expect(calls).toHaveLength(3);
+});
+
 test("invalid manifests leave no hidden jobs in the queue", async () => {
   const urls: string[] = [];
   const queue = new Resources(

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { canPrefetch, dispatchParts, joinParts } from "../src/resource-parts";
+import { canPrefetch, dispatchParts, joinParts, startPart } from "../src/resource-parts";
 
 type Part = {
   id: number;
@@ -31,6 +31,32 @@ function fixture() {
   }
   return { add, pump };
 }
+
+test("only the current attempt can release a download slot", async () => {
+  const job: { phase: "queued" | "loading" | "done"; controller?: AbortController } = {
+    phase: "queued",
+  };
+  const releases: string[] = [];
+  const pump = () => releases.push(job.phase);
+  const first = startPart(job, pump);
+  expect(job.phase).toBe("loading");
+  first.controller.abort();
+  expect(releases).toEqual([]);
+  await Promise.resolve();
+  expect(releases).toEqual(["queued"]);
+  expect(job.controller).toBeUndefined();
+  const next = startPart(job, pump);
+  first.finish();
+  expect(job.controller).toBe(next.controller);
+  expect(job.phase).toBe("loading");
+  expect(releases).toEqual(["queued"]);
+  job.phase = "done";
+  next.finish();
+  expect(job.controller).toBeUndefined();
+  next.controller.abort();
+  await Promise.resolve();
+  expect(releases).toEqual(["queued", "done"]);
+});
 
 test("dispatch foreground work in order and wait for the last active selection", () => {
   const { add, pump } = fixture();
