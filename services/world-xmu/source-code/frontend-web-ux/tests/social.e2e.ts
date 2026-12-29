@@ -5,6 +5,8 @@ import { Game } from "../src/pages/home/game";
 import { seedSave, stored } from "./local-progress";
 const button = (p: Page, name: string) => p.getByRole("button", { name, exact: true });
 const close = (p: Page) => button(p, "关闭厦园同行").click();
+// Both foreground joins and retries add query parameters to the same live path.
+const isLive = (url: URL) => url.pathname === "/api/campus/live";
 function history(p: Page) {
   const sent: Up[] = [],
     received: Down[] = [],
@@ -347,7 +349,7 @@ test("mutual chat works with touch and Chinese input while movement keys stay in
   // Force a fast reply before the server has confirmed who can read it.
   let hold = true;
   const queue: (() => void)[] = [];
-  await guest.routeWebSocket("**/api/campus/live", (ws) => {
+  await guest.routeWebSocket(isLive, (ws) => {
     const server = ws.connectToServer();
     server.onMessage((data) => {
       if (hold && (queue.length || JSON.parse(String(data)).type === "audience"))
@@ -533,7 +535,7 @@ test("private greeting waves, receipts and replies stay between two of three peo
     c = history(other);
   const deferred: (() => void)[] = [];
   let hold = true;
-  await phone.routeWebSocket("**/api/campus/live", (ws) => {
+  await phone.routeWebSocket(isLive, (ws) => {
     const server = ws.connectToServer();
     ws.onMessage((data) => {
       if (hold && JSON.parse(String(data)).type === "receipt")
