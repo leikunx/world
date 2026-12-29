@@ -1,3 +1,4 @@
+import { mapSelection } from "@libraries/city-runtime/map-selection";
 import { inTown } from "./region/stops";
 import { localName, places, type Place, type Point, type Pose } from "./geography";
 import { survey } from "./map-drawing";
@@ -183,40 +184,14 @@ export function drawMap(
       pair.pin.classList.toggle("active", selected);
     }
   }
-  const status = get(".chart-status");
-  let pending: AbortController | undefined;
-  function cancel() {
-    pending?.abort();
-    pending = undefined;
-    status.textContent = "";
-  }
-  function close() {
-    cancel();
-    atlas.close();
-  }
-  async function choose(place: Place) {
-    // A new choice supersedes the old one without discarding shared downloads.
-    pending?.abort();
-    const controller = new AbortController();
-    pending = controller;
-    status.textContent = "正在前往" + place.name + "…";
-    try {
-      await travel(place, controller.signal);
-      if (pending === controller) status.textContent = "";
-    } catch {
-      if (pending === controller && atlas.open)
-        status.textContent = "场景加载失败，请再次选择" + place.name + "重试";
-    } finally {
-      if (pending === controller) pending = undefined;
-    }
-  }
-  for (const { place, pin, button } of pins) {
-    for (const control of [pin, button]) {
-      control.onclick = () => void choose(place);
-      control.onpointerenter = control.onfocus = () => describe(place);
-      control.onpointerleave = control.onblur = () => describe();
-    }
-  }
+  const { cancel, close } = mapSelection(atlas, pins, {
+    status: get(".chart-status"),
+    describe,
+    travel,
+    loading: (place) => "正在前往" + place.name + "…",
+    failure: (place) => "场景加载失败，请再次选择" + place.name + "重试",
+    abortOnFailure: false,
+  });
   for (const { area, tab } of tabs) tab.onclick = () => frame(area);
   locate.onclick = () => {
     if (inTown(p)) frame("here");

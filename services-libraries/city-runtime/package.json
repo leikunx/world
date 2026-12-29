@@ -22,7 +22,8 @@
     "./sun": "./src/sun.ts",
     "./fixtures": "./src/fixtures.ts",
     "./water": "./src/water.ts",
-    "./workshop": "./src/workshop.ts"
+    "./workshop": "./src/workshop.ts",
+    "./map-selection": "./src/map-selection.ts"
   },
   "files": [
     "src",

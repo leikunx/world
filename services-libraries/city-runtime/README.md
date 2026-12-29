@@ -194,3 +194,22 @@ hang(group);
 Use the local Batch from `meshPrimitives` and the service's Three.js constructors. A plaque adds a solid backing to the shell and records the text plane. For lettering on another surface, add a sign directly to `work.signs` and omit the background in `style`. The resolution sets the longer edge in pixels. Supply an optional CSS font family list for the lettering. Choose transparency and depth writing in `material`.
 
 Finish adding parts and signs before building. The group shares both arrays with the workshop. Call `hang` only when the text is needed. It caches one material per local key across groups, so include every property that should produce distinct lettering. Groups with signs are marked `lettered` before drawing. Rebuild a partially decorated group after a paint error. Keep the cache local to a scene or world and dispose shared materials and textures only after their last use.
+
+## Bind destination pins and list buttons
+
+Import `mapSelection` from `@libraries/city-runtime/map-selection` in the lazy map module. Pass one entry per destination with its `place`, `pin` and `button`.
+
+```ts
+const { cancel, close } = mapSelection(dialog, entries, {
+  status,
+  describe,
+  travel,
+  loading: (place) => goingTo(place.name),
+  failure: (place) => retryMessage(place.name),
+  abortOnFailure: true,
+});
+```
+
+Each selection aborts the previous trip. Use the supplied signal to stop obsolete work and check it before moving the player. Only the current trip updates the status. Set `abortOnFailure` when a rejected trip can leave other resources pending. Keep the service's shared downloads independent of a single trip.
+
+Use `close` for explicit dismissal. Use `cancel` when leaving this map or handling a native cancel event. The service owns dialog events, location and route changes. Pointer and focus events call `describe(place)` on entry and `describe()` on exit.
