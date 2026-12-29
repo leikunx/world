@@ -89,7 +89,9 @@ const run = safariXcrun((args, options) =>
 const runtime = await iosRuntime(run, { minimum: 26, override });
 ```
 
-The runner drains both captured streams before deciding whether boot migration failed. A terminated Safari launch or URL open may still result in a page visit. The runner logs the timeout and returns an empty string. Keep visit detection, retries and reload assertions in the site. Use a separate runner for different timeouts or error handling. The in-memory tests in `tests/ios-safari.test.ts` use synthetic streams and never launch a process.
+The runner drains both captured streams before deciding whether boot migration failed. A terminated Safari launch or URL open may still result in a page visit. The runner logs the timeout and returns an empty string. Keep visit detection and reload assertions in the site. Use a separate runner for different timeouts or error handling. The in-memory tests in `tests/ios-safari.test.ts` use synthetic streams and never launch a process.
+
+For previews that retry after 10, 20 and 30 seconds, call `openSafariPreview(run, device, url, reached, wait)` before XCTest. Provide a predicate for the expected request and a waiter that races its arrival against the supplied delay. A delayed visit during a Safari relaunch ends the retries before another open can count as a reload. Check arrival in the suite after the helper returns. Omit the waiter for a single attempt. Keep other retry schedules local.
 
 ## Run a local Vite server with a separate API
 

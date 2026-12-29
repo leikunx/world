@@ -2,6 +2,7 @@
 // and Safari storage never share a user device or the checked-out project.
 import {
   iosRuntime,
+  openSafariPreview,
   safariXcrun,
   withTestPhone,
 } from "@libraries/development-automation/ios-simulator";
@@ -64,12 +65,13 @@ await withTestPhone(run, async ({ boot, test, onCleanup }) => {
   const url = new URL("/sky-view", service?.url ?? "https://world-sjtu.leikunx.com");
   console.log("Test service", url.href);
   const device = await boot("SJTU Minhang QA " + process.pid, runtime);
-  for (let attempt = 1; attempt <= 3 && !visits; attempt++) {
-    if (attempt > 1) await run(["simctl", "launch", device, "com.apple.mobilesafari"]);
-    await run(["simctl", "openurl", device, url.href]);
-    if (publicTest) break;
-    await Promise.race([opened, Bun.sleep(10000 * attempt)]);
-  }
+  await openSafariPreview(
+    run,
+    device,
+    url.href,
+    () => visits > 0,
+    publicTest ? undefined : (ms) => Promise.race([opened, Bun.sleep(ms)]),
+  );
   if (!publicTest && !visits) throw Error("Safari did not reach the SJTU Minhang preview");
   await test("CampusUITests");
   if (!publicTest && walks < 2) throw Error("Safari must reload the campus after moving.");

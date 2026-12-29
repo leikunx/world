@@ -184,6 +184,26 @@ export function safariXcrun(spawn: SpawnXcrun): Xcrun {
   };
 }
 
+// A timed-out open can land while Safari is relaunching. Opening again
+// could be mistaken for a reload after the player has moved.
+export async function openSafariPreview(
+  run: Xcrun,
+  device: string,
+  url: string,
+  reached: () => boolean,
+  wait?: (ms: number) => Promise<void>,
+) {
+  for (let attempt = 1; attempt <= 3 && !reached(); attempt++) {
+    if (attempt > 1) {
+      await run(["simctl", "launch", device, "com.apple.mobilesafari"]);
+      if (reached()) return;
+    }
+    await run(["simctl", "openurl", device, url]);
+    if (!wait) return;
+    await wait(10_000 * attempt);
+  }
+}
+
 // For XCTest suites that let the test target open the page and inherit diagnostics.
 export function xctestXcrun(
   spawn: (
