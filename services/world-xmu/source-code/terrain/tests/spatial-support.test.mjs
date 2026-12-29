@@ -2,6 +2,29 @@ import { expect, test } from "bun:test";
 import fixture from "./fixtures/spatial-route.json";
 import real from "../../../data/survey/spatial/haiyun-track.json";
 import { supportIndex } from "../spatial/support.mjs";
+import { validate } from "../spatial/validate.mjs";
+
+test("行进方向不能用文本代替布尔值，层号要能精确区分", () => {
+  const index = supportIndex(fixture);
+  for (const value of ["false", 1, null]) {
+    expect(() => index.station("ramp", 0, 0, value)).toThrow("方向");
+  }
+  expect(() => index.supportsAt(4, 0, 2 ** 53)).toThrow("层号");
+});
+
+test("门槛两端的小量舍入误差不产生可走的水平里程", () => {
+  const d = structuredClone(fixture);
+  const e = d.edges[2];
+  e.kind = "threshold";
+  e.heightChange = "up";
+  d.nodes[3].xyz = e.centerline[1] = [5.20005, 1.1, 0];
+  const index = supportIndex(d);
+  expect(validate(d).projectionM.track).toBe(0);
+  expect(index.station("track", 0).xyz[1]).toBe(1.1);
+  expect(index.station("track", 0, 0, true).xyz[1]).toBe(1);
+  expect(index.station("track", 0.000025)).toBeNull();
+  expect(index.station("track", 0.000025, 0, true)).toBeNull();
+});
 
 test("实景空几何和未通过校验的记录不能用来找落脚点", () => {
   expect(() => supportIndex(real)).toThrow("无米制几何");

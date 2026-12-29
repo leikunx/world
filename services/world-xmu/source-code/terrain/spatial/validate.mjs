@@ -17,6 +17,34 @@ const gap = (a, b) => Math.hypot(hdist(a, b), a[1] - b[1]);
 const near = (a, b) => Math.abs(a - b) <= EPS;
 const known = (x) => x !== null;
 
+// 按端点连线分别核对前进里程、横向偏离和高度。只核坡率会漏掉缓坡上的横折。
+function straightRamp(line) {
+  const a = line[0],
+    b = line.at(-1);
+  const length = hdist(a, b),
+    dy = b[1] - a[1];
+  if (!Number.isFinite(length) || length <= EPS || Math.abs(dy) <= EPS) return false;
+  const ux = (b[0] - a[0]) / length,
+    uz = (b[2] - a[2]) / length;
+  let previous = 0;
+  for (let i = 1; i < line.length; i++) {
+    const [x, y, z] = line[i];
+    const dx = x - a[0],
+      dz = z - a[2];
+    const along = dx * ux + dz * uz,
+      across = dz * ux - dx * uz;
+    if (
+      along <= previous ||
+      !near(across, 0) ||
+      Math.sign(y - line[i - 1][1]) !== Math.sign(dy) ||
+      !near(y, a[1] + dy * (along / length))
+    )
+      return false;
+    previous = along;
+  }
+  return true;
+}
+
 export function validate(d) {
   const errors = validateStructure(d);
   if (errors.length) return { ok: false, stage: "schema", errors };
@@ -74,6 +102,10 @@ export function validate(d) {
     )
       fail("PROVENANCE", r.id, "几何等级与来源不匹配或越界");
   }
+  for (const r of [...d.nodes, ...d.background]) {
+    if (known(r.level) && !Number.isSafeInteger(r.level))
+      fail("RANGE", r.id, "层号超出安全整数范围");
+  }
   for (const n of d.nodes) {
     if (known(n.level) === isEvidence || known(n.xyz) === isEvidence)
       fail("UNKNOWN", n.id, "节点有缺失或冒填");
@@ -130,6 +162,8 @@ export function validate(d) {
     const dy = p.at(-1)[1] - p[0][1];
     const sign = Math.abs(dy) <= EPS ? "level" : dy > 0 ? "up" : "down";
     if (e.heightChange !== sign) fail("HEIGHT_CHANGE", e.id, "端点高差与记录的正向升降不符");
+    if (e.kind === "ramp" && !straightRamp(p))
+      fail("RAMP", e.id, "等坡直坡存在横折、变坡或反向，分坡请另建面");
     let length = 0;
     for (let i = 1; i < p.length; i++) {
       const dxz = hdist(p[i - 1], p[i]),
@@ -137,16 +171,11 @@ export function validate(d) {
       if (e.kind === "threshold") {
         if (p.length !== 2 || dxz > EPS) fail("THRESHOLD", e.id, "门槛须在同一平面坐标接驳");
       } else if (dxz <= EPS) fail("BREAK", e.id, "面内水平长度为零或竖直断裂");
-      if (
-        e.kind === "ramp" &&
-        (Math.abs(dy) <= EPS ||
-          Math.sign(dy) !== Math.sign(rise) ||
-          !near(p[i][1], p[0][1] + (dy * (length + dxz)) / hdist(p[0], p.at(-1))))
-      )
-        fail("RAMP", e.id, "等坡直坡存在突折或反向，分坡请另建面");
+      if (!Number.isFinite(dy) || !Number.isFinite(rise) || !Number.isFinite(length + dxz))
+        fail("RANGE", e.id, "高差或累计水平长度超出数值范围");
       if (["floor", "landing"].includes(e.kind) && !near(p[i][1], p[0][1]))
         fail("LEVEL", e.id, "平层面内跨高程");
-      length += dxz;
+      if (e.kind !== "threshold") length += dxz;
     }
     lengths[e.id] = +length.toFixed(6);
     if (e.kind === "stairs") {
@@ -169,7 +198,10 @@ export function validate(d) {
         !near(length, lengthByRuns)
       )
         fail("STAIR_RUN", e.id, "梯段水平投影、累计踏深、级数或表示方式不一致");
-      if (!near(dy, (t.count * t.riseM - overlap) * (t.direction === "down" ? -1 : 1)))
+      if (
+        sign !== t.direction ||
+        !near(dy, (t.count * t.riseM - overlap) * (t.direction === "down" ? -1 : 1))
+      )
         fail("STAIR_RISE", e.id, "名义高差扣除低侧遮覆量后的净高差或方向错误");
     } else if (e.steps) fail("STAIR_PARAMS", e.id, "非梯面携带踏步参数");
   }

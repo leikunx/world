@@ -114,6 +114,56 @@ test("以对象调用时拒绝稀疏数组，缺坐标和缺节点都在结构�
   }
 });
 
+test("直坡按平面方向和高度各自验算，坡度再小也不能掩盖横向偏折", () => {
+  const d = structuredClone(example);
+  const ramp = d.edges[0];
+  const line = ramp.centerline;
+  line[0] = d.nodes[0].xyz = [0, 0.399, 0];
+  line.splice(1, 0, [2, 0.3995, 0.6]);
+  expect(validate(d).errors.map((e) => e.code)).toContain("RAMP");
+  line[1][2] = 0.00005;
+  expect(validate(d).ok).toBe(true);
+  line[1][2] = 0.0002;
+  expect(validate(d).errors.map((e) => e.code)).toContain("RAMP");
+
+  // 5-12-13 斜向下坡。沿高程单调但水平折返仍不连成直坡。
+  line[0] = d.nodes[0].xyz = [-1, 1.4, -12];
+  ramp.heightChange = "down";
+  line[1] = [1.5, 0.9, -6];
+  expect(validate(d).projectionM.ramp).toBe(13);
+  line.splice(2, 0, [1.4999, 0.89999, -6.00024]);
+  expect(validate(d).errors.map((e) => e.code)).toContain("RAMP");
+});
+
+test("计算中的无穷投影、无穷高差和不可精确表示的层号不能生成可查路线", () => {
+  for (const mutate of [
+    (d) => (d.nodes[3].xyz = d.edges[2].centerline[1] = [1.5e308, 1, 1.5e308]),
+    (d) => d.edges[2].centerline.splice(1, 0, [6, 1e308, 0], [6.5, -1e308, 0]),
+    (d) => {
+      for (const n of d.nodes) n.level = 2 ** 53;
+      for (const e of d.edges) e.levels = [2 ** 53, 2 ** 53];
+    },
+    (d) => (d.background[0].level = -(2 ** 53)),
+  ]) {
+    const d = structuredClone(example);
+    mutate(d);
+    const r = validate(d);
+    expect(r.ok).toBe(false);
+    expect(r.projectionM).toBeNull();
+    expect(r.errors.map((e) => e.code)).toContain("RANGE");
+  }
+});
+
+test("内部校差不能让零高差的支撑面通过梯段校验", () => {
+  const d = structuredClone(example);
+  const stairs = d.edges[1];
+  stairs.heightChange = "level";
+  stairs.steps.riseM = 0.00002;
+  stairs.centerline[1][1] = d.nodes[2].xyz[1] = d.edges[2].centerline[0][1] = 0.4;
+  d.edges[2].heightChange = "up";
+  expect(validate(d).errors.map((e) => e.code)).toContain("STAIR_RISE");
+});
+
 const negative = [
   ["倒置公寓坡向", "HY_DIRECTION", (d) => (d.edges[0].heightChange = "up"), evidence],
   ["面场连续下行", "HY_DIRECTION", (d) => (d.edges[2].heightChange = "down"), evidence],

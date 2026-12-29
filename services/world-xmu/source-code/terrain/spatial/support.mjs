@@ -29,8 +29,8 @@ function surface(edge) {
     const a = points[i - 1],
       b = points[i],
       size = horizontal(a, b);
-    if (edge.kind !== "threshold")
-      parts.push({ a, b, start: length, size, ux: (b[0] - a[0]) / size, uz: (b[2] - a[2]) / size });
+    if (edge.kind === "threshold") continue;
+    parts.push({ a, b, start: length, size, ux: (b[0] - a[0]) / size, uz: (b[2] - a[2]) / size });
     length += size;
   }
   const [startLevel, endLevel] = edge.levels;
@@ -49,7 +49,7 @@ function surface(edge) {
     const { a, b, ux, uz, start, size } = part;
     const at = start + t;
     const step = edge.steps ? stepAt(edge, at, length) : null;
-    const y = step?.footY ?? a[1] + ((b[1] - a[1]) * t) / size;
+    const y = step?.footY ?? a[1] + (b[1] - a[1]) * (t / size);
     // 异层段不为中途位置虚构单一楼层。端点按节点层号返回。
     const level =
       startLevel === endLevel || at <= tolerance
@@ -113,13 +113,14 @@ export function supportIndex(data) {
   return {
     // 距离从所选行进方向的起点算，正偏移在行进方向右侧。返回的 at 固定从正向起点算。
     station(id, distance, offset = 0, reverse = false) {
+      if (typeof reverse !== "boolean") throw Error("行进方向须为布尔值");
       const part = byID.get(id);
       if (!part) throw Error("未知通行面 " + id);
       return part.station(distance, offset, reverse);
     },
     // 同一平面位置可有楼面、过廊、梯段并存，不按高度排序或自动选最高面。
     supportsAt(x, z, level = null) {
-      if (![x, z].every(Number.isFinite) || (level !== null && !Number.isInteger(level)))
+      if (![x, z].every(Number.isFinite) || (level !== null && !Number.isSafeInteger(level)))
         throw Error("查询坐标或层号无效");
       const hits = [];
       for (const entry of byID.values()) hits.push(...entry.hits(x, z));
