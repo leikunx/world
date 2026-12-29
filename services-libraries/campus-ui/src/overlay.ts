@@ -105,5 +105,17 @@ export function createOverlay({
     timer = window.setTimeout(() => (el.hidden = true), duration);
   }
 
-  return { initUI, closeSheet, openSheet, toast };
+  function copyLink(url: string, title: string, copied: string) {
+    const show = () => {
+      const body = openSheet(title);
+      const input = add(body, "input");
+      input.value = url;
+      input.readOnly = true;
+      input.select();
+    };
+    if (!navigator.clipboard?.writeText) return show();
+    navigator.clipboard.writeText(url).then(() => toast(copied), show);
+  }
+
+  return { initUI, closeSheet, openSheet, toast, copyLink };
 }

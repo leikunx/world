@@ -42,7 +42,9 @@ overlay.initUI();
 add(overlay.openSheet(title), "p", description);
 ```
 
-Call `initUI()` once after the controls exist. It renders the local `data-icon` elements and connects the close button, backdrop and cancel event. The first open releases pointer lock and pauses input before showing the dialog. Reopening clears the body and resets scrolling without pausing again. Closing an open dialog emits one resume event. A new toast replaces only the previous timer of this instance. `keyTarget` ignores shortcuts during text composition, on editable targets and while the sheet is open. Keep share copy, image names, storage and event listeners in the application.
+Call `initUI()` once after the controls exist. It renders the local `data-icon` elements and connects the close button, backdrop and cancel event. The first open releases pointer lock and pauses input before showing the dialog. Reopening clears the body and resets scrolling without pausing again. Closing an open dialog emits one resume event. A new toast replaces only the previous timer of this instance. `keyTarget` ignores shortcuts during text composition, on editable targets and while the sheet is open. Keep link creation, labels, image names, storage and event listeners in the application.
+
+Call `overlay.copyLink(url, dialogTitle, successMessage)` directly from the share action. It uses the clipboard during the user gesture and shows the success toast only when the write resolves. When writing is unavailable or the promise rejects, it opens the sheet and selects a read-only text input containing the original URL. A synchronous exception from the clipboard still reaches the caller.
 
 ## Campus map controls
 

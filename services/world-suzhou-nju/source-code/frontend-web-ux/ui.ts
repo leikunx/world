@@ -1,4 +1,4 @@
-import { add, createOverlay } from "@libraries/campus-ui/overlay";
+import { createOverlay } from "@libraries/campus-ui/overlay";
 export { add, button, byId, download, keyTarget, modal, write } from "@libraries/campus-ui/overlay";
 
 const icons: Record<string, string> = {
@@ -44,20 +44,14 @@ export function icon(el: HTMLElement, name: string) {
     "</svg>";
 }
 
-export const { initUI, closeSheet, openSheet, toast } = createOverlay({
+const overlay = createOverlay({
   icon,
   pause: "nju-pause",
   resume: "nju-resume",
 });
 
+export const { initUI, closeSheet, openSheet, toast } = overlay;
+
 export function share(url: string) {
-  const show = () => {
-    const body = openSheet("复制视角链接");
-    const input = add(body, "input");
-    input.value = url;
-    input.readOnly = true;
-    input.select();
-  };
-  if (!navigator.clipboard?.writeText) return show();
-  navigator.clipboard.writeText(url).then(() => toast("已复制视角链接"), show);
+  overlay.copyLink(url, "复制视角链接", "已复制视角链接");
 }
