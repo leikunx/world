@@ -23,7 +23,11 @@ if (changed) {
   if (!plan.full) selected = plan.tests;
 }
 
-const workers = Math.min(8, availableParallelism());
+// Shared workstations may run other builds and browsers at the same time.
+// Budget test processes without changing coverage or per-test deadlines.
+const budget = process.env.WORLD_XMU_TEST_WORKERS ?? "8";
+if (!/^[1-8]$/.test(budget)) throw Error("WORLD_XMU_TEST_WORKERS must be an integer from 1 to 8");
+const workers = Math.min(Number(budget), availableParallelism());
 const cache = join(service, "node_modules/.cache");
 mkdirSync(cache, { recursive: true });
 
