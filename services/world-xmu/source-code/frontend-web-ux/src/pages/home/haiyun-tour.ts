@@ -105,7 +105,7 @@ export const haiyunApproach: GuidedScene = {
     view(...sportsPoint(-1, 275), 1.58, ...sportsPoint(0.55, 295), 1.1, 55),
     view(
       ...sportsPoint(6.8, 290.4),
-      14.26 + 1.58 - terrainHeight(...sportsPoint(6.8, 290.4)),
+      terrainHeight(...sportsPoint(12, 290.4)) + 1.58 - terrainHeight(...sportsPoint(6.8, 290.4)),
       ...sportsPoint(-30, 288.75),
       0.16,
       55,

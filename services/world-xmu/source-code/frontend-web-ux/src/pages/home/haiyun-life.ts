@@ -1,3 +1,4 @@
+import { diningYaw } from "./haiyun-dining-plan";
 import { diningCourts } from "./east-plan";
 import { walks } from "./walk-surfaces";
 import { branch, referenceBranch } from "./zengcuoan-plan";
@@ -108,27 +109,27 @@ class Room extends Campus {
     private outside: Campus,
     readonly x: number,
     readonly z: number,
+    readonly yaw = 0,
   ) {
     super(new T.Scene(), outside.game, outside.high);
-    outside.place(x, z);
+    outside.place(x, z, yaw);
     if (diningCourts.some((hall) => hall.x === x && hall.z === z))
       outside.game.areas.push({
         name: outside.lot,
         en: "Dining Hall",
         rebuilt: true,
-        outline: [
-          [x - 24, z - 15],
-          [x + 24, z - 15],
-          [x + 24, z + 23],
-          [x - 24, z + 23],
-        ],
+        outline: [[-24,-15], [24,-15], [24,23], [-24,23]].map(([u,v]) => {
+          const at = outside.project(u!, v!);
+          return [at.x, at.z] as [number, number];
+        }),
       });
     outside.base = terrainHeight(x, z);
     this.base = 0;
     this.frame();
   }
   frame(x = 0, z = 0, yaw = 0) {
-    this.place(this.x + x, this.z + z, yaw);
+    const c = Math.cos(this.yaw), s = Math.sin(this.yaw);
+    this.place(this.x + x * c + z * s, this.z - x * s + z * c, this.yaw + yaw);
   }
   printed(map: T.Texture | (() => T.Texture), shape: T.BufferGeometry = new T.PlaneGeometry()) {
     const material = new T.MeshBasicMaterial({
@@ -179,7 +180,10 @@ class Room extends Campus {
     );
     mesh.rotation.x = -Math.PI / 2;
     mesh.receiveShadow = true;
-    mesh.position.set(this.x + x, y, this.z + z);
+    const cos = Math.cos(this.yaw), sin = Math.sin(this.yaw);
+    mesh.rotation.order = "YXZ";
+    mesh.rotation.y = this.yaw;
+    mesh.position.set(this.x + x * cos + z * sin, y, this.z - x * sin + z * cos);
     this.scene.add(mesh);
   }
   finish() {
@@ -279,7 +283,7 @@ function diningShell(c: Campus, r: Room, w: number, d: number, h: number) {
     ] as const)
       c.box(0, y, 0, d, b, 0.3, cream);
     c.box(0, 0.97, 0, d, 0.08, 0.48, stone);
-    c.place(r.x, r.z);
+    c.place(r.x, r.z, r.yaw);
     r.add(glass, 0, h / 2 + 0.12, 0, d, h - 1.55, 1, "#c8fbff");
     for (let j = -4; j <= 4; j++) {
       const z = (j * d) / 8;
@@ -364,7 +368,7 @@ function firstFront(c: Campus, r: Room) {
     // Match the curve across the upper floor and soffit.
     c.box(0, 7.62, -1.95, width + 0.3, 5.08, 4, cream);
   }
-  c.place(r.x, r.z);
+  c.place(r.x, r.z, r.yaw);
   for (const s of sides) {
     const x = s * 17.25;
     pavilion(c, s * 19, 8.1);
@@ -600,7 +604,7 @@ function secondFront(c: Campus, r: Room) {
     walks(c).flight(c, 0, 15.525, 13.38, 0.41, 3, base + 0.174, 0.056);
     walks(c).landing(c, 0, 13.1, 12.41, 2.58, base + 0.174);
   }
-  r.floor(0, 13.1, 12.41, 2.58, 0.2, 0.2, ["#826448", "#b78c77", "#b58970", "#d6ad91"]);
+  r.floor(0, 13.1, 12.41, 2.58, 0.2, 0.2, ["#826448", "#b78c77", "#b58970", "#d6ad91"], 0.174);
 }
 
 // A thin folded sheet gives the drapes a continuous face from inside and out.
@@ -704,7 +708,7 @@ function alcoves(r: Room) {
   r.add(ridge, 8, 3.97, 1, 0.14, 0.175, 0.14, iron);
 }
 function secondHall(c: Campus) {
-  const r = new Room(c, diningCourts[1].x, diningCourts[1].z);
+  const r = new Room(c, diningCourts[1].x, diningCourts[1].z, diningYaw);
   diningShell(c, r, 36, 24, 4.05);
   secondFront(c, r);
   alcoves(r);
@@ -969,7 +973,7 @@ function readingBays(c: Campus, r: Room) {
       }
     }
   }
-  c.place(r.x, r.z);
+  c.place(r.x, r.z, r.yaw);
   r.frame();
 }
 

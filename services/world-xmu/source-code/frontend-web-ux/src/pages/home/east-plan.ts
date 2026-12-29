@@ -1,3 +1,4 @@
+import { secondHall } from "./haiyun-dining-plan";
 import { archAxis, teachingPoint, teachingSite } from "./zengcuoan-plan";
 
 // Dimensions and orientation are local estimates from the campus illustration,
@@ -141,7 +142,7 @@ export const northMaster = { x: 1167.5, z: -415.1, yaw: 0.53 };
 // batches while the furniture and room collisions use local coordinates.
 export const diningCourts = [
   { name: "学生公寓第一餐厅", x: 1067, z: -355, sourceX: 803, sourceZ: -330 },
-  { name: "学生公寓第二餐厅", x: 1271, z: -456, sourceX: 1154, sourceZ: -342 },
+  secondHall,
 ] as const;
 
 // Campus polygon 392915 and the tree-lined bend on way 127162568.

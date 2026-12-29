@@ -1,3 +1,4 @@
+import { diningLocal } from "./haiyun-dining-plan";
 import { tracks } from "./track-plan";
 import { onStudentPlaza } from "./ziqin-frame";
 import { campusPaving } from "./campus-paving";
@@ -68,7 +69,8 @@ function verge(c: Campus, length: number, w: number, road: number, sportsCurb?: 
     for (let u = 0.5 * step; u < length; u += step) {
       const x = u - length / 2;
       const at = c.project(x, border);
-      if (!entrance(at) && !crossesRoad(at.x, at.z, road, 1.1)) {
+      const dining = road === 479151598 && s > 0 && Math.abs(diningLocal(at.x, at.z)[0]) < 7.8;
+      if (!dining && !entrance(at) && !crossesRoad(at.x, at.z, road, 1.1)) {
         const color = u % 3 > 2 ? "#ada596" : "#bcb2a5";
         if (sportsCurb && s > 0) {
           // The field side of this road runs across the shoulder grade.
@@ -93,6 +95,7 @@ function verge(c: Campus, length: number, w: number, road: number, sportsCurb?: 
       // Skip only blades on the newly paved street verges. Sample their
       // jitter first to preserve the following trees and lamps.
       if (
+        dining ||
         (road === 127162568 && plant.z > -358 && plant.z < -203 && (s > 0 || plant.z < -334)) ||
         (road === 436816941 && s > 0 && plant.z > -530 && plant.z < -348) ||
         (road === 551716657 && s > 0 && plant.z > -542 && plant.z < -413)

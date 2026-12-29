@@ -11,84 +11,35 @@ function sportsEase(t: number) {
 
 type HeightAt = (x: number, z: number) => number;
 export const sportsEdgeStep = 0.5;
-const start = 92,
-  end = 315,
-  roadLimit = 0,
-  terraceLimit = 11.2;
+const start = 43,
+  end = 338,
+  roadLimit = -15,
+  terraceLimit = -3;
 
-// The mapped ten-metre road tapers into the track-side verge near v=245.
-const crestAt = (v: number) => 3.58 - 0.83 * clamp01((v - 92) / 153);
-
-// The opening tile and the full district write into the same height buffer.
-// A sampler's identity cannot identify its contents. Only read the two
-// stations bracketing this vertex, never the unloaded end of the road.
-function crestHeight(station: number, sample: HeightAt) {
-  const crest = crestAt(station);
-  let mean = 0;
-  for (let j = -8; j <= 8; j++) {
-    mean += (9 - Math.abs(j)) * sample(...sportsPoint(crest, station + j * 0.75));
-  }
-  return mean / 81;
-}
-
-function vergeHeight(v: number, sample: HeightAt) {
-  const t = (v - start) / sportsEdgeStep;
-  const i = Math.floor(t);
-  const station = start + i * sportsEdgeStep;
-  const a = crestHeight(station, sample);
-  return a + (crestHeight(station + sportsEdgeStep, sample) - a) * (t - i);
+// The western road and its shoulders fit between the buildings and the
+// courts. A four-metre grid diagonal can reach back into the foundations.
+// Only interpolate the outer edge of the road on the finer local mesh.
+function roadMix(u: number, v: number) {
+  return sportsEase((u - roadLimit) / 6) * sportsEase(terraceLimit - u) *
+    sportsEase((v - start) / 8) * sportsEase((end - v) / 6);
 }
 
 function sportsEdgeVertex(x: number, z: number, sample: HeightAt) {
   const [u, v] = sportsLocal(x, z);
-  const mix = approachMix(u, v);
   const ground = sample(x, z);
-  if (mix === 1) return approachGrade(u, v, ground);
-  const base = vergeGrade(u, v, ground, sample);
-  return mix ? base + (approachGrade(u, v, ground) - base) * mix : base;
-}
-
-function vergeGrade(u: number, v: number, base: number, sample: HeightAt) {
-  if (u <= roadLimit || u >= terraceLimit || v <= start || v >= end) return base;
-  // The existing route between the sports grounds and residence 15 uses
-  // the verge between the basketball and track terraces. Preserve its grade.
-  const crossing = 1 - sportsEase((v - 166) / 8) + sportsEase((v - 179) / 9);
-  if (!crossing) return base;
-  const gradeMix = sportsEase((v - start) / 12) * sportsEase((end - v) / 20) * crossing;
-  const track = sportsEase((v - 172) / 27);
-  const crest = crestAt(v);
-  const toe = 8.1 + 0.6 * track;
-  const inside = sample(...sportsPoint(-0.75, v));
-  const outside = sample(...sportsPoint(-3.25, v));
-  const camber = (inside - outside) / 2.5;
-  const verge = vergeHeight(v, sample);
-  const road = inside + (roadLimit + 0.75) * camber;
-  const roadWidth = crest - roadLimit;
-  const shoulder = verge - road - roadWidth * camber;
-  if (u <= crest) {
-    const distance = u - roadLimit;
-    const t = distance / roadWidth;
-    const target = road + distance * camber + shoulder * t * t;
-    // Retain exact contact at the protected edge. Keep its small survey
-    // deviations close to that edge instead of carrying them down the bank.
-    const contact = sample(...sportsPoint(roadLimit, v)) - road;
-    const match = contact * (1 - sportsEase(distance / 0.8));
-    return base + (target + match - base) * gradeMix;
-  }
-  const terrace = sample(...sportsPoint(12, v));
-  const width = toe - crest;
-  const t = clamp01((u - crest) / width);
-  const crestGrade = camber + (2 * shoulder) / roadWidth;
-  const target = verge + (terrace - verge) * sportsEase(t) + crestGrade * width * t * (1 - t) ** 2;
-  const mix = 1 - sportsEase((u - toe) / (terraceLimit - toe));
-  return base + (target - base) * gradeMix * mix;
+  const mix = approachMix(u, v);
+  const road = roadMix(u, v);
+  const base = road ? ground + (sample(...sportsPoint(-2, v)) - ground) * road : ground;
+  if (!mix) return base;
+  const approach = approachGrade(u, v, sample(1344, -552), sample(1260, -460));
+  return base + (approach - base) * mix;
 }
 
 // Refine complete coarse cells, so the unchanged perimeter has the same
 // elevation and diagonal as the surrounding survey. Both the height query
 // and paving use the same half-metre triangles as the rendered ground.
-const [west, north] = [sportsPoint(roadLimit, start)[0], sportsPoint(terraceLimit, start)[1]];
-const [east, south] = [sportsPoint(terraceLimit, 329)[0], sportsPoint(-26, 329)[1]];
+const [west, north] = [sportsPoint(roadLimit, start)[0], sportsPoint(0, start)[1]];
+const [east, south] = [sportsPoint(10, end)[0], -426];
 
 const cos = Math.cos(sportsAxis),
   sin = Math.sin(sportsAxis);
@@ -104,7 +55,7 @@ export function sportsEdgeCell(x: number, z: number, step: number) {
     right = u + step * cos,
     far = v + step * (cos + sin);
   if (left < 10 && right > -26 && v < 329 && far > 246) return true;
-  if (left < 0 && right > descentStart && v < 300 && far > 270) return true;
+  if (left < 0 && right > descentStart && v < 328 && far > 253) return true;
   return left < terraceLimit && right > roadLimit && v < end && far > start;
 }
 
@@ -194,10 +145,7 @@ export function replaceSportsEdge(tile: BufferGeometry, grid: Grid, sample: Heig
     const [lateral, length] = sportsLocal(x, z);
     const blend = Math.max(
       approachMix(lateral, length),
-      sportsEase((lateral - roadLimit) * 2) *
-        sportsEase((terraceLimit - lateral) * 2) *
-        sportsEase((length - start) / 2) *
-        sportsEase((end - length) / 2),
+      roadMix(lateral, length),
     );
     if (blend > 0) {
       slope

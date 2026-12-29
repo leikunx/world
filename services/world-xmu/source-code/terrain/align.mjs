@@ -1,3 +1,4 @@
+import { diningYaw } from "../frontend-web-ux/src/pages/home/haiyun-dining-plan.ts";
 import { hallLots } from "../frontend-web-ux/src/pages/home/furong-plan.ts";
 import { coastalRows } from "../frontend-web-ux/src/pages/home/coastal-row-plan.ts";
 import { rows, schools } from "../frontend-web-ux/src/pages/home/public-places.ts";
@@ -59,7 +60,10 @@ place(
   northGate.z,
   northGate.yaw - northMaster.yaw,
 );
-for (const { name, x, z, sourceX, sourceZ } of diningCourts) place(name, sourceX, sourceZ, x, z, 0);
+for (const hall of diningCourts) {
+  const { name, x, z, sourceX, sourceZ } = hall;
+  place(name, sourceX, sourceZ, x, z, hall === diningCourts[1] ? diningYaw : 0);
+}
 place(
   "学生公寓主入口",
   masterHall.x,

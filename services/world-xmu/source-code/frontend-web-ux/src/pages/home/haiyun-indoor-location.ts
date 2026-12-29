@@ -1,4 +1,5 @@
 import { diningCourts } from "./east-plan";
+import { diningLocal } from "./haiyun-dining-plan";
 import { distanceToSegment, type Pair } from "./geography";
 import { teachingFrontLocation } from "./haiyun-location";
 import { haiyunRoomAt, haiyunRoomDoorAt, type HaiyunRoomId } from "./haiyun-rooms";
@@ -8,7 +9,7 @@ import { branch, teachingPoint } from "./zengcuoan-plan";
 const roomContext = {
   library: { en: "Haiyun Library", hint: "阅览室 · 从南侧正门出馆" },
   "first-dining": { en: "Haiyun First Dining Hall", hint: "一楼用餐区 · 两侧拱窗下可出入" },
-  "second-dining": { en: "Haiyun Second Dining Hall", hint: "用餐区 · 经南门台阶出入" },
+  "second-dining": { en: "Haiyun Second Dining Hall", hint: "用餐区 · 经临街台阶出入" },
 } satisfies Record<HaiyunRoomId, { en: string; hint: string }>;
 
 const libraryForecourt = {
@@ -34,7 +35,7 @@ const firstDiningSouth = {
 const secondDiningFront = {
   name: "海韵学生公寓二期餐厅 · 门前",
   en: "Haiyun Second Dining Hall Entrance",
-  hint: "沿南门台阶进入二期餐厅",
+  hint: "沿临街台阶进入二期餐厅",
 };
 
 const teachingCourt = teachingPoint(0, 21);
@@ -50,7 +51,7 @@ export function haiyunIndoorLocation(
   z: number,
   footY: number,
 ): { name: string; en: string; hint: string } | undefined {
-  if (x < 1044 || x > 1291 || z < -469 || z > -259) return;
+  if (x < 1044 || x > 1294 || z < -478 || z > -259) return;
   const room = haiyunRoomAt(x, z, footY);
   if (room) return { name: room.name, ...roomContext[room.id] };
   if (Math.abs(footY - terrainHeight(x, z)) > 1.2) return;
@@ -73,5 +74,7 @@ export function haiyunIndoorLocation(
   // The modelled front paving ends 22 m south of the dining hall centre.
   if (diningAcross <= 21.5 && diningDepth >= 12.2 && diningDepth <= 22.1) return firstDiningFront;
   if (diningAcross <= 16 && diningDepth > 22.1 && diningDepth <= 43) return firstDiningSouth;
-  if (haiyunRoomDoorAt(x, z, undefined)?.room.id === "second-dining") return secondDiningFront;
+  const [across, out] = diningLocal(x, z);
+  if (haiyunRoomDoorAt(x, z, undefined)?.room.id === "second-dining" ||
+      (Math.abs(across) <= 3.4 && out >= 15.525 && out <= 22.06)) return secondDiningFront;
 }

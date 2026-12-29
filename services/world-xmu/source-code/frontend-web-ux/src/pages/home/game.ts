@@ -361,7 +361,7 @@ export class Game {
   }
   get indoorRoom() {
     const { x, z } = this.player;
-    if (x < 1044 || x > 1290 || z < -469 || z > -270 || !this.walkingOnGround) return;
+    if (x < 1044 || x > 1294 || z < -477 || z > -270 || !this.walkingOnGround) return;
     return haiyunRoomAt(x, z, this.height);
   }
   get dismountHint() {

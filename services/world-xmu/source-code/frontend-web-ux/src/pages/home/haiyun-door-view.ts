@@ -1,4 +1,5 @@
 import "./haiyun-door-view.css";
+import { diningCos, diningSin } from "./haiyun-dining-plan";
 import { angleDiff, type Game, type Point } from "./game";
 import { haiyunDiningTarget } from "./haiyun-dining-address";
 import { haiyunWingForKey, haiyunWings } from "./haiyun-wings";
@@ -35,8 +36,8 @@ if (secondDining?.entrance) {
     name: secondDining.name,
     approach: secondDining,
     door: secondDining.entrance,
-    outwardX: 0,
-    outwardZ: 1,
+    outwardX: diningSin,
+    outwardZ: diningCos,
     halfWidth: 3.4,
     pitch: secondDining.pitch ?? 0,
   });

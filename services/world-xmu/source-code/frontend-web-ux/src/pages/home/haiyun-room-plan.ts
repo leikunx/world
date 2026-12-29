@@ -1,5 +1,6 @@
 import { insideFirstHall } from "../../../../backend-service/landmarks";
 import { diningCourts } from "./east-plan";
+import { diningDoor, diningLocal } from "./haiyun-dining-plan";
 import { branch } from "./zengcuoan-plan";
 
 export type HaiyunRoomId = "library" | "first-dining" | "second-dining";
@@ -30,7 +31,7 @@ const secondDining = {
   ...diningCourts[1],
   id: "second-dining",
   name: "海韵学生公寓二期餐厅",
-  doors: [{ x: diningCourts[1].x, z: diningCourts[1].z + 12, halfWidth: 2 }],
+  doors: [{ ...diningDoor, halfWidth: 2 }],
 } as const;
 export const rooms = [library, firstDining, secondDining] as const;
 const bayAngle = Math.PI / 10;
@@ -45,7 +46,10 @@ function indoors(room: (typeof rooms)[number], x: number, z: number) {
     const bay = Math.round(bearing / bayAngle) * bayAngle;
     return Math.hypot(u, v) * Math.cos(bearing - bay) <= 11.5;
   }
-  if (room.id === "second-dining") return u <= 18 && v >= -12 && v <= 12;
+  if (room.id === "second-dining") {
+    const [across, out] = diningLocal(x, z);
+    return Math.abs(across) <= 18 && Math.abs(out) <= 12 + 1e-8;
+  }
   return insideFirstHall(u, v);
 }
 
@@ -62,9 +66,10 @@ export function roomApproachAt(
     for (const door of room.doors) {
       // The second hall's portico includes a broad outdoor landing. Start
       // its approach beyond the bottom riser and keep the indoor line at 12.
-      const dz = z - door.z;
+      const [across, depth] = room.id === "second-dining" ? diningLocal(x, z) : [x - door.x, z - door.z];
+      const dz = room.id === "second-dining" ? depth - 12 : depth;
       const landing = room.id === "second-dining" ? 3.525 : 0;
-      if (dz >= 0 && dz <= approach + landing && Math.abs(x - door.x) < door.halfWidth)
+      if (dz >= -1e-8 && dz <= approach + landing && Math.abs(across) < door.halfWidth)
         return { room, door };
     }
   }

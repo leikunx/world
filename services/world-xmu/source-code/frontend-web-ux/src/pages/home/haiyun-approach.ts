@@ -3,13 +3,15 @@ import type { Outline } from "./geography";
 import { GradedPaving } from "./graded-paving";
 import { terrainHeight } from "./relief";
 import { sportsAxis, sportsPoint } from "./sports-coordinates";
+import { diningPoint, diningRoad } from "./haiyun-dining-plan";
 import { apartmentLane, trackSteps } from "./track-approach";
 import { walks } from "./walk-surfaces";
 
 // The slate green facing, pale stone nosings and square landing tiles
 // are distinct materials in the view from the apartment side.
 function terrace(c: Campus, pavement: GradedPaving, track: Outline) {
-  const { bands, toe, top, rise, run, end } = trackSteps;
+  const { bands, toe, rise, run, end } = trackSteps;
+  const top = terrainHeight(...sportsPoint(12, 290.4));
   const rear = toe + 3 * run;
   const surfaces = walks(c);
   const stone = ["#c1beb4", "#b8b6af", "#cbcac2"];
@@ -108,6 +110,18 @@ function terrace(c: Campus, pavement: GradedPaving, track: Outline) {
 function streets(c: Campus, pavement: GradedPaving) {
   const lane = (u: number, d: number) => sportsPoint(u, apartmentLane(u) + d);
   const point = sportsPoint;
+  // The apron runs from the last dining riser to the oblique kerb of
+  // the mapped road. Cut the paving against the same triangles as feet.
+  const edge = (u: number, v: number): [number, number] => {
+    const at = diningPoint(u, v);
+    return [at.x, at.z];
+  };
+  const porch = [
+    edge(-6.69, 15.525), edge(-6.69, diningRoad - 5),
+    edge(6.69, diningRoad - 5), edge(6.69, 15.525),
+  ];
+  pavement.quad(porch, 0.004, 0.01, "#baab9b");
+  if (c.high) (c.scene.userData.pavedAreas ??= []).push(porch);
   const mask = (corners: [number, number][], yaw: number, span: number) => {
     const [x, z] = [0, 1].map((k) => corners.reduce((s, q) => s + q[k]!, 0) / 4);
     pavement.strip(corners, x!, z!, yaw, span, 0, 3);

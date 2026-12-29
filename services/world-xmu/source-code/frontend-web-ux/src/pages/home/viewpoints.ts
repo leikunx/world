@@ -1,6 +1,7 @@
 import { stairStarts } from "./stair-starts";
 import { inscription } from "../../shared/inscription";
 import { diningCourts } from "./east-plan";
+import { diningPoint, diningWalk } from "./haiyun-dining-plan";
 import { branch } from "./zengcuoan-plan";
 import { fieldLevel } from "./heightmap";
 import type { PrepareArrival } from "./atlas";
@@ -93,6 +94,11 @@ function surveyShot(name: string, index: number, shot: Readonly<Shot>): Shot {
   } else if (name === "海韵学生公寓餐厅") {
     const hall = diningCourts[index < 3 ? 0 : 1];
     eye = target = terrainHeight(hall.x, hall.z);
+    if (index >= 3) {
+      const pos = index === 3 ? diningWalk : diningPoint(x - hall.x, z - hall.z);
+      const at = diningPoint(tx - hall.x, tz - hall.z);
+      return [pos.x, eye + y, pos.z, at.x, target + ty, at.z, fov, light];
+    }
   } else if (name === "海韵学生公寓图书馆") {
     eye = target = terrainHeight(branch.x, branch.z);
   }
@@ -335,6 +341,7 @@ export function viewpoints(
     plinth.textContent = reading ? "看全像" : "读铭文";
     const site = el("visitSite");
     site.hidden =
+      !(place.value === "海韵学生公寓餐厅" && n === 3) &&
       !stairStarts[place.value] &&
       ![
         statue,

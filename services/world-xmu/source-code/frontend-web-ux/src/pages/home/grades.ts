@@ -58,6 +58,11 @@ export function groundMap(high: boolean, markDrives = true) {
   ctx.strokeStyle = "#c8bbaa";
   ctx.lineWidth = 0.58;
   ctx.stroke();
+  // w1587334089 overlaps the western drive. Paint the sports surround
+  // before the kerbs, streets and their markings on both atlas sizes.
+  ctx.fillStyle = sportsTurfColor;
+  path(recreation.sports_centre.w1587334089.outer[0] as Outline);
+  ctx.fill();
   ctx.lineJoin = ctx.lineCap = "round";
   for (const layer of [0, 1, 2])
     for (const [id, w, bridge, p] of roads) {
@@ -89,11 +94,6 @@ export function groundMap(high: boolean, markDrives = true) {
   // to add the markings would upload the entire 4096 × 2176 canvas twice.
   if (markDrives && typeof HTMLCanvasElement !== "undefined" && canvas instanceof HTMLCanvasElement)
     paintRoadMarkings(ctx, high);
-  // Keep the sports backdrop above the road atlas where the mapped site
-  // overlaps it. The pitch markings and curbs still draw over the terrain.
-  ctx.fillStyle = sportsTurfColor;
-  path(recreation.sports_centre.w1587334089.outer[0] as Outline);
-  ctx.fill();
   const texture = new T.CanvasTexture(canvas);
   texture.colorSpace = T.SRGBColorSpace;
   texture.flipY = false;

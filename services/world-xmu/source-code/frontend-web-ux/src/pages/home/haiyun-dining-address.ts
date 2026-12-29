@@ -1,5 +1,6 @@
 import type { Place } from "./campus-index";
 import { diningCourts } from "./east-plan";
+import { diningDoor, diningWalk } from "./haiyun-dining-plan";
 import type { WalkTarget } from "./game";
 
 const firstDiningKey = "b390040";
@@ -8,7 +9,7 @@ const firstDiningAlias = "海韵一期餐厅";
 const secondDiningKey = "b390043";
 const secondDiningPoi = "p389992";
 const secondDiningAlias = "海韵二期餐厅";
-const [firstHall, secondHall] = diningCourts;
+const [firstHall] = diningCourts;
 
 // Stop on the right entrance's axis after following the library approach.
 const rightDoor = { x: firstHall.x + 17.25, z: firstHall.z + 15 };
@@ -28,9 +29,8 @@ const firstDining = {
 const secondDining = {
   key: secondDiningKey,
   name: "曾厝垵学生公寓2期食堂",
-  x: secondHall.x,
-  z: secondHall.z + 20.91,
-  entrance: { x: secondHall.x, z: secondHall.z + 12 },
+  ...diningWalk,
+  entrance: diningDoor,
   pitch: -0.24,
   surface: "ground",
   manualEntrance: true,
@@ -49,7 +49,7 @@ const diningAddresses = [
     target: secondDining,
     poi: secondDiningPoi,
     alias: secondDiningAlias,
-    aliases: ["099", "曾厝垵学生公寓二期餐厅", "海韵学生公寓二期餐厅", "海韵公寓第二餐厅"],
+    aliases: ["099", "海韵二期食堂", "曾厝垵学生公寓二期餐厅", "海韵学生公寓二期餐厅", "海韵公寓第二餐厅"],
     hint: "面向「海韵公寓第二餐厅」门头，经过中央台阶进正门，到一楼中央过道。",
   },
 ];

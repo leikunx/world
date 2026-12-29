@@ -1,3 +1,4 @@
+import { diningWalk, diningYaw } from "./haiyun-dining-plan";
 import {
   closeRouteRecovery,
   openRouteRecovery,
@@ -1282,6 +1283,7 @@ export class Input {
     el("visitSite").onclick = () => {
       const name = (el("placeStudy") as HTMLSelectElement).value;
       const start: Record<string, [Point, number, number]> = {
+        海韵学生公寓餐厅: [diningWalk, -diningYaw, -0.24],
         陈嘉庚铜像: [chenWalk, chenWalk.yaw, chenWalk.pitch],
         "艺术学院 · 穿楼通道": [artsWalk[0]!, -artsCourt.yaw, 0.05],
         艺术学院: [entranceView.point, entranceView.yaw, entranceView.pitch],

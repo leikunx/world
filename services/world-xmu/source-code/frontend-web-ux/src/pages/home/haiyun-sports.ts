@@ -294,21 +294,6 @@ export function haiyunSports(c: Campus) {
     }
   }
   c.base = undefined;
-  // Face the cut at the service-road verge with a plinth rather than
-  // letting the coarse shoulder climb through the side of the courts.
-  for (const [u, lo, hi, y] of [
-    [76.9, 4, 84, 18.65],
-    [7.8, 99, 132.8, 16.99],
-    [75.9, 99, 135, 17.04],
-    [75.9, 140, 178, 16.74],
-  ] as const) {
-    const v = (lo + hi) / 2;
-    c.base = y;
-    c.support(u, -0.39, v, 0.38, 0.78, hi - lo, "#928875");
-    c.box(u, 0.045, v, 0.54, 0.1, hi - lo + 0.09, "#cdc2ac");
-    c.base = undefined;
-    c.solid(u, v, 0.51, hi - lo, 1.32);
-  }
   paint.finish();
   curves.finish(c);
   hillside(c);

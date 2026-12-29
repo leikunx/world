@@ -2,6 +2,7 @@ import { haiyunStudentApproach } from "../../../../backend-service/landmarks";
 import { platforms } from "./transit-stops";
 import { sportsLocal, sportsPoint } from "./sports-coordinates";
 import { apartmentLane } from "./track-approach";
+import { diningJunction, diningLocal, diningRoad } from "./haiyun-dining-plan";
 import { cutsSoftwarePortal, softwareParkWalkingPath } from "./software-park-walk";
 import { sportsGatePath, sportsExitPath, sportsOpening } from "./sports-exit";
 import { libraryExitHint, libraryExitPath } from "./library-exit";
@@ -479,10 +480,15 @@ function* approachRoute(
     b = sportsLocal(to.x, to.z);
   const track = ([u, v]: [number, number]) => u >= 9 && u <= 73 && v >= 208 && v <= 306;
   const lane = ([u, v]: [number, number]) =>
-    u >= -81 && u < 9 && Math.abs(v - apartmentLane(u)) < 5.1;
+    u >= -105 && u < 9 && Math.abs(v - apartmentLane(u)) < 5.1;
+  const atDining = ({ x, z }: Point) => {
+    const [across, out] = diningLocal(x, z);
+    return Math.abs(across) <= 6 && out >= 11.9 && out <= diningRoad + 0.7;
+  };
   const outward =
     track(b) &&
     (lane(a) ||
+      atDining(from) ||
       apartmentAccess(from) ||
       (to.key === "haiyun-track" &&
         ((a[0] >= -86 && a[0] <= -30 && a[1] >= 241 && a[1] <= 268) ||
@@ -495,7 +501,8 @@ function* approachRoute(
         apartmentAccess(to) ||
         to.key === "haiyun-9" ||
         to.key === "hy-5" ||
-        to.key === "b390043")
+        to.key === "b390043" ||
+        to.key === "p389992")
     )
   )
     return;
@@ -505,10 +512,13 @@ function* approachRoute(
     return { x, z, keepTurn: u === 13.5 || u === -2.69 || u === -46.04 };
   };
   const join = point(-66);
-  const direct = lane(origin);
+  const dining = atDining(outward ? from : to);
+  const direct = dining || lane(origin);
   const path: WalkPoint[] = [-46.04, -8.14, -2.69, 2.55, 7.7, 13.5]
     .filter((u) => u > (direct ? origin[0] : -66) + 0.3)
     .map(point);
+  if (dining && distance(outward ? from : to, diningJunction) > 0.3)
+    path.unshift({ ...diningJunction, keepTurn: true });
   const start = outward ? (direct ? from : join) : from;
   const end = outward ? to : direct ? to : join;
   if (!outward) path.reverse();
