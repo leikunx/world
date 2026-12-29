@@ -1,5 +1,13 @@
 import { expect, test } from "bun:test";
-import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { checkLibraries } from "../tools/check-libraries";
@@ -182,6 +190,35 @@ function sourceCopy(
     run(() => checkLibraries(service, true), source, copy, service);
   });
 }
+
+test("check the spelling of every export component even on a case-insensitive volume", () => {
+  sourceCopy((check, source, copy, service) => {
+    for (const root of [source, copy]) {
+      for (const path of ["src/main.ts", "src"]) {
+        const original = join(root, path);
+        const changed = join(root, path === "src" ? "Src" : "src/Main.ts");
+        renameSync(original, changed);
+        if (root === source) expect(() => checkLibraries(service)).toThrow(name);
+        else expect(() => checkLibraries(service)).not.toThrow();
+        expect(check).toThrow(name);
+        renameSync(changed, original);
+        expect(check()).toEqual([name]);
+      }
+    }
+  });
+});
+
+test("check installed root exports even when the library has no src directory", () => {
+  fixture((service, library) => {
+    const modules = join(service, "node_modules");
+    const copy = join(modules, name);
+    cpSync(library, copy, { recursive: true });
+    mkdirSync(join(modules, "three"));
+    writeFileSync(join(modules, "three/package.json"), JSON.stringify({ version: "0.187.0" }));
+    renameSync(join(copy, "map.css"), join(copy, "Map.css"));
+    expect(() => checkLibraries(service, true)).toThrow(name + "/map.css");
+  });
+});
 
 test("notice stale private TypeScript and nested styles without running the package", () => {
   sourceCopy((check, source, copy, service) => {

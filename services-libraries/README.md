@@ -25,7 +25,7 @@ For other tasks, see the [campus controls and styles](campus-ui/README.md), [cit
 
 ## Check service dependencies
 
-Run this read-only check from the repository root. With no service names it lists every world and its declared libraries. It checks local package references, Bun lock entries, peer versions and the source files for explicit exports. It does not scan imports or run application code.
+Run this read-only check from the repository root. With no service names it lists every world and its declared libraries. It checks local package references, Bun lock entries, peer versions and the source files for explicit exports. The spelling and case of every directory and filename in an export must match the files on disk, even on a case-insensitive volume. It does not scan imports or run application code.
 
 ```sh
 bun services-libraries/development-automation/tools/check-libraries.ts

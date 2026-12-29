@@ -67,6 +67,28 @@ function checkSources(name: string, source: string, copy: string, paths: Depende
   }
 }
 
+// A case-insensitive checkout can resolve a path that will be missing on a build host.
+function exportFile(
+  root: string,
+  file: string,
+  entry: string,
+  directories: Map<string, Set<string>>,
+) {
+  const target = join(root, file);
+  assert(statSync(target, { throwIfNoEntry: false })?.isFile(), entry + " missing " + file);
+  let dir = root;
+  for (const part of file.slice(2).split("/")) {
+    let names = directories.get(dir);
+    if (!names) {
+      names = new Set(readdirSync(dir));
+      directories.set(dir, names);
+    }
+    assert(names.has(part), entry + " incorrect path casing for " + file);
+    dir = join(dir, part);
+  }
+  return target;
+}
+
 // Inspect files only. Even the installed check must not import a service or its libraries.
 export function checkLibraries(service: string, installed = false) {
   const data = manifest(service);
@@ -74,6 +96,7 @@ export function checkLibraries(service: string, installed = false) {
   const declared = links(data);
   const modules = join(service, "node_modules");
   const entries: string[] = [];
+  const directories = new Map<string, Set<string>>();
   assert.deepEqual(links(lock.workspaces[""]), declared, "bun.lock dependency sections differ");
   assert.deepEqual(
     Object.keys(lock.packages).filter(local).sort(),
@@ -134,9 +157,9 @@ export function checkLibraries(service: string, installed = false) {
       const entry = name + key.slice(1);
       assert(key === "." || localPath(key), name + " invalid export " + key);
       assert(typeof file === "string" && localPath(file), entry + " needs a local file export");
-      const source = join(dir, file);
-      assert(statSync(source, { throwIfNoEntry: false })?.isFile(), entry + " missing " + file);
+      const source = exportFile(dir, file, entry, directories);
       if (installed) {
+        exportFile(join(modules, name), file, entry, directories);
         const resolved = Bun.resolveSync(entry, service);
         assert(
           readFileSync(resolved).equals(readFileSync(source)),
