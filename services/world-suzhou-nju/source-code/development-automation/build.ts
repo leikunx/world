@@ -1,6 +1,7 @@
 import { arrivalHints } from "./arrival";
 import { compressAssets } from "@libraries/development-automation";
 import { robotsText, sitemapXml } from "@libraries/development-automation/site-files";
+import { clientBuildOptions, threePages } from "@libraries/development-automation/vite";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { build as vite } from "vite";
@@ -18,14 +19,7 @@ export async function build() {
   );
   const favicon = await readFile(resolve(root, "source-code/frontend-web-ux/public/favicon.svg"));
   await vite({
-    root: resolve(root, "source-code/frontend-web-ux"),
-    configFile: false,
-    envFile: false,
-    appType: "mpa",
-    resolve: {
-      dedupe: ["three"],
-      alias: [{ find: /^three$/, replacement: resolve(root, "node_modules/three/src/Three.js") }],
-    },
+    ...threePages(root, { dedupe: ["three"] }),
     define: {
       NJU_ASSETS: JSON.stringify(urls),
     },
@@ -47,11 +41,7 @@ export async function build() {
       },
     ],
     build: {
-      outDir: client,
-      emptyOutDir: true,
-      assetsInlineLimit: 0,
-      target: "es2022",
-      chunkSizeWarningLimit: 99,
+      ...clientBuildOptions(client),
       rollupOptions: {
         input: {
           index: resolve(root, "source-code/frontend-web-ux/index.html"),

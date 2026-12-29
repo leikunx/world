@@ -1,5 +1,6 @@
 import { compressAssets } from "@libraries/development-automation";
 import { robotsText, sitemapXml } from "@libraries/development-automation/site-files";
+import { clientBuildOptions, threePages } from "@libraries/development-automation/vite";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { build as vite } from "vite";
@@ -41,14 +42,7 @@ export async function build() {
   ].entries())
     if (!licenses[index].includes(credit)) throw Error("Review the bundled license for " + credit);
   await vite({
-    root: resolve(root, "source-code/frontend-web-ux"),
-    configFile: false,
-    envFile: false,
-    appType: "mpa",
-    resolve: {
-      dedupe: ["three"],
-      alias: [{ find: /^three$/, replacement: resolve(root, "node_modules/three/src/Three.js") }],
-    },
+    ...threePages(root, { dedupe: ["three"] }),
     define: {
       SJTU_ASSETS: JSON.stringify(urls),
       SJTU_LICENSES: JSON.stringify(licenses.join("\n\n")),
@@ -68,8 +62,7 @@ export async function build() {
       },
     ],
     build: {
-      outDir: client,
-      emptyOutDir: true,
+      ...clientBuildOptions(client),
       // Rollup can merge adjacent dynamic imports into a single ternary.
       // Each entry already has every shared engine chunk in the HTML preload
       // list. Let its selected route fetch itself, never preload its sibling.
@@ -78,9 +71,6 @@ export async function build() {
           return ctx.hostType === "js" && /^(?:assets\/)?(?:walk|atlas)-/.test(file) ? [] : deps;
         },
       },
-      assetsInlineLimit: 0,
-      target: "es2022",
-      chunkSizeWarningLimit: 99,
       rollupOptions: {
         input: { index: resolve(root, "source-code/frontend-web-ux/index.html") },
         output: { manualChunks: chunks(), onlyExplicitManualChunks: true },
