@@ -14,6 +14,7 @@
     "./canopy": "./src/canopy.ts",
     "./cockpit": "./src/cockpit.ts",
     "./coupe": "./src/coupe.ts",
+    "./cart": "./src/cart.ts",
     "./geometry-transfer": "./src/geometry-transfer.ts",
     "./changfeng": "./src/changfeng.ts"
   },

@@ -26,3 +26,17 @@ For a parachute descent, set `canopy` from 0 to 1 on the journey and provide the
 Pass the `changfeng` factory from `@libraries/xmu-traveler/changfeng` as the optional second argument of `playerModel`. Call `player.equipment?.finish(index)` for Frostblade, Solar Gold or Tide (0 through 2). The pilot owns the same skeletal material slots, nozzles, wings and ribbons as the Siming export at `3ad30cc0ce04`. The host supplies `dusk`, actual speed and `boosted` in the journey. Wings bank relative to the avatar, with Mingde full thrust at 35.15 m/s. The original player call keeps the two standard plumes.
 
 `@libraries/xmu-traveler/geometry-transfer` contains the matching lossless Siming attribute transform. It changes its input in place. Apply `packGeometry` to a copy before compression, and `unpackGeometry` once on the expanded buffer. The caller handles transport, compression and original-byte checks.
+
+## Open campus cart
+
+Keep the following call in a lazily loaded vehicle module. The service supplies its own name, body paint, plate background and lettering.
+
+```ts
+import { campusCart } from "@libraries/xmu-traveler/cart";
+
+const cart = campusCart({ name, paint, plateColor, lettering });
+scene.add(cart.root);
+cart.update(wheelAngle, steering);
+```
+
+Forward is local −Z. Pass the accumulated wheel angle in radians, including reverse motion, and the steering input. Only the front wheels turn. The four wheels share two geometries and two materials within one cart. Create a separate cart for each rider. On removal, dispose of each distinct geometry, material and plate texture once. Movement, ground height, camera and routes stay in the service.
