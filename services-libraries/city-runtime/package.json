@@ -23,7 +23,8 @@
     "./fixtures": "./src/fixtures.ts",
     "./water": "./src/water.ts",
     "./workshop": "./src/workshop.ts",
-    "./map-selection": "./src/map-selection.ts"
+    "./map-selection": "./src/map-selection.ts",
+    "./map-gestures": "./src/map-gestures.ts"
   },
   "files": [
     "src",

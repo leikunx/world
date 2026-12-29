@@ -213,3 +213,15 @@ const { cancel, close } = mapSelection(dialog, entries, {
 Each selection aborts the previous trip. Use the supplied signal to stop obsolete work and check it before moving the player. Only the current trip updates the status. Set `abortOnFailure` when a rejected trip can leave other resources pending. Keep the service's shared downloads independent of a single trip.
 
 Use `close` for explicit dismissal. Use `cancel` when leaving this map or handling a native cancel event. The service owns dialog events, location and route changes. Pointer and focus events call `describe(place)` on entry and `describe()` on exit.
+
+## Pan and zoom a city map
+
+Call `bindMapGestures` from `@libraries/city-runtime/map-gestures` once per map surface in the lazy map module.
+
+```ts
+const release = bindMapGestures(field, view, redraw);
+```
+
+The view accepts pixel deltas in `move(dx, dy)` and a factor and field-relative anchor in `zoom(factor, x, y)`. Keep scale limits, world bounds, keyboard shortcuts and painting in the service. The field captures up to two pointers. A drag pans the map and a pinch zooms around the other pointer. The wheel handler prevents native scrolling.
+
+Losing pointer capture removes the pointer. If the map also ends drags directly on release and cancellation, assign `field.onpointerup = field.onpointercancel = release`. Other maps can ignore the return value.

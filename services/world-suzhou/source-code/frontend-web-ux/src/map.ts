@@ -1,3 +1,4 @@
+import { bindMapGestures } from "@libraries/city-runtime/map-gestures";
 import { mapSelection } from "@libraries/city-runtime/map-selection";
 import { inTown } from "./region/stops";
 import { localName, places, type Place, type Point, type Pose } from "./geography";
@@ -229,37 +230,7 @@ export function drawMap(
     if (e.key === "+" || e.key === "=") zoom(1.5);
     if (e.key === "-") zoom(1 / 1.5);
   };
-  field.onwheel = (e) => {
-    e.preventDefault();
-    const box = field.getBoundingClientRect();
-    view.zoom(Math.exp(-e.deltaY * 0.0016), e.clientX - box.left, e.clientY - box.top);
-    change();
-  };
-
-  const pointers = new Map<number, Point>();
-  field.onpointerdown = (e) => {
-    if (e.button !== 0 || pointers.size > 1) return;
-    field.setPointerCapture(e.pointerId);
-    pointers.set(e.pointerId, [e.clientX, e.clientY]);
-  };
-  field.onpointermove = (e) => {
-    const previous = pointers.get(e.pointerId);
-    if (!previous) return;
-    const other = Array.from(pointers.values()).find((v) => v !== previous);
-    const [x, y] = previous;
-    if (other) {
-      const [u, v] = other,
-        box = field.getBoundingClientRect();
-      const before = Math.hypot(x - u, y - v);
-      if (before > 2)
-        view.zoom(Math.hypot(e.clientX - u, e.clientY - v) / before, u - box.left, v - box.top);
-    } else view.move(e.clientX - x, e.clientY - y);
-    pointers.set(e.pointerId, [e.clientX, e.clientY]);
-    change();
-  };
-  field.onlostpointercapture = (e) => {
-    pointers.delete((e as PointerEvent).pointerId);
-  };
+  bindMapGestures(field, view, change);
   const observer = new ResizeObserver(() => {
     if (!atlas.open || !field.clientWidth || !field.clientHeight) return;
     view.resize(field.clientWidth, field.clientHeight);
