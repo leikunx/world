@@ -128,7 +128,9 @@ Pass the full catalogue in display order, the landmarks eligible for nearby acti
 
 Use `findPlace` for links. It trims and lowercases the input, checks keys, names and whole aliases, then tries a name prefix. Use `searchPlaces(input, category)` for the results list. It ignores case and whitespace in the search text and keeps the original ordering. An empty category includes all entries.
 
-`nearest(point, list)` measures from each landing or centre, breaking ties in list order. It defaults to the landmarks. An empty list gives no place and infinite distance. `approach` tests the entrance, other sides and progressively wider rings around the entrance. It calls the local ground check only inside the site. Handle an undefined destination without moving the player.
+`nearest(point, list)` measures from each landing or centre, breaking ties in list order. It defaults to the landmarks. Pass an optional list of keys to skip places already visited, for example `nearest(player, landmarks, visitedKeys).place ?? currentLandmark`. The search reads the keys on every call without making a filtered list. An empty or fully excluded list gives no place and infinite distance.
+
+`approach` tests the entrance, other sides and progressively wider rings around the entrance. It calls the local ground check only inside the site. Handle an undefined destination without moving the player.
 
 ## Order a route search
 

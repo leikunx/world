@@ -40,17 +40,23 @@ export function placeDirectory<T extends PlaceEntry>(
           .includes(needle),
     );
   }
-  function nearest(at: Point, list: T[] = landmarks) {
-    let closest = list[0],
+  function nearest(at: Point, list: T[] = landmarks, exclude?: readonly string[]) {
+    let best = list.length,
       dist = Infinity;
-    for (const p of list) {
-      const d = distance(p.landing ?? p, at);
+    for (let i = 0; i < list.length; i++) {
+      const p = list[i]!;
+      if (exclude?.includes(p.key)) continue;
+      if (best === list.length) best = i;
+      const point = p.landing ?? p;
+      // Neither axis can exceed the full distance. Equal distances keep the earlier entry.
+      if (Math.abs(point.x - at.x) >= dist || Math.abs(point.z - at.z) >= dist) continue;
+      const d = distance(point, at);
       if (d < dist) {
         dist = d;
-        closest = p;
+        best = i;
       }
     }
-    return { place: closest, dist };
+    return { place: list[best], dist };
   }
 
   function approach(p: T, valid: (x: number, z: number) => boolean) {
