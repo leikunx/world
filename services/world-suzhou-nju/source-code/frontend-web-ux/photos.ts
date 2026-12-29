@@ -1,6 +1,7 @@
 import { byId, openSheet, add, button, closeSheet, download } from "./ui";
 import { storage, persist } from "./preferences";
 import type { Place } from "./places";
+import { addPostcard, postcardGrid, postcardJPEG } from "@libraries/campus-ui/postcards";
 type Card = { image: string; place: string; name: string; date: string };
 const key = "album-v1";
 export function album() {
@@ -20,9 +21,7 @@ export function album() {
 }
 function show(card: Card, caption: string) {
   const body = openSheet(card.name + " · 南大苏州");
-  const photo = add(body, "img");
-  photo.alt = card.name;
-  photo.src = card.image;
+  addPostcard(body, card);
   add(body, "p", card.date + "　" + caption);
   const row = add(body, "div", "", "row");
   button(row, "保存图片", () => download(card.image, "南大苏州-" + card.name), "solid");
@@ -39,24 +38,12 @@ export function gallery() {
       ? "在浏览器中保存最近 9 张。点照片可以查看或下载。"
       : "在地标旁按 P 或点相机图标，留下第一张校园明信片。",
   );
-  const grid = add(body, "div", "", "album");
-  for (const card of shots) {
-    const b = button(grid, "", () => show(card, "本地相册"));
-    const img = add(b, "img");
-    img.alt = card.name;
-    img.src = card.image;
-    add(b, "span", card.name);
-  }
+  postcardGrid(body, shots, (card) => show(card, "本地相册"));
   button(add(body, "div", "", "row"), "返回漫游", closeSheet, "solid");
 }
 export function snap(source: HTMLCanvasElement, place: Place, stamp: boolean) {
-  const mini = document.createElement("canvas");
-  const scale = Math.min(1, 1120 / Math.max(source.width, source.height));
-  mini.width = Math.round(source.width * scale);
-  mini.height = Math.round(source.height * scale);
-  mini.getContext("2d")!.drawImage(source, 0, 0, mini.width, mini.height);
   const card = {
-    image: mini.toDataURL("image/jpeg", 0.82),
+    image: postcardJPEG(source),
     place: stamp ? place.key : "",
     name: place.name.split("（")[0],
     date: new Date().toLocaleDateString("zh-CN"),

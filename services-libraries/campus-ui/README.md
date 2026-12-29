@@ -201,3 +201,17 @@ bindAtlasDrag(controls, T.MOUSE, T.TOUCH);
 ```
 
 Keep the initial empty option for the overview. The binder appends the supplied places in order. Keep their identities, camera angles and search labels local. The travel buttons use the current selection. Clicking the active map mode keeps a tour running. Switching modes stops the tour before reading the restored selection. Supply the mouse and touch constants from the same Three.js instance as the controls. Pan and rotate update the left and right buttons and single-finger gestures, leaving the middle button and two-finger gestures alone.
+
+## Postcard images
+
+Import the helpers in the service's lazy photo module. Capture the frame in the host before encoding it. The host owns storage, validation, captions, downloads and any progress updates.
+
+```ts
+import { addPostcard, postcardGrid, postcardJPEG } from "@libraries/campus-ui/postcards";
+
+const image = postcardJPEG(canvas);
+addPostcard(detail, { name, image });
+postcardGrid(album, cards, openCard);
+```
+
+The JPEG uses quality 0.82 and fits inside 1120 × 1120 without upscaling. Drawing and encoding errors reach the caller. Use validated images and display names. The grid renders cards in the supplied order, uses each name as the image alternative and label, and passes the original item to the selection callback. Use the album layout in `actions.css` or provide local styles.
