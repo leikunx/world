@@ -35,15 +35,23 @@ function verifySpec(s: Spec) {
   if ((s.q !== 1 && s.q !== 5) || s.w > 32 || s.d > 32)
     throw Error("分块只允许 1 m 或 0.2 m，单边最多 32 m");
 }
+// 即使边上的点都能读到，也不能接受截短、错型或错分辨率的内存块。
+function verifyTile({ spec, raw }: Tile) {
+  verifySpec(spec);
+  if (!(raw instanceof Int16Array) || raw.length !== count(spec)) throw Error("载荷类型或长度错误");
+}
 // 只处理严格凸的单环。多块取并集，边界接触不计为正面积交叠。
 // 先检验矩形的两条轴，再检验每条有向边。矩形在法向的最大值须在环的内侧。
 function region(ring: Point[], b: Extent) {
   if (
+    !Array.isArray(ring) ||
     ring.length < 3 ||
-    ring.some(
+    Array.from(ring).some(
       (p) =>
+        !Array.isArray(p) ||
         p.length !== 2 ||
-        !p.every(Number.isFinite) ||
+        !Number.isFinite(p[0]) ||
+        !Number.isFinite(p[1]) ||
         p[0] < b.x ||
         p[0] > b.x + b.w ||
         p[1] < b.z ||
@@ -57,6 +65,17 @@ function region(ring: Point[], b: Extent) {
     maxX = Math.max(...xs),
     minZ = Math.min(...zs),
     maxZ = Math.max(...zs);
+  // 平移到较大的 SIM-1 坐标时，十进制顶点的共线关系会有浮点尾差。
+  // 按坐标量级估计单轴误差，再按两向量的分量和换算为叉积容差。
+  const tol =
+    8 *
+    Number.EPSILON *
+    Math.max(1, Math.abs(minX), Math.abs(maxX), Math.abs(minZ), Math.abs(maxZ));
+  function sideOf(nx: number, nz: number, dx: number, dz: number) {
+    const dot = nx * dx + nz * dz;
+    const limit = tol * (Math.abs(nx) + Math.abs(nz) + Math.abs(dx) + Math.abs(dz));
+    return Math.abs(dot) <= limit ? 0 : Math.sign(dot);
+  }
   let winding = 0;
   const planes = ring.map(([x, z], i) => {
     const j = (i + 1) % ring.length;
@@ -65,16 +84,17 @@ function region(ring: Point[], b: Extent) {
       nz = x1 - x;
     for (const [k, p] of ring.entries()) {
       if (k === i || k === j) continue;
-      const side = nx * (p[0] - x) + nz * (p[1] - z);
-      if (!winding) winding = Math.sign(side);
+      const side = sideOf(nx, nz, p[0] - x, p[1] - z);
+      if (!winding) winding = side;
       if (!winding || winding * side <= 0) throw Error("选区须严格凸，不可重复首点");
     }
     return { x, z, nx: winding * nx, nz: winding * nz };
   });
   return (x: number, z: number, w: number, d: number) => {
-    if (maxX <= x || minX >= x + w || maxZ <= z || minZ >= z + d) return false;
+    if (maxX <= x + tol || minX >= x + w - tol || maxZ <= z + tol || minZ >= z + d - tol)
+      return false;
     return planes.every(
-      (p) => p.nx * (x + (p.nx > 0 ? w : 0) - p.x) + p.nz * (z + (p.nz > 0 ? d : 0) - p.z) > 0,
+      (p) => sideOf(p.nx, p.nz, x + (p.nx > 0 ? w : 0) - p.x, z + (p.nz > 0 ? d : 0) - p.z) > 0,
     );
   };
 }
@@ -84,7 +104,8 @@ export function plan(b: Extent, side: number, regions: Point[][] | "all" = []) {
   const nx = Math.ceil(b.w / side),
     nz = Math.ceil(b.d / side);
   if (nx * nz > 2e6) throw Error("请缩小范围后分批计算");
-  const rings = regions === "all" ? [] : regions.map((r) => region(r, b));
+  if (regions !== "all" && !Array.isArray(regions)) throw Error("选区须为凸环列表或 all");
+  const rings = regions === "all" ? [] : Array.from(regions, (r) => region(r, b));
   const out: Spec[] = [];
   for (let i = 0; i < nz; i++)
     for (let j = 0; j < nx; j++) {
@@ -122,7 +143,7 @@ export function plan(b: Extent, side: number, regions: Point[][] | "all" = []) {
   return {
     specs: out,
     summary: {
-      extent: b,
+      extent: { ...b },
       sideM: side,
       nx,
       nz,
@@ -161,8 +182,7 @@ function digest(b: Buffer) {
 }
 export function encode(t: Tile) {
   const { spec: s, raw } = t;
-  verifySpec(s);
-  if (!(raw instanceof Int16Array) || raw.length !== count(s)) throw Error("载荷错长");
+  verifyTile(t);
   const b = Buffer.alloc(headerBytes + 2 * raw.length);
   b.write("XMT1", 0, "ascii");
   b[4] = 1;
@@ -209,12 +229,19 @@ export function decode(b: Buffer, expected?: Spec): Tile {
   )
     throw Error("载荷尺寸与头部不符");
   if (!digest(b).equals(b.subarray(32, 64))) throw Error("块摘要不匹配");
-  if (expected && id(expected) !== id(s)) throw Error("与请求的分块位置或分辨率不一致");
+  if (expected !== undefined) {
+    verifySpec(expected);
+    if (id(expected) !== id(s)) throw Error("与请求的分块位置或分辨率不一致");
+  }
   const raw = new Int16Array(count(s));
   for (let i = 0; i < raw.length; i++) raw[i] = b.readInt16LE(headerBytes + i * 2);
   return { spec: s, raw };
 }
 export function node(t: Tile, i: number, j: number) {
+  verifyTile(t);
+  return readNode(t, i, j);
+}
+function readNode(t: Tile, i: number, j: number) {
   const s = t.spec;
   if (
     !Number.isInteger(i) ||
@@ -231,6 +258,11 @@ export function node(t: Tile, i: number, j: number) {
 }
 const snap = (v: number) => (Math.abs(v - Math.round(v)) < 1e-9 ? Math.round(v) : v);
 export function lookup(t: Tile, x: number, z: number) {
+  verifyTile(t);
+  if (!Number.isFinite(x) || !Number.isFinite(z)) throw Error("查询坐标无效");
+  return interpolate(t, x, z);
+}
+function interpolate(t: Tile, x: number, z: number) {
   const s = t.spec,
     a = snap((x - s.x) * s.q),
     b = snap((z - s.z) * s.q);
@@ -255,13 +287,14 @@ export function lookup(t: Tile, x: number, z: number) {
   let y = 0;
   for (const [a, b, w] of items) {
     if (w < 1e-10) continue;
-    const h = node(t, a, b);
+    const h = readNode(t, a, b);
     if (h === null) return null;
     y += w * h;
   }
   return y;
 }
 export function edgePoint(s: Spec, edge: Edge, m: number): Point {
+  verifySpec(s);
   if (!edges.includes(edge)) throw Error("未知方向");
   const v = edge === "west" || edge === "east";
   if (!Number.isFinite(m) || m < 0 || m > (v ? s.d : s.w)) throw Error("边里程无效");
@@ -277,6 +310,8 @@ export function adjacent(s: Spec, n: Spec, e: Edge) {
 
 // 两侧按同一平面位置取样。1e-9 仅用于抵消浮点尾差，相同缺值不能当成通过。
 export function compareSeam(a: Tile, b: Tile, edge: Edge) {
+  verifyTile(a);
+  verifyTile(b);
   if (!adjacent(a.spec, b.spec, edge)) throw Error("两块没有完整共边");
   const length = edge === "east" || edge === "west" ? a.spec.d : a.spec.w;
   const q = Math.max(a.spec.q, b.spec.q),
@@ -288,8 +323,8 @@ export function compareSeam(a: Tile, b: Tile, edge: Edge) {
   let maxDifferenceM: number | null = null;
   for (let i = 0; i < samples; i++) {
     const [x, z] = edgePoint(a.spec, edge, i / q);
-    const left = lookup(a, x, z),
-      right = lookup(b, x, z);
+    const left = interpolate(a, x, z),
+      right = interpolate(b, x, z);
     if (left === null || right === null) {
       if (left === right) missingBoth++;
       else missingOne++;

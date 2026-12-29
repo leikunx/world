@@ -23,6 +23,68 @@ const square = (a) => [
   [a, a + 32],
 ];
 
+test("缺坐标不能隐式落到原点，空高度仍可与零高度区分", () => {
+  const a = make({ x: 0, z: 0, w: 1, d: 1, q: 1 }, (x, z) => (x + z ? null : 0));
+  expect(lookup(a, 0, 0)).toBe(0);
+  expect(lookup(a, 1, 0)).toBeNull();
+  for (const v of [undefined, null, "", "0", false, [], NaN, Infinity]) {
+    expect(() => lookup(a, v, 0)).toThrow();
+    expect(() => lookup(a, 0, v)).toThrow();
+  }
+});
+
+test("截短或错型的块不能只凭剩余边点报告接缝一致", () => {
+  const a = make({ x: 0, z: 0, w: 1, d: 1, q: 1 }, () => 1);
+  const spec = { ...a.spec, x: 1 };
+  const b = make(spec, () => 1);
+  expect(compareSeam(a, b, "east").status).toBe("match");
+  for (const invalid of [
+    { spec, raw: b.raw.subarray(0, 3) },
+    { spec, raw: new Int16Array(5) },
+    { spec, raw: new Float64Array(4).fill(NaN) },
+    { spec, raw: [100, 100, 100, 100] },
+    { spec: { ...spec, q: 2 }, raw: new Int16Array(9).fill(100) },
+  ]) {
+    expect(() => node(invalid, 0, 0)).toThrow();
+    expect(() => lookup(invalid, 1, 0)).toThrow();
+    expect(() => compareSeam(a, invalid, "east")).toThrow();
+    expect(() => compareSeam(invalid, a, "west")).toThrow();
+  }
+  expect(() => decode(encode(b), { ...spec, q: "1" })).toThrow();
+  expect(() => adjacent(a.spec, { ...spec, q: 0 }, "east")).toThrow();
+});
+
+test("缺少选区、顶点或单轴坐标时不可按全部普通或全部精细计费", () => {
+  const ring = square(0);
+  delete ring[0][1];
+  for (const invalid of [new Array(1), [new Array(3)], [ring]]) {
+    expect(() => plan(box, 8, invalid)).toThrow();
+  }
+});
+
+test("小数顶点组成的斜边擦角不多计一块，反转和跨零平移后也一致", () => {
+  // 以分米计，两端相对块角的向量是 (1,-1) 和 (-13,13)，叉积恰好为零。
+  for (const [x, z] of [
+    [0, 0],
+    [-2352, -1312],
+    [-8, -8],
+    [985, 550],
+  ]) {
+    for (const shift of [-0.00001, 0, 0.00001]) {
+      const ring = [
+        [x, z],
+        [x + 8.1 + shift, z + 7.9 + shift],
+        [x + 6.7 + shift, z + 9.3 + shift],
+      ];
+      for (const shape of [ring, [...ring].reverse()]) {
+        const { specs, summary } = plan({ x, z, w: 16, d: 16 }, 8, [shape]);
+        expect(specs[3].q).toBe(shift > 0 ? 5 : 1);
+        expect(summary.fineAreaM2).toBe(shift > 0 ? 256 : 192);
+      }
+    }
+  }
+});
+
 test("整域容量按实际边长含尾块计算", () => {
   for (const [w, d] of [
     [4096, 2176],
