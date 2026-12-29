@@ -2,6 +2,16 @@ import { expect, test } from "bun:test";
 import { gridHeight, road, terrainHeight } from "../src/pages/home/relief";
 import { sportsPoint } from "../src/pages/home/sports-coordinates";
 
+test("the straight walk from the apartment view drops before the middle stop", () => {
+  // Match the first view and the normal keyboard and touch release window.
+  const height = (u: number) =>
+    terrainHeight(...sportsPoint(u, 283.07 + ((u + 66) * (289.86 - 283.07)) / 55));
+  for (const u of [-36.24, -36, -35.5, -35]) {
+    expect(height(u)).toBeLessThan(height(-66) - 2);
+    expect(height(u)).toBeGreaterThan(height(-8.15) + 2);
+  }
+});
+
 // The last mapped piece and the new link meet at the survey crop.
 // Check the complete line between stations as well as the GIS register.
 test("the track descent leaves the exported apartment street on its source terrain", () => {

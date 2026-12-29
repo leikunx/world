@@ -39,15 +39,25 @@ export function approachMix(u: number, v: number) {
   return Math.max(lane, edge);
 }
 
+// Integrated unit slope, with a linear change of grade over the blend.
+function run(d: number, blend: number) {
+  return d <= 0 ? 0 : d < blend ? (d * d) / (2 * blend) : d - blend / 2;
+}
+
 export function approachGrade(u: number, v: number, ground: number) {
   const { top, rise } = trackSteps;
   const foot = top - 3 * rise;
-  // Ease the long descent into a flat junction. Integrate the slope so
-  // neither end of the drive introduces a lip at the drain or the crest.
+  // Descend at the bend, then ease onto the long run to the drain. The
+  // grade changes over 1.5 m at the crest, 8 m around the 10 m mark and
+  // 4 m at the bottom. Balance the two runs to meet the same flat street.
   const length = drain - descentStart;
   const d = Math.max(0, drain - u);
-  const ramp = d < 4 ? (d * d) / 8 : d - 2 - Math.max(0, d - (length - 4)) ** 2 / 8;
-  const grade = (crest - (foot - 0.05)) / (length - 4);
+  const upper = 0.36;
+  const lower = (crest - (foot - 0.05) - upper * (10 - 1.5 / 2)) / (length - 10 - 4 / 2);
+  const ramp =
+    lower * run(d, 4) +
+    (upper - lower) * run(d - (length - 14), 8) -
+    upper * run(d - (length - 1.5), 1.5);
   // Fade just the incoming crossfall. Fading the entire ramp instead
   // would concentrate the drop into a short pitch below the bend.
   const camber = (ground - crest) * (1 - ease((u - descentStart) / 12));
@@ -62,7 +72,7 @@ export function approachGrade(u: number, v: number, ground: number) {
     ease((v - 299) / 4) +
     ease((v - 303) / 6);
   const curb = 0.05 * (1 - ease((u - 1.36) / 0.98));
-  const y = foot - curb + grade * ramp + camber + rise * hidden * ease((u + 23) / 14);
+  const y = foot - curb + ramp + camber + rise * hidden * ease((u + 23) / 14);
   // Let the real walk decks carry each tread. The soil meets the
   // playing surface only beyond the last riser.
   return y + (top - y) * ease((u - 5.45) / 1.9);
