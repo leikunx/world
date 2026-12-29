@@ -1,6 +1,25 @@
 // Development URLs have no declared length. Built sources list decoded sizes in assembly order.
 export type Source = string | readonly (readonly [string, number])[];
 
+// Check the whole manifest before adding a job or changing its priority.
+export function validateParts(source: Source, jobs: ReadonlyMap<string, { size: number }>) {
+  const parts = typeof source === "string" ? [[source, 0] as const] : source;
+  if (!parts.length) throw Error("Empty resource");
+  const unique = new Set<string>();
+  for (const [url, size] of parts) {
+    if (
+      !url ||
+      unique.has(url) ||
+      (typeof source !== "string" && (!Number.isInteger(size) || size < 1 || size >= 100_000))
+    )
+      throw Error("Invalid resource part " + url);
+    const job = jobs.get(url);
+    if (job && job.size !== size) throw Error("Resource length mismatch " + url);
+    unique.add(url);
+  }
+  return parts;
+}
+
 type Network = Navigator & {
   connection?: { saveData?: boolean; effectiveType?: string; downlink?: number };
 };

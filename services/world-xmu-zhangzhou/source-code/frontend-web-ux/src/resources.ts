@@ -3,6 +3,7 @@ import {
   dispatchParts,
   joinParts,
   startPart,
+  validateParts,
   type Source,
 } from "@libraries/city-runtime/resource-parts";
 
@@ -30,7 +31,6 @@ export class Resources {
   ) {}
   private request(url: string, size: number, background: boolean) {
     let job = this.jobs.get(url);
-    if (job && size !== job.size) throw Error("Resource length mismatch " + url);
     if (!job) {
       let resolve!: (b: ArrayBuffer) => void, reject!: (e: unknown) => void;
       const promise = new Promise<ArrayBuffer>((ok, no) => {
@@ -83,8 +83,7 @@ export class Resources {
       window.addEventListener("offline", this.pump);
       (navigator as Network).connection?.addEventListener("change", this.pump);
     }
-    const parts = typeof source === "string" ? [[source, 0] as const] : source;
-    if (!parts.length) throw Error("Empty resource");
+    const parts = validateParts(source, this.jobs);
     const tasks = parts.map(([url, size]) => this.request(url, size, background));
     this.pump();
     const buffers = await Promise.all(tasks);

@@ -136,6 +136,50 @@ test("an aborted texture body cannot publish bytes while a replacement is loadin
   expect(reads).toBe(2);
 });
 
+test("an invalid part list cannot enqueue or promote earlier pieces", async () => {
+  let enabled = false;
+  const calls: [string, string | undefined][] = [];
+  const queue = new Resources(
+    () => enabled,
+    async (url, init) => {
+      calls.push([url, init.priority]);
+      return new Response("x");
+    },
+  );
+  const waiting = queue.read([["later", 1]], true);
+  await queue.read([["cached", 1]]);
+  await expect(
+    queue.read([
+      ["later", 1],
+      ["stray", 1],
+      ["cached", 2],
+    ]),
+  ).rejects.toThrow("Resource length mismatch cached");
+  await queue.read("selected");
+  expect(calls).toEqual([
+    ["cached", "high"],
+    ["selected", "high"],
+  ]);
+  enabled = true;
+  queue.pump();
+  await waiting;
+  expect(calls.slice(2)).toEqual([["later", "low"]]);
+});
+
+test("a repeated part cannot duplicate bytes in a texture", async () => {
+  const queue = new Resources(
+    () => true,
+    async () => new Response("x"),
+  );
+  await expect(
+    queue.read([
+      ["texture", 1],
+      ["texture", 1],
+    ]),
+  ).rejects.toThrow("Invalid resource part texture");
+  expect((await queue.read([["texture", 1]])).byteLength).toBe(1);
+});
+
 test("failed requests and truncated parts are retriable", async () => {
   let attempts = 0;
   const queue = new Resources(

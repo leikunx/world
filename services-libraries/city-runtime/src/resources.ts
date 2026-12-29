@@ -1,4 +1,11 @@
-import { canPrefetch, dispatchParts, joinParts, startPart, type Source } from "./resource-parts";
+import {
+  canPrefetch,
+  dispatchParts,
+  joinParts,
+  startPart,
+  validateParts,
+  type Source,
+} from "./resource-parts";
 
 export { canPrefetch, type Source };
 
@@ -197,21 +204,7 @@ export class Resources {
       window.addEventListener("offline", this.pump);
       (navigator as Network).connection?.addEventListener?.("change", this.pump);
     }
-    const parts = typeof source === "string" ? [[source, 0] as const] : source;
-    if (!parts.length) throw Error("Empty resource");
-    // Validate the entire plan before submitting or promoting any chunk.
-    const unique = new Set<string>();
-    for (const [url, size] of parts) {
-      if (
-        !url ||
-        unique.has(url) ||
-        (typeof source !== "string" && (!Number.isInteger(size) || size < 1 || size >= 100_000))
-      )
-        throw Error("Invalid resource part " + url);
-      const job = this.jobs.get(url);
-      if (job && job.size !== size) throw Error("Resource length mismatch " + url);
-      unique.add(url);
-    }
+    const parts = validateParts(source, this.jobs);
     const jobs = parts.map(([url, size]) => this.request(url, size, background, !!signal));
     const ready = Promise.all(jobs.map((job) => job.promise));
     if (!signal) this.pump();

@@ -1,5 +1,11 @@
 import { expect, test } from "bun:test";
-import { canPrefetch, dispatchParts, joinParts, startPart } from "../src/resource-parts";
+import {
+  canPrefetch,
+  dispatchParts,
+  joinParts,
+  startPart,
+  validateParts,
+} from "../src/resource-parts";
 
 type Part = {
   id: number;
@@ -31,6 +37,34 @@ function fixture() {
   }
   return { add, pump };
 }
+
+test("validate the full list without changing its order or the existing jobs", () => {
+  const jobs = new Map([
+    ["cached", { size: 7 }],
+    ["development", { size: 0 }],
+  ]);
+  const plan = [
+    ["second", 99_999],
+    ["cached", 7],
+    ["first", 1],
+  ] as const;
+  expect(validateParts(plan, jobs)).toBe(plan);
+  expect(validateParts("development", jobs)).toEqual([["development", 0]]);
+  expect(() => validateParts("", jobs)).toThrow("Invalid resource part");
+  expect(() => validateParts([], jobs)).toThrow("Empty resource");
+  for (const size of [0, -1, 0.5, 1.5, NaN, Infinity, 100_000, 100_001])
+    expect(() => validateParts([["bad", size]], jobs)).toThrow("Invalid resource part bad");
+  expect(() => validateParts([...plan, ["first", 1]], jobs)).toThrow("Invalid resource part first");
+  expect(() => validateParts([["cached", 5]], jobs)).toThrow("Resource length mismatch cached");
+  expect(() => validateParts("cached", jobs)).toThrow("Resource length mismatch cached");
+  expect(() => validateParts([["development", 7]], jobs)).toThrow(
+    "Resource length mismatch development",
+  );
+  expect([...jobs]).toEqual([
+    ["cached", { size: 7 }],
+    ["development", { size: 0 }],
+  ]);
+});
 
 test("only the current attempt can release a download slot", async () => {
   const job: { phase: "queued" | "loading" | "done"; controller?: AbortController } = {
