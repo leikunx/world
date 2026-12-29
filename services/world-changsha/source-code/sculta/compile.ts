@@ -1,8 +1,7 @@
 import { loadSculta } from "sculta-3d";
 import { NodeIO } from "@gltf-transform/core";
-import { compileSculta } from "@libraries/development-automation/sculta";
+import { compileSculta, writeScultaModel } from "@libraries/development-automation/sculta";
 import { resolve } from "node:path";
-import { mkdir, rename, rm } from "node:fs/promises";
 
 const root = resolve(import.meta.dir, "../..");
 export const kit = resolve(root, "models/riverside.sculta");
@@ -15,13 +14,6 @@ export async function compile() {
 
 if (import.meta.main) {
   const { bytes, count } = await compile();
-  await mkdir(resolve(out, ".."), { recursive: true });
-  const tmp = out + "." + process.pid + ".tmp";
-  try {
-    await Bun.write(tmp, bytes);
-    await rename(tmp, out);
-  } finally {
-    await rm(tmp, { force: true });
-  }
+  await writeScultaModel(out, bytes);
   console.log("Sculta", count, "checked solids", bytes.length, "bytes");
 }

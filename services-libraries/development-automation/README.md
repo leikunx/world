@@ -196,6 +196,8 @@ The compiler reads the source inside a new session, evaluates it in strict mode 
 
 The session is released on success or failure. The returned GLB is a copy. The service decides when to compile, where to write the output and how to check its own geometry and package the bytes for the client.
 
+For a file export, import `writeScultaModel` from the same entry point and call `await writeScultaModel(target, bytes)` after compilation. Each export creates its own staging directory beside the target. The final rename replaces the previous file only after the full write succeeds. Concurrent exports to one target leave the last successfully renamed model. Callers that only need the bytes can skip this step.
+
 ### Check scene history over local stdio
 
 In a service's `test:mcp` script, read the fixture before calling the helper. Supply the path to that service's installed Sculta executable and a simple temporary directory prefix.

@@ -1,3 +1,6 @@
+import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+
 type Solid = {
   watertight: boolean;
   consistent_winding: boolean;
@@ -78,4 +81,22 @@ export async function compileSculta(
   } finally {
     session.free();
   }
+}
+
+/** Stage each checked GLB beside the destination so the final rename stays on one filesystem. */
+export async function writeScultaModel(target: string, bytes: Uint8Array) {
+  const dir = dirname(target);
+  await mkdir(dir, { recursive: true });
+  const stage = await mkdtemp(join(dir, ".sculta-"));
+  const file = join(stage, "scene.glb");
+  const clean = () => rm(stage, { recursive: true, force: true });
+  try {
+    await writeFile(file, bytes);
+    await rename(file, target);
+  } catch (error) {
+    // Preserve the write or rename error if the directory also becomes inaccessible.
+    await clean().catch(() => {});
+    throw error;
+  }
+  await clean();
 }

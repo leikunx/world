@@ -1,8 +1,7 @@
 import { loadSculta } from "sculta-3d";
 import { NodeIO } from "@gltf-transform/core";
-import { compileSculta } from "@libraries/development-automation/sculta";
+import { compileSculta, writeScultaModel } from "@libraries/development-automation/sculta";
 import { resolve } from "node:path";
-import { mkdir, rename, rm } from "node:fs/promises";
 
 const root = resolve(import.meta.dir, "../..");
 export const kit = resolve(root, "models/riverside.sculta");
@@ -18,13 +17,6 @@ if (import.meta.main)
   for (const path of [kit, ceramics]) {
     const { bytes, count } = await compile(path);
     const target = path === kit ? out : resolve(root, "dist/models/teaware.glb");
-    await mkdir(resolve(target, ".."), { recursive: true });
-    const tmp = target + "." + process.pid + ".tmp";
-    try {
-      await Bun.write(tmp, bytes);
-      await rename(tmp, target);
-    } finally {
-      await rm(tmp, { force: true });
-    }
+    await writeScultaModel(target, bytes);
     console.log("Sculta", target, count, "checked solids", bytes.length, "bytes");
   }
