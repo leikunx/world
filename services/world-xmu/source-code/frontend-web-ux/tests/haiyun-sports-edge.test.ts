@@ -1,8 +1,16 @@
 import { staticRays } from "./camera-occlusion";
 import { expect, test } from "bun:test";
-import { CanvasTexture, MathUtils, MeshLambertMaterial, Raycaster, Scene, Vector3 } from "three";
+import {
+  CanvasTexture,
+  MathUtils,
+  Mesh,
+  MeshLambertMaterial,
+  Raycaster,
+  Scene,
+  Vector3,
+} from "three";
 import survey from "../../../data/survey/terrain/ground.json" with { type: "json" };
-import { Campus } from "../src/pages/home/campus";
+import { Campus, cube } from "../src/pages/home/campus";
 import { Game, distance, type Point } from "../src/pages/home/game";
 import { map } from "../src/pages/home/geography";
 import { GradedPaving } from "../src/pages/home/graded-paving";
@@ -69,8 +77,86 @@ function ungradedSurvey() {
   };
 }
 
+// The original bank was exposed. The staggered flight added in 977ec1c8b
+// has separate stone and walking surfaces above the terrain triangle mesh.
+function stoneCover() {
+  const game = new Game();
+  const campus = new Campus(new Scene(), game);
+  campus.sign = () => {};
+  haiyunSports(campus);
+  // Include the continuous beds visible at tile joints. Use the actual
+  // draw transforms, independently of the deck bounds and the grading.
+  const beds = new Set<Mesh>();
+  const stone: Mesh[] = [];
+  for (const { matrix, color } of campus.bins.get(cube)!) {
+    const finish = color.getHexString();
+    const bed = finish === "a2a097" || finish === "868d88";
+    if (!bed && !["c1beb4", "b8b6af", "cbcac2"].includes(finish)) continue;
+    const mesh = new Mesh(cube);
+    mesh.matrixWorld.copy(matrix);
+    if (bed) beds.add(mesh);
+    stone.push(mesh);
+  }
+  // Five staggered runs (1, 2, 3, 2, 1 courses) each have a landing.
+  expect(beds.size).toBe(9 + 5);
+  const cast = staticRays(stone);
+  const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0));
+  const cache = new Map<string, { covered: boolean; y: number }>();
+  function contact(u: number, v: number) {
+    const key = `u=${u}, v=${v}`;
+    const known = cache.get(key);
+    if (known) return known;
+    const [x, z] = sportsPoint(u, v);
+    const ground = terrainHeight(x, z);
+    ray.ray.origin.set(x, 100, z);
+    const hits = cast(ray).sort((a, b) => a.distance - b.distance);
+    const hit = hits[0];
+    const support = game.walks?.sample(x, z);
+    // The apron beyond the landing has a terrain-following rubber finish.
+    expect(!!hit, key).toBe(!!support && !support.deck.finish);
+    if (hit) {
+      expect(hits.some((h) => beds.has(h.object)), key).toBe(true);
+      expect(hit.point.y, key).toBeGreaterThan(ground - 0.034);
+      expect(Math.abs(hit.point.y - support!.y), key).toBeLessThan(0.04);
+      const normal = hit.face!.normal.clone().transformDirection(hit.object.matrixWorld);
+      expect(normal.y, key).toBeCloseTo(1, 6);
+    }
+    const result = { covered: !!hit, y: hit ? support!.y : ground };
+    cache.set(key, result);
+    return result;
+  }
+  // Independent tread and landing witnesses from the archived crossing.
+  for (const u of [5.75, 6.8]) {
+    const top = contact(u, 290.4);
+    expect(top.covered).toBe(true);
+    expect(top.y).toBeCloseTo(terrainHeight(...sportsPoint(12, 290.4)), 6);
+  }
+  return (u: number, v: number) => {
+    const points = [
+      contact(u, v - 0.25),
+      contact(u + 0.25, v - 0.25),
+      contact(u, v),
+      contact(u + 0.25, v),
+      contact(u, v + 0.25),
+    ];
+    // HY-AP06 applies across every edge of both sampled triangles, including
+    // the first and last contacts at staggered nosings and paving joins.
+    for (const start of [0, 2]) {
+      const face = points.slice(start, start + 3);
+      if (face.some((p) => p.covered)) {
+        const heights = face.map((p) => p.y);
+        const rise = Math.max(...heights) - Math.min(...heights);
+        expect(rise, `u=${u}, v=${v}`).toBeLessThanOrEqual(0.245);
+      }
+    }
+    return points.every((p) => p.covered);
+  };
+}
+
+type Change = { u: number; v: number; angle: number };
+
 function normalChanges(sample: typeof terrainHeight, start: number, end: number) {
-  const changes: number[] = [];
+  const changes: Change[] = [];
   const prev = new Vector3(),
     next = new Vector3();
   const y = (u: number, v: number) => sample(...sportsPoint(u, v));
@@ -80,28 +166,43 @@ function normalChanges(sample: typeof terrainHeight, start: number, end: number)
       const middle = y(u, v);
       prev.set((lower - y(u + 0.25, v - 0.25)) * 4, 1, (lower - middle) * 4);
       next.set((middle - y(u + 0.25, v)) * 4, 1, (middle - y(u, v + 0.25)) * 4);
-      changes.push(prev.angleTo(next));
+      changes.push({ u, v, angle: prev.angleTo(next) });
     }
   }
-  changes.sort((a, b) => a - b);
-  return { p95: changes[Math.floor(changes.length * 0.95)]!, peak: changes.at(-1)! };
+  return changes;
+}
+
+function stats(changes: Change[]) {
+  const angles = changes.map((p) => p.angle).sort((a, b) => a - b);
+  return { p95: angles[Math.floor(angles.length * 0.95)]!, peak: angles.at(-1)! };
 }
 
 test("the court and track verge smooths the source facets without folds at the joins", () => {
   const original = ungradedSurvey();
+  const covered = stoneCover();
   for (const [start, end] of [
     [100, 175],
     [198, 248],
     [249, 300],
   ] as const) {
-    const reference = normalChanges(original, start, end);
-    const surface = normalChanges(terrainHeight, start, end);
-    expect(reference.p95).toBeGreaterThan(0);
-    expect(surface.p95).toBeLessThan(reference.p95 * 0.65);
+    const before = normalChanges(original, start, end);
+    const after = normalChanges(terrainHeight, start, end);
+    // A mixed stencil still measures the bank. Use exactly the same exposed
+    // positions for both surfaces and never increase the full-band ceiling.
+    const exposed = after.map(({ u, v }) => !covered(u, v));
+    const bare = (_: Change, i: number) => exposed[i]!;
+    const full = stats(before);
+    const reference = stats(before.filter(bare));
+    const surface = stats(after.filter(bare));
+    const band = `verge P95 at u=2–11, v=${start}–${end}`;
+    expect(full.p95, band).toBeGreaterThan(0);
+    expect(reference.p95, band).toBeGreaterThan(0);
+    expect(surface.p95, band).toBeLessThan(reference.p95 * 0.65);
+    expect(surface.p95, band).toBeLessThan(full.p95 * 0.65);
   }
   // Include the joins at v=175–198 and v=248–249 in one continuous scan.
   // A single broken seam can escape the three percentile comparisons.
-  const continuous = normalChanges(terrainHeight, 100, 300);
+  const continuous = stats(normalChanges(terrainHeight, 100, 300));
   expect(MathUtils.radToDeg(continuous.p95)).toBeLessThan(8);
   expect(MathUtils.radToDeg(continuous.peak)).toBeLessThan(27);
 });
