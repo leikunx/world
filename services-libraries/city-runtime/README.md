@@ -89,3 +89,19 @@ material.onBeforeCompile = (shader) => {
 ```
 
 Call this once per shader, with static GLSL. It inserts local coordinates at the Lambert begin-vertex include and applies contact shading after the local branches at the color-fragment include. Three.js derives its default program cache key from the compilation hook. Use distinct keys if the same hook generates multiple source variants. Materials can share a program while each keeps its own contact texture and origin.
+
+## Style the full-page city view
+
+Import the base styles at the start of the service stylesheet linked in the page head. Keep the scene controls in the later `@libraries/city-runtime/cockpit.css` import from the application entry.
+
+```css
+@import "@libraries/city-runtime/page.css";
+
+:root {
+  color: #173b34;
+  --paper: #fffdf6;
+  --ink: #162b24;
+}
+```
+
+These global rules are for a viewport-filling game. They reset page margins and scrolling, size the `#city` canvas, hide `#waiting` when its hidden attribute is set, and style buttons, dialogs and guide credits. Set the theme and pressed state, dialog backdrop, notices and route-specific controls locally. Keep standalone map and identity pages on their existing stylesheets.
