@@ -37,6 +37,30 @@ test("海韵影像逐项匹配原页、发布日期和实际出帧，定位秒�
   expect(field.路线.坡脚相对平台高差米).toBeNull();
 });
 
+test("考据索引的切镜两侧须在同一分段内，正面和沿长边的画面须各自支持场边梯段", () => {
+  const { 切镜: cuts, 局部外观: view } = field.路线;
+  const frames = (id, film) => {
+    const clip = evidence.sources.find((s) => s.id === id);
+    expect(clip.id.split("-")[0].toUpperCase()).toBe(film);
+    return (clip.locator.match(/\d+\.\d+/g) ?? []).map(Number);
+  };
+  expect(cuts).toHaveLength(2);
+  for (const [i, id] of ["v1-dining", "v1"].entries()) {
+    const cut = cuts[i];
+    const cited = frames(id, cut.来源);
+    const at = cited.indexOf(cut.前帧秒);
+    expect(at).toBeGreaterThanOrEqual(0);
+    expect(cited[at + 1]).toBe(cut.后帧秒);
+    expect(cut.前帧秒).toBeLessThan(cut.后帧秒);
+  }
+  expect(view.画面秒).toBeGreaterThan(cuts[1].后帧秒);
+  expect(frames("v1", view.来源)).toContain(view.画面秒);
+  expect(frames("v2", view.沿长边对照)).toContain(view.对照画面秒);
+  const stairs = evidence.edges.find((e) => e.id === "HY2");
+  expect(stairs.basis).toEqual(expect.arrayContaining(["v1", "v2"]));
+  expect(stairs.steps).toBeNull();
+});
+
 test("同片楼间辨向片段仅用于 HY1，不跨切镜给场边阶梯定数", () => {
   const verifyClip = (id, marks, targets) => {
     const clip = evidence.sources.find((s) => s.id === id);
@@ -47,7 +71,6 @@ test("同片楼间辨向片段仅用于 HY1，不跨切镜给场边阶梯定数"
   verifyClip("v2-turn", ["563.076", "564.010"], ["HY1"]);
   verifyClip("v1", ["22.767", "22.800", "22.833"], ["HY1", "HY2", "track"]);
   verifyClip("v2", ["820.243", "827.476"], ["HY1", "crossing", "HY2", "track"]);
-  expect(evidence.edges.find((e) => e.id === "HY2").steps).toBeNull();
 });
 
 test("实景只支持次序和可见属性，真实几何、开放及实走仍待核", () => {
@@ -113,11 +136,18 @@ test("海韵各段的方向、证据和实测空值分别保留", () => {
     ["track", null],
   ]);
   expect(route[0].to).not.toBe(route[2].from);
+  const { 相对高低: levels, 面向田径场: facing } = field.路线;
+  expect([facing.左侧, facing.右侧]).toEqual(["306", "099"]);
+  expect(levels.坡脚).toBe("低于平台");
+  expect(levels.梯脚).toBe("低于平台");
+  expect(levels.起点相对平台).toBeNull();
+  expect(levels.坡脚与梯脚是否重合).toBeNull();
+  for (const key of ["梯脚相对平台高差米", "起点相对平台高差米", "支撑尺寸米", "当前双向通行"])
+    expect(field.路线[key], key).toBeNull();
   expect(route.every((e) => e.steps === null && e.widthM === null && e.centerline === null)).toBe(
     true,
   );
   expect(route[1].basis).toEqual(expect.arrayContaining(["v2", "v11"]));
-  expect(route[2].basis).toEqual(expect.arrayContaining(["v1", "v2"]));
   expect(evidence.sources.find((s) => s.id === "map").grade).toBe("D");
   for (const s of [...evidence.sources, ...example.sources]) {
     if (s.path.startsWith("https://")) expect(new URL(s.path).protocol).toBe("https:");
