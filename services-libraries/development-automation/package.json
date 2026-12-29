@@ -11,6 +11,7 @@
     "./ios-simulator": "./src/ios-simulator.ts",
     "./dev-server": "./src/dev-server.ts",
     "./model-assets": "./src/model-assets.ts",
+    "./preload": "./src/preload.ts",
     "./site-files": "./src/site-files.ts",
     "./sculta": "./src/sculta.ts",
     "./vite": "./src/vite.ts",

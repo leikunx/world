@@ -4,6 +4,21 @@
 
 The package is a service development dependency. After editing it, run `bun install --frozen-lockfile` in the consumer to refresh Bun's local copy.
 
+## Collect static preload dependencies
+
+```ts
+import { preloadDependencies } from "@libraries/development-automation/preload";
+
+const seen = new Set<string>();
+const files = preloadDependencies(entry, seen, (name) => {
+  const chunk = bundle[name];
+  if (chunk?.type !== "chunk") throw new Error("Missing module " + name);
+  return { imports: chunk.imports, styles: chunk.viteMetadata?.importedCss };
+});
+```
+
+The result lists each new module, its optional styles and then its static imports in depth-first order. Shared imports and cycles appear once. Reuse `seen` across entries on one route, or start a new set for an independent layer. Select the entries, dynamic imports, model files and network order in the service.
+
 ## Audit a built city client
 
 The standalone verifier reads the finished directory. It imports no builder, model splitter or compression plugin. Call it from a verification script after building.

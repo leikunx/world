@@ -1,3 +1,4 @@
+import { preloadDependencies } from "@libraries/development-automation/preload";
 import { fetchPart } from "../frontend-web-ux/src/binary-fetch";
 import { eastWallSpot, studyKeys } from "../frontend-web-ux/src/study-keys";
 import type { OutputBundle } from "rollup";
@@ -8,14 +9,6 @@ import type { Asset } from "./parts";
 export function skyPreload(bundle: OutputBundle, assets: Asset[]) {
   function dependencies(...modules: string[]) {
     const names = new Set<string>();
-    function add(name: string) {
-      if (names.has(name)) return;
-      const file = bundle[name];
-      if (file?.type !== "chunk") throw Error("Missing module " + name);
-      names.add(name);
-      for (const css of file.viteMetadata?.importedCss ?? []) names.add(css);
-      file.imports.forEach(add);
-    }
     for (const source of modules) {
       const chunk = Object.values(bundle).find(
         (item) =>
@@ -23,7 +16,11 @@ export function skyPreload(bundle: OutputBundle, assets: Asset[]) {
           item.moduleIds.some((id) => id.endsWith("/src/" + source + ".ts")),
       );
       if (!chunk) throw Error("Missing entry " + source);
-      add(chunk.fileName);
+      preloadDependencies(chunk.fileName, names, (name) => {
+        const file = bundle[name];
+        if (file?.type !== "chunk") throw Error("Missing module " + name);
+        return { imports: file.imports, styles: file.viteMetadata?.importedCss };
+      });
     }
     return names;
   }
@@ -68,11 +65,12 @@ export function skyPreload(bundle: OutputBundle, assets: Asset[]) {
     entry: layer(["atlas/entry"], []),
     streets: layer(["district/streets"], []),
     white: layer(["atlas/massing-layer"], ["mingde"]),
-    // The overview always shows the real track and gate. Walking loads them by proximity.
-    sandbox: layer(
-      ["atlas/sandbox-layer", "sports", "south-door-model"],
-      ["architecture", "sports"],
-    ),
+    // Both models are visible on arrival. Start their reads before queuing layer scripts.
+    sandbox: [
+      ...modelFiles("architecture"),
+      ...modelFiles("sports"),
+      ...layer(["atlas/sandbox-layer", "sports", "south-door-model"], []),
+    ],
   };
   // Track the source modules as well as filenames. A renderer chunk that
   // accidentally includes the skeleton would otherwise escape the route tests.

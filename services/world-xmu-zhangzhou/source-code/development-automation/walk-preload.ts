@@ -1,3 +1,4 @@
+import { preloadDependencies } from "@libraries/development-automation/preload";
 import type { Plugin } from "vite";
 import { entryProfile, mobileQuery } from "../frontend-web-ux/src/entry-profile";
 import type { RecordOfAsset } from "./parts";
@@ -9,17 +10,11 @@ export function dependencies(
   entry: string,
   seen: Set<string>,
 ) {
-  const names: string[] = [];
-  function add(name: string) {
-    if (seen.has(name)) return;
+  return preloadDependencies(entry, seen, (name) => {
     const imports = graph.get(name);
     if (!imports) throw new Error("Missing walk dependency " + name);
-    seen.add(name);
-    names.push(name);
-    imports.forEach(add);
-  }
-  add(entry);
-  return names;
+    return { imports };
+  });
 }
 
 export function walkPreload(inventory: RecordOfAsset[]): Plugin["transformIndexHtml"] {
