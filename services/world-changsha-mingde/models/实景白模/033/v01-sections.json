@@ -1,0 +1,13 @@
+{
+  "源文件SHA256": "070acd5000a153f265f8b5f7434d0cecb1d77521d4121dc9dcd370b616142f69",
+  "隐藏构件": {
+    "右侧": [
+      "EndWall",
+      "EndSkirting1",
+      "EndSkirting2"
+    ],
+    "俯视": [
+      "CeilingPatch"
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+# 四箴堂西门支廊 | Local metres, -Y front, Z up.
+# 局部正面取西侧交接段，沿短廊朝东看四箴堂，左前坪侧，右宿舍侧。
+# 短顶和交接方向依据航拍。长度宽度取模型量级，顶面横坡、标高和支撑间距仅作候选。
+# 只保留支廊及主廊连接的一小段，敞开净空，落地接缝、墙和门扇待核。
+# e50a70cacbff
+units("m")
+ContinuousWalkableBase1 = extrude2d([(-1.6,-5.53),(3.86,-5.53),(3.86,-3.55),(1.6,-3.55),(1.6,4.85),(-1.6,4.85)],-0.25,0.03)
+BranchEndJoint1 = box(3.2,0.24,0.11,at=(0,4.97,-0.025))
+ProvisionalSlenderSupport1 = box(0.19,0.21,3.12,at=(-1.37,-3.62,1.59))
+ProvisionalSlenderSupport2 = box(0.19,0.21,3.12,at=(-1.37,0.61,1.59))
+ProvisionalSlenderSupport3 = box(0.19,0.21,3.12,at=(-1.37,4.13,1.59))
+ProvisionalSlenderSupport4 = box(0.19,0.21,3.12,at=(1.37,-3.62,1.59))
+ProvisionalSlenderSupport5 = box(0.19,0.21,3.12,at=(1.37,0.61,1.59))
+ProvisionalSlenderSupport6 = box(0.19,0.21,3.12,at=(1.37,4.13,1.59))
+ProvisionalJunctionSupport1 = box(0.19,0.21,3.12,at=(3.57,-4.57,1.59))
+BranchEave1 = box(3.62,8.49,0.18,at=(0,0.765,3.24))
+LowCanopySkin1 = extrude2d([(-1.76,0),(1.76,0),(1.76,0.09),(0,0.17),(-1.76,0.09)],-3.48,5.01) | rot(90,0,0) | rot(0,0,90) | move(0,0,3.33) | rot(0,0,90)
+JunctionRoof1 = box(5.47,2.04,0.18,at=(1.07,-4.5,3.24))
+TurningCanopyLip1 = box(0.15,2.09,0.22,at=(3.88,-4.5,3.23))
