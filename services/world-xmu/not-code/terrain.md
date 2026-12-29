@@ -135,6 +135,16 @@ CHECK
 )
 ```
 
+### 099 餐厅的室内与室外约束
+
+[第二餐厅临路门前至阶下的依据](spatial-routes.md)只给出方向和走势。两座餐厅的室内接地保留独立的游戏台地。[旧版](https://github.com/leikunx/world/commit/6417629467484a3204ff74c6de103c0d16956589)还在第二餐厅楼心以南另锁了一块门外地面，这项门向推断已撤销。不能把室内高度翻到道路另一侧或外推至门前坡道。用下列命令单独核对拟合前的约束，不启动求解和打包。
+
+```sh
+python -B source-code/terrain/tests/spatial-dining-locks.py
+```
+
+此项只影响后续离线拟合。已打包的地表仍对应各自生成时的输入。首屏分区与补全取自打包地表，均不执行 Python 拟合。对比已有场地、台阶及阶下时须保留对应版本和各自的基准，不能据本次输入更正替换既有地表。
+
 ### 拟合、打包和对齐
 
 使用 [Blender 4.5 LTS](../../../.agents/skills/world-setup-project-env/references/blender.md)，已在 4.5.18 上验证。`BLENDER` 可指定程序的完整路径。`master.py` 在 Blender 自带的 Python 中读取 `siming.blend`，不会保存或修改原模型。核对成功后才能用 `align.mjs` 写入建筑位移。

@@ -211,6 +211,87 @@ def grade_banks(out, hard):
             y[j] -= b * move
 
 
+def interface_locks(source):
+    # Lock critical interfaces in the solve. Overwriting them afterwards
+    # produces a bump at the very last road segment before a portal or a dam.
+    locks = np.full_like(source, np.nan)
+    for key, ring in CAMPUS["water"]:
+        if key in (177695044, 152570681):
+            locks[mask(Polygon(ring), 5.66)] = FURONG if key == 177695044 else LAKE
+    lateral = np.abs(Z + 116.9 + (X + 198.4) * 69.4 / 1003.8)
+    opening = (lateral <= 7.25) & (((X >= -212) & (X <= -200)) | ((X >= 808) & (X <= 820)))
+    # One datum beneath each running track, seating bank and studio stair.
+    # Keep the Arts passage level up to its eastern exit. From there the
+    # service road descends to the east gate.
+    for x, z, angle, w, d, y in [
+        (-728, 46, -0.194, 233, 75, TRACK),
+        (-733, 93, -0.194, 205, 89, TRACK),
+        (-975, -93, 1.12, 162, 86, 5),
+        # Two courts in the university bird's-eye view, OSM 424890139.
+        # Estimate from the last approach (127162453). Ease the west bank
+        # down from the 24.7 m Law podium in two steps of the 4 m grid.
+        (336, 348, 0, 32.2, 32.2, 21.0),
+        (316, 346, 0, 1, 29, 22.4),
+        (312, 346, 0, 1, 29, 23.65),
+        (475, 386, -0.052, 55, 25, 17),
+        (457, 401, -0.052, 44, 74, 17),
+        (490, 423, -0.052, 74, 15, 17),
+        (-757, -542, -1.972, 48, 46, 10),
+        (-915, -582.44, -1.997, 18, 9, 9.2),
+        (-853, -703, -0.37, 48, 31, 11),
+        (-461, -409, -0.3, 45, 43, 13.25),
+        (-750, -340, 0, 48, 45, 7.5),
+        # Keep the dining rooms level. The second hall opens onto the drive.
+        # Its unmeasured forecourt must not extend the room datum into the slope.
+        *[(lot["x"], lot["z"], 0, w, d, level) for lot, w, d, level in zip(
+            SITES["plan"]["diningCourts"], (50, 40), (39, 30), (22.2, 20.5), strict=True
+        )],
+        # Reading room in the west wing of the apartment teaching block.
+        # Lock the perimeter and south entry plus a grid interpolation margin.
+        (1084, -282, 0, 34, 34, 20.2),
+        # Game estimate. Flatten the climbing mat on the slope, including
+        # an interpolation margin. Keep the road and path elevations.
+        (-257.4, -765.2, 1.30, 33, 27, 68.35),
+        (156.8, 228.5, -0.128, 32, 28, 20.7),
+        (-1140, -234, -0.42, 55, 46, 5.5),
+        (-1240, -150, 1.03, 49, 44, 4.2),
+    ]:
+        locks[mask(box(x, z, angle, w, d))] = y
+    # The broad Qunxian pad used to raise a corner of two Yanwu courts
+    # by 0.8 m. Carry the track level through each rectangle and its
+    # interpolation margin, leaving the solver to blend the outer verge.
+    for key, ring in CAMPUS["fields"]:
+        if 1116456166 <= key <= 1116456184:
+            locks[mask(Polygon(ring), 5.66)] = 5
+    locks[mask(box(-390.85, 66.58, 0.1161, 26, 15))] = 24.54
+    locks[mask(box(-435.32, 83.36, 0.1515, 26, 16))] = 26.67
+    # Make the dock foundations and the rear court edge meet the hillside.
+    # Buffer by one cell diagonal so interpolation cannot expose grass through planks.
+    frame = SITES["mooring"]
+    centre = frame["platform"]
+    dock_angle = np.deg2rad(centre["bearingDeg"])
+
+    def berth(u, v):
+        return (
+            centre["x"] + u * np.cos(dock_angle) + v * np.sin(dock_angle),
+            centre["z"] + u * np.sin(dock_angle) - v * np.cos(dock_angle),
+        )
+
+    side = frame["courtPadU"]
+    court = Polygon([berth(side, -5), berth(8, -5), berth(1.4, -31), berth(side, -31)])
+    locks[mask(court, 5.66)] = LAKE
+    locks[mask(box(-117, 195, -0.092, 51, 26))] = 17.15
+    locks[mask(box(-106, 191, 0.209, 74, 39))] = 17.15
+    locks[mask(box(-153, 183, 0.14, 24, 9))] = 16.6
+    # Keep the landing and first tread in the same datum as the rigid steps.
+    locks[mask(box(245, 248, 0, 20, 20))] = 24.7
+    locks[opening] = TUNNEL
+    locks[mask(Point(-101, -329), 8.5)] = 50.6
+    for x, z, level in HAIYUN:
+        locks[mask(Point(x, z), 5.7)] = level
+    return locks
+
+
 def solve(source, plane, pads, course, limits, dist, cover, off):
     near = np.isfinite(limits)
     fixed = np.isfinite(plane)
@@ -335,86 +416,7 @@ def solve(source, plane, pads, course, limits, dist, cover, off):
     regularized = sparse.triu(w + r.T @ r, format="csc")
     a = sparse.vstack(inequalities, format="csc")
     bound = np.concatenate(caps)
-    # Lock critical interfaces in the solve. Overwriting them afterwards
-    # produces a bump at the very last road segment before a portal or a dam.
-    locks = np.full_like(source, np.nan)
-    for key, ring in CAMPUS["water"]:
-        if key in (177695044, 152570681):
-            locks[mask(Polygon(ring), 5.66)] = FURONG if key == 177695044 else LAKE
-    lateral = np.abs(Z + 116.9 + (X + 198.4) * 69.4 / 1003.8)
-    opening = (lateral <= 7.25) & (((X >= -212) & (X <= -200)) | ((X >= 808) & (X <= 820)))
-    # One datum beneath each running track, seating bank and studio stair.
-    # Keep the Arts passage level up to its eastern exit. From there the
-    # service road descends to the east gate.
-    for x, z, angle, w, d, y in [
-        (-728, 46, -0.194, 233, 75, TRACK),
-        (-733, 93, -0.194, 205, 89, TRACK),
-        (-975, -93, 1.12, 162, 86, 5),
-        # Two courts in the university bird's-eye view, OSM 424890139.
-        # Estimate from the last approach (127162453). Ease the west bank
-        # down from the 24.7 m Law podium in two steps of the 4 m grid.
-        (336, 348, 0, 32.2, 32.2, 21.0),
-        (316, 346, 0, 1, 29, 22.4),
-        (312, 346, 0, 1, 29, 23.65),
-        (475, 386, -0.052, 55, 25, 17),
-        (457, 401, -0.052, 44, 74, 17),
-        (490, 423, -0.052, 74, 15, 17),
-        (-757, -542, -1.972, 48, 46, 10),
-        (-915, -582.44, -1.997, 18, 9, 9.2),
-        (-853, -703, -0.37, 48, 31, 11),
-        (-461, -409, -0.3, 45, 43, 13.25),
-        (-750, -340, 0, 48, 45, 7.5),
-        # Keep the tables and thresholds level on both sides of the apartment drive.
-        *[(lot["x"], lot["z"], 0, w, d, level) for lot, w, d, level in zip(
-            SITES["plan"]["diningCourts"], (50, 40), (39, 30), (22.2, 20.5), strict=True
-        )],
-        # Reading room in the west wing of the apartment teaching block.
-        # Lock the perimeter and south entry plus a grid interpolation margin.
-        (1084, -282, 0, 34, 34, 20.2),
-        # Game estimate. Flatten the climbing mat on the slope, including
-        # an interpolation margin. Keep the road and path elevations.
-        (-257.4, -765.2, 1.30, 33, 27, 68.35),
-        (156.8, 228.5, -0.128, 32, 28, 20.7),
-        (-1140, -234, -0.42, 55, 46, 5.5),
-        (-1240, -150, 1.03, 49, 44, 4.2),
-    ]:
-        locks[mask(box(x, z, angle, w, d))] = y
-    # The second hall faces uphill. Include the last tread and the flat
-    # apron beyond it, with a full grid cell for height interpolation.
-    hall = SITES["plan"]["diningCourts"][1]
-    locks[mask(box(hall["x"], hall["z"] + 16, 0, 22, 10))] = 20.5
-    # The broad Qunxian pad used to raise a corner of two Yanwu courts
-    # by 0.8 m. Carry the track level through each rectangle and its
-    # interpolation margin, leaving the solver to blend the outer verge.
-    for key, ring in CAMPUS["fields"]:
-        if 1116456166 <= key <= 1116456184:
-            locks[mask(Polygon(ring), 5.66)] = 5
-    locks[mask(box(-390.85, 66.58, 0.1161, 26, 15))] = 24.54
-    locks[mask(box(-435.32, 83.36, 0.1515, 26, 16))] = 26.67
-    # Make the dock foundations and the rear court edge meet the hillside.
-    # Buffer by one cell diagonal so interpolation cannot expose grass through planks.
-    frame = SITES["mooring"]
-    centre = frame["platform"]
-    dock_angle = np.deg2rad(centre["bearingDeg"])
-
-    def berth(u, v):
-        return (
-            centre["x"] + u * np.cos(dock_angle) + v * np.sin(dock_angle),
-            centre["z"] + u * np.sin(dock_angle) - v * np.cos(dock_angle),
-        )
-
-    side = frame["courtPadU"]
-    court = Polygon([berth(side, -5), berth(8, -5), berth(1.4, -31), berth(side, -31)])
-    locks[mask(court, 5.66)] = LAKE
-    locks[mask(box(-117, 195, -0.092, 51, 26))] = 17.15
-    locks[mask(box(-106, 191, 0.209, 74, 39))] = 17.15
-    locks[mask(box(-153, 183, 0.14, 24, 9))] = 16.6
-    # Keep the landing and first tread in the same datum as the rigid steps.
-    locks[mask(box(245, 248, 0, 20, 20))] = 24.7
-    locks[opening] = TUNNEL
-    locks[mask(Point(-101, -329), 8.5)] = 50.6
-    for x, z, level in HAIYUN:
-        locks[mask(Point(x, z), 5.7)] = level
+    locks = interface_locks(source)
     pinned = np.isfinite(locks.ravel()[idx])
     values = locks.ravel()[idx][pinned].astype(float)
     a = sparse.vstack([a, sparse.eye(n, format="csc")[pinned]], format="csc")
