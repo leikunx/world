@@ -217,6 +217,9 @@ export class Passenger {
     const label = panel.querySelector("p")!;
     let elapsed = 0,
       arrived = false;
+    // Keep the continuous wait for the HUD. A new skip only counts the
+    // part of that wait spent in this attempt, even on an immediate retry.
+    const interrupted = () => Math.min(this.still, elapsed) >= 20 || elapsed >= 1500;
     panel.dataset.skipping = "true";
     panel.querySelector("select")!.disabled = true;
     byId("rideResume").textContent = "结束快进";
@@ -226,8 +229,8 @@ export class Passenger {
         const stop = this.step(ride, 0.1);
         elapsed += 0.1;
         arrived = stop && (ride.current === target || ride.mustLeave);
-      } while (!arrived && this.still < 20 && elapsed < 1500 && performance.now() < end);
-      if (arrived || this.still >= 20 || elapsed >= 1500) break;
+      } while (!arrived && !interrupted() && performance.now() < end);
+      if (arrived || interrupted()) break;
       label.textContent =
         "前往" +
         nameOf(target.id) +
