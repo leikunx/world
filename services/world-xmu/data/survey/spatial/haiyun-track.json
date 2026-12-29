@@ -1,0 +1,263 @@
+{
+  "schemaVersion": "1.2.0",
+  "dataVersion": "2026.12.29.1",
+  "routeId": "HY-01",
+  "mode": "evidence",
+  "frame": {
+    "id": "SIM-1",
+    "unit": "m",
+    "axes": ["east", "up", "south"],
+    "originLonLat": [118.1, 24.437],
+    "mPerDegreeXZ": [101390, -110760],
+    "horizontalDatum": "WGS84",
+    "zeroY": "game-coast",
+    "verticalDatum": null,
+    "originElevationM": null
+  },
+  "uncertainty": {
+    "horizontalErrorM": null,
+    "verticalErrorM": null,
+    "surveyed": false,
+    "note": "场地和地物可识别。坡脚、梯脚、支撑面及平台缺同址测量，未知高程或误差不取零。"
+  },
+  "sources": [
+    {
+      "id": "order",
+      "kind": "testimony",
+      "grade": null,
+      "path": "not-code/spatial-routes.md",
+      "locator": "海韵路线的方向与缺口",
+      "version": "2026-12-29",
+      "license": "world-xmu 项目内部定义，按仓库许可使用。",
+      "scope": "由公寓侧下坡，经过低处再上阶至田径场平台。只记录顺序和相对高低。"
+    },
+    {
+      "id": "unmeasured",
+      "kind": "documentation",
+      "grade": "E",
+      "path": "not-code/spatial-routes.md",
+      "locator": "待测属性与不确定性",
+      "version": "2026-12-29",
+      "license": "world-xmu 项目内部定义，按仓库许可使用。",
+      "scope": "没有同址测量断面或通行权限证明，米制位置和尺寸留空。"
+    },
+    {
+      "id": "frame",
+      "kind": "registry",
+      "grade": "C",
+      "path": "test/dataset/坐标系统.json",
+      "locator": "SIM-1 的原点、单位和轴向",
+      "version": "SIM-1",
+      "license": "world-xmu 项目内部定义，按仓库许可使用。",
+      "scope": "X 东、Y 上、Z 南。游戏零面与现场高程基准的联系未知。"
+    },
+    {
+      "id": "dining",
+      "kind": "documentation",
+      "grade": "B",
+      "path": "https://hqjt.xmu.edu.cn/info/1023/285532.htm",
+      "locator": "思明校区第 7 项，海韵二期餐厅",
+      "version": "2026-08-30",
+      "license": "原站公开资料，引用位置及文字观察，未取得影像转载或素材复用许可。",
+      "scope": "第二餐厅位于海韵 9 宿舍对面。16 号楼另设供餐点，未给门心坐标。"
+    },
+    {
+      "id": "site",
+      "kind": "documentation",
+      "grade": "B",
+      "path": "https://jjc.xmu.edu.cn/info/1021/1548.htm",
+      "locator": "曾厝垵学生公寓运动场竣工说明",
+      "version": "2015-03-20",
+      "license": "原站公开资料，引用位置及文字观察，未取得影像转载或素材复用许可。",
+      "scope": "公寓东北侧的运动场和相邻球场。不能从跑道规格推出阶梯尺寸或现状。"
+    },
+    {
+      "id": "map",
+      "kind": "registry",
+      "grade": "D",
+      "path": "data/osm/raw/siming.osm",
+      "locator": "r20294581，外圈 w1486219853，内圈 w1486219854，运动地块 w1587334089",
+      "version": "2026-12-21 快照，见 data/osm/raw/source.json",
+      "license": "© OpenStreetMap contributors, ODbL 1.0 https://www.openstreetmap.org/copyright",
+      "scope": "仅作检索。公寓来向 w479151598 与沿场 w479151597 共用 n4723005357，未定位到坡脚或梯脚。"
+    },
+    {
+      "id": "v1",
+      "kind": "observation",
+      "grade": "A",
+      "path": "https://www.bilibili.com/video/BV1o34y1t78Z/",
+      "locator": "21.300–22.767 秒远景、22.800–22.833 秒近景",
+      "version": "页面发布 2022-03-19，拍摄日期未核",
+      "license": "原站公开资料，引用位置及文字观察，未取得影像转载或素材复用许可。",
+      "scope": "画面已切换。22.833 秒局部可辨三道深绿立面、浅灰压边和两块中间石面，平台另计。不能推为总数。"
+    },
+    {
+      "id": "v2",
+      "kind": "observation",
+      "grade": "A",
+      "path": "https://www.bilibili.com/video/BV1sb4y1m7CG/",
+      "locator": "562.310–564.110、817.976、820.243、823.310、825.376–831.110 秒",
+      "version": "页面发布 2021-08-31，拍摄日期未核",
+      "license": "原站公开资料，引用位置及文字观察，未取得影像转载或素材复用许可。",
+      "scope": "面场左 9 号楼、右第二餐厅。沿场横路回看时能辨坡口横沟和墙端。最低石条只在部分长边可见，阶顶另有铺地及蓝绿外带。"
+    },
+    {
+      "id": "v11",
+      "kind": "observation",
+      "grade": "A",
+      "path": "https://www.bilibili.com/video/BV1Nz4y1f7cL/",
+      "locator": "353.233–353.267、359.733、361.633 秒，切镜前",
+      "version": "页面发布 2020-10-04，拍摄日期未核",
+      "license": "原站公开资料，引用位置及文字观察，未取得影像转载或素材复用许可。",
+      "scope": "反看高网，墙、横路、场侧路缘、方砖树带、宽阶、平台和跑道分开。未证实际跨路位置。"
+    }
+  ],
+  "requirement": {
+    "fromPlace": "330",
+    "toPlace": "321",
+    "start": "HY0",
+    "end": "HY3",
+    "orderedKinds": ["ramp", "stairs"],
+    "sameWay": true,
+    "source": "order",
+    "confidence": "reported",
+    "realForward": null,
+    "realReverse": null
+  },
+  "background": [
+    {
+      "id": "ground",
+      "kind": "ground",
+      "level": null,
+      "profile": null,
+      "grade": "E",
+      "source": "unmeasured"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "HY0",
+      "role": "海韵 9 号楼与第二餐厅方向的起坡参照，非已测坡顶",
+      "level": null,
+      "xyz": null,
+      "grade": "E",
+      "source": "unmeasured"
+    },
+    {
+      "id": "slope-foot",
+      "role": "公寓侧坡脚，横沟是参照，最低点未测",
+      "level": null,
+      "xyz": null,
+      "grade": "E",
+      "source": "unmeasured"
+    },
+    {
+      "id": "stair-foot",
+      "role": "场侧梯脚，路缘及方砖树带与宽阶分开",
+      "level": null,
+      "xyz": null,
+      "grade": "E",
+      "source": "unmeasured"
+    },
+    {
+      "id": "exit",
+      "role": "上梯到达田径场平台，通往跑道的连接待核",
+      "level": null,
+      "xyz": null,
+      "grade": "E",
+      "source": "unmeasured"
+    },
+    {
+      "id": "HY3",
+      "role": "跑道面内",
+      "level": null,
+      "xyz": null,
+      "grade": "E",
+      "source": "unmeasured"
+    }
+  ],
+  "edges": [
+    {
+      "id": "HY1",
+      "kind": "ramp",
+      "from": "HY0",
+      "to": "slope-foot",
+      "levels": [null, null],
+      "centerline": null,
+      "widthM": null,
+      "steps": null,
+      "directions": {
+        "forward": null,
+        "reverse": null
+      },
+      "grade": "E",
+      "source": "unmeasured",
+      "heightChange": "down",
+      "basis": ["order", "dining", "v2", "v1"]
+    },
+    {
+      "id": "crossing",
+      "kind": "path",
+      "from": "slope-foot",
+      "to": "stair-foot",
+      "levels": [null, null],
+      "centerline": null,
+      "widthM": null,
+      "steps": null,
+      "directions": {
+        "forward": null,
+        "reverse": null
+      },
+      "grade": "E",
+      "source": "unmeasured",
+      "heightChange": null,
+      "basis": ["v2", "v11"]
+    },
+    {
+      "id": "HY2",
+      "kind": "stairs",
+      "from": "stair-foot",
+      "to": "exit",
+      "levels": [null, null],
+      "centerline": null,
+      "widthM": null,
+      "steps": null,
+      "directions": {
+        "forward": null,
+        "reverse": null
+      },
+      "grade": "E",
+      "source": "unmeasured",
+      "heightChange": "up",
+      "basis": ["order", "v1", "v2", "v11"]
+    },
+    {
+      "id": "track",
+      "kind": "track",
+      "from": "exit",
+      "to": "HY3",
+      "levels": [null, null],
+      "centerline": null,
+      "widthM": null,
+      "steps": null,
+      "directions": {
+        "forward": null,
+        "reverse": null
+      },
+      "grade": "E",
+      "source": "unmeasured",
+      "heightChange": null,
+      "basis": ["site", "map", "v1", "v2", "v11"]
+    }
+  ],
+  "traversals": {
+    "outbound": ["HY1", "crossing", "HY2", "track"],
+    "inbound": ["track", "HY2", "crossing", "HY1"]
+  },
+  "unknowns": [
+    "起坡处、坡脚及梯脚的位置和间隔，是否有转弯或休息平台",
+    "现场总级数、可通行段的实际立面数与中间踏面数、进深、净宽、单级高差、坡道纵横坡与护栏形制",
+    "带基准的现场绝对高程与高差，水平与垂直误差，公寓侧起点与平台谁高，平台与跑道是否齐平",
+    "现场过路点、接入跑道的实际位置和双向开放状态。影像不构成连贯实走。"
+  ]
+}

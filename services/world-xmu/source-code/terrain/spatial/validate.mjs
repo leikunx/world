@@ -1,0 +1,253 @@
+// 本工具只读。本地 JSON → 结构校验 → 证据边界 → 支撑面与双向拓扑。
+import { readFileSync } from "node:fs";
+import { isDeepStrictEqual as equal } from "node:util";
+import { compile } from "./schema-check.mjs";
+
+const validateStructure = compile(
+  JSON.parse(
+    readFileSync(
+      new URL("../../../data/survey/spatial/route.schema.json", import.meta.url),
+      "utf8",
+    ),
+  ),
+);
+export const EPS = 0.0001; // 米，数据内部一致性。绝不解释成现场误差或游戏门槛。
+const hdist = ([x, , z], [a, , b]) => Math.hypot(x - a, z - b);
+const gap = (a, b) => Math.hypot(hdist(a, b), a[1] - b[1]);
+const near = (a, b) => Math.abs(a - b) <= EPS;
+const known = (x) => x !== null;
+
+export function validate(d) {
+  const errors = validateStructure(d);
+  if (errors.length) return { ok: false, stage: "schema", errors };
+  const fail = (code, path, detail) => errors.push({ code, path, detail });
+  const index = (rows, name) => {
+    const map = new Map();
+    for (const r of rows) {
+      if (map.has(r.id)) fail("DUPLICATE_ID", name, r.id);
+      map.set(r.id, r);
+    }
+    return map;
+  };
+  const sources = index(d.sources, "sources"),
+    nodes = index(d.nodes, "nodes"),
+    edges = index(d.edges, "edges");
+  const context = index(d.background, "background");
+  const isEvidence = d.mode === "evidence",
+    fixture = d.mode === "fixture";
+  const rules = d.requirement;
+  if ((fixture ? "SYNTHETIC-1" : "SIM-1") !== d.frame.id)
+    fail("FRAME", "frame", "场景与坐标基准不匹配");
+  if (!d.background.some((b) => b.kind === "ground")) fail("GROUND", "background", "缺独立地面");
+  for (const b of d.background)
+    if (edges.has(b.id)) fail("LAYER", b.id, "背景和支撑面不可共用编号");
+  for (const s of sources.values()) {
+    if ((s.kind === "testimony") !== (s.grade === null)) fail("SOURCE_GRADE", s.id, "口述单列");
+    if (s.kind === "illustration" && (s.grade !== "D" || !fixture))
+      fail("SOURCE_GRADE", s.id, "合成来源仅用于 D 级示例");
+    if (s.grade === "S") fail("SOURCE_GRADE", s.id, "无测量基准的版本不能声明实测");
+    if (s.kind === "observation" && s.grade !== "A")
+      fail("SOURCE_GRADE", s.id, "实拍观察限可辨部分");
+    if (s.kind === "code" && s.grade !== "C") fail("SOURCE_GRADE", s.id, "模型代码按 C 级");
+  }
+  const source = sources.get(rules.source);
+  if (!source) fail("REFERENCE", "requirement", rules.source);
+  if (
+    (isEvidence ? "reported" : fixture ? "test-only" : "model-only") !== rules.confidence ||
+    (isEvidence && source?.kind !== "testimony") ||
+    (fixture && source?.kind !== "illustration") ||
+    (!isEvidence && !fixture && !["C", "D"].includes(source?.grade))
+  )
+    fail("CONFIDENCE", "requirement", "置信度超出模式或来源");
+  for (const r of [...nodes.values(), ...edges.values(), ...context.values()]) {
+    const src = sources.get(r.source);
+    if (!src) fail("REFERENCE", r.id, r.source);
+    else if (
+      src.grade !== r.grade ||
+      (isEvidence
+        ? r.grade !== "E"
+        : fixture
+          ? r.grade !== "D" || src.kind !== "illustration"
+          : !["C", "D"].includes(r.grade))
+    )
+      fail("PROVENANCE", r.id, "几何等级与来源不匹配或越界");
+  }
+  for (const n of d.nodes) {
+    if (known(n.level) === isEvidence || known(n.xyz) === isEvidence)
+      fail("UNKNOWN", n.id, "节点有缺失或冒填");
+  }
+  for (const b of d.background) {
+    if (known(b.profile) === isEvidence || (isEvidence && known(b.level)))
+      fail("UNKNOWN", b.id, "背景断面混入错误层");
+  }
+  const lengths = Object.create(null);
+  for (const e of d.edges) {
+    if (new Set(e.basis).size !== e.basis.length) fail("BASIS", e.id, "重复登记同一来源");
+    for (const ref of e.basis) {
+      const entry = sources.get(ref);
+      if (!entry) fail("REFERENCE", e.id, ref);
+      else if ((fixture && entry.kind !== "illustration") || (isEvidence && entry.kind === "code"))
+        fail("BASIS", e.id, "几何依据和实景观察不得混用");
+    }
+    const a = nodes.get(e.from),
+      b = nodes.get(e.to);
+    if (!a || !b || a === b) {
+      fail("ENDPOINT", e.id, "端点不存在或自环");
+      continue;
+    }
+    if (!equal(e.levels, [a.level, b.level])) fail("LEVEL", e.id, "接点层号和面两端不符");
+    if (a.level !== b.level && !["stairs", "ramp", "threshold"].includes(e.kind))
+      fail("LEVEL", e.id, "未声明垂直接驳");
+    const fields = [
+      e.centerline,
+      e.widthM,
+      ...e.levels,
+      e.directions.forward,
+      e.directions.reverse,
+    ];
+    if (isEvidence) {
+      if ([...fields, e.steps].some(known)) fail("UNKNOWN", e.id, "未核实几何或方向应为 null");
+      continue;
+    }
+    if (fields.some((x) => !known(x))) {
+      fail("MISSING", e.id, "可计算模式缺少几何或通行属性");
+      continue;
+    }
+    const p = e.centerline;
+    if (!a.xyz || !b.xyz) continue;
+    if (gap(a.xyz, p[0]) > EPS || gap(b.xyz, p.at(-1)) > EPS)
+      fail("SEAM", e.id, "面端点与连接点存在平面或高度缝隙");
+    const dy = p.at(-1)[1] - p[0][1];
+    const sign = Math.abs(dy) <= EPS ? "level" : dy > 0 ? "up" : "down";
+    if (e.heightChange !== sign) fail("HEIGHT_CHANGE", e.id, "端点高差与记录的正向升降不符");
+    let length = 0;
+    for (let i = 1; i < p.length; i++) {
+      const dxz = hdist(p[i - 1], p[i]),
+        rise = p[i][1] - p[i - 1][1];
+      if (e.kind === "threshold") {
+        if (p.length !== 2 || dxz > EPS) fail("THRESHOLD", e.id, "门槛须在同一平面坐标接驳");
+      } else if (dxz <= EPS) fail("BREAK", e.id, "面内水平长度为零或竖直断裂");
+      if (
+        e.kind === "ramp" &&
+        (Math.abs(dy) <= EPS ||
+          Math.sign(dy) !== Math.sign(rise) ||
+          !near(p[i][1], p[0][1] + (dy * (length + dxz)) / hdist(p[0], p.at(-1))))
+      )
+        fail("RAMP", e.id, "等坡直坡存在突折或反向，分坡请另建面");
+      if (["floor", "landing"].includes(e.kind) && !near(p[i][1], p[0][1]))
+        fail("LEVEL", e.id, "平层面内跨高程");
+      length += dxz;
+    }
+    lengths[e.id] = +length.toFixed(6);
+    if (e.kind === "stairs") {
+      if (!e.steps) {
+        fail("STAIR_PARAMS", e.id, "缺踏步参数");
+        continue;
+      }
+      const t = e.steps;
+      const varied = Array.isArray(t.runsFromTopM);
+      const overlap = t.toeOverlapM ?? 0;
+      if (overlap >= t.riseM || (overlap > 0 && e.levels.some((n) => n !== 0)))
+        fail("TOE", e.id, "遮覆量须小于一级踏高，仅可用于室外梯");
+      const lengthByRuns = varied
+        ? t.runsFromTopM.reduce((sum, x) => sum + x, 0)
+        : t.count * t.runM;
+      if (
+        p.length !== 2 ||
+        varied !== (t.runM === null) ||
+        (varied && t.runsFromTopM.length !== t.count) ||
+        !near(length, lengthByRuns)
+      )
+        fail("STAIR_RUN", e.id, "梯段水平投影、累计踏深、级数或表示方式不一致");
+      if (!near(dy, (t.count * t.riseM - overlap) * (t.direction === "down" ? -1 : 1)))
+        fail("STAIR_RISE", e.id, "名义高差扣除低侧遮覆量后的净高差或方向错误");
+    } else if (e.steps) fail("STAIR_PARAMS", e.id, "非梯面携带踏步参数");
+  }
+  const { outbound, inbound } = d.traversals;
+  if (!equal([...outbound].reverse(), inbound)) fail("REVERSE", "inbound", "回程未沿原面逆序返回");
+  if (new Set(outbound).size !== outbound.length || outbound.length !== d.edges.length)
+    fail("COVERAGE", "outbound", "有环或存在未使用的通行面");
+  const visited = new Set(),
+    kinds = [];
+  const result = {};
+  for (const [dir, ids] of Object.entries(d.traversals)) {
+    const back = dir === "inbound";
+    let at = back ? rules.end : rules.start;
+    visited.add(at);
+    const pathNodes = new Set([at]);
+    let accessible = true;
+    for (const id of ids) {
+      const e = edges.get(id);
+      if (!e) {
+        fail("REFERENCE", dir, id);
+        accessible = false;
+        continue;
+      }
+      if ((back ? e.to : e.from) !== at) fail("DISCONNECTED", dir, id + " 未连接至 " + at);
+      if (!back) kinds.push(e.kind);
+      at = back ? e.from : e.to;
+      if (pathNodes.has(at)) fail("CYCLE", dir, "路线重复经过节点 " + at);
+      pathNodes.add(at);
+      visited.add(at);
+      if (e.directions[back ? "reverse" : "forward"] === false) {
+        fail("ONE_WAY", dir, id);
+        accessible = false;
+      }
+    }
+    if (at !== (back ? rules.start : rules.end)) fail("DESTINATION", dir, at);
+    result[dir] = isEvidence ? null : accessible;
+  }
+  for (const key of nodes.keys()) if (!visited.has(key)) fail("ORPHAN", key, "孤立接点");
+  const core = kinds
+    .filter((k) => rules.orderedKinds.includes(k))
+    .filter((k, i, list) => k !== list[i - 1]);
+  if (!equal(core, rules.orderedKinds)) fail("ORDER", "outbound", "未按约定次序经过各类面");
+  // 仅对这条已定位的证据序列约束相对高低，不推断绝对高度、长度或踏步总数。
+  if (d.routeId === "HY-01") {
+    if (!isEvidence || rules.fromPlace !== "330" || rules.toPlace !== "321")
+      fail("HY_SCOPE", "requirement", "证据序列限定为公寓侧到田径场");
+    if (
+      !equal(rules.orderedKinds, ["ramp", "stairs"]) ||
+      !equal(kinds, ["ramp", "path", "stairs", "track"])
+    )
+      fail("HY_ORDER", "outbound", "下坡与上阶之间须保留过路段，平台接跑道另核");
+    if (
+      !equal(
+        outbound.map((id) => edges.get(id)?.heightChange),
+        ["down", null, "up", null],
+      )
+    )
+      fail("HY_DIRECTION", "outbound", "下坡经低处再上阶，过路和平台接缝高差未知");
+  }
+  const ok = errors.length === 0;
+  return {
+    ok,
+    routeId: d.routeId,
+    mode: d.mode,
+    version: d.dataVersion,
+    stage: "topology",
+    errors,
+    planConnected: ok,
+    staticDirections: ok ? result : null,
+    projectionM: ok && !isEvidence ? lengths : null,
+    fieldVerified: false,
+    gameWalkVerified: false,
+  };
+}
+if (import.meta.main) {
+  const files = process.argv.slice(2);
+  if (!files.length)
+    files.push(new URL("../../../data/survey/spatial/haiyun-track.json", import.meta.url));
+  for (const file of files) {
+    try {
+      const report = validate(JSON.parse(readFileSync(file, "utf8")));
+      console.log(
+        JSON.stringify({ file: typeof file === "string" ? file : "haiyun-track.json", ...report }),
+      );
+      if (!report.ok && !process.exitCode) process.exitCode = 1;
+    } catch (err) {
+      console.log(JSON.stringify({ file, ok: false, stage: "read", error: err.message }));
+      process.exitCode = 2;
+    }
+  }
+}

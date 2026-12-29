@@ -1,0 +1,107 @@
+import { existsSync } from "node:fs";
+import { compile } from "../spatial/schema-check.mjs";
+import { expect, test } from "bun:test";
+import { validate } from "../spatial/validate.mjs";
+import example from "./fixtures/spatial-route.json";
+import evidence from "../../../data/survey/spatial/haiyun-track.json";
+
+test("实景只支持次序和可见属性，真实几何、开放及实走仍待核", () => {
+  const r = validate(evidence);
+  expect(r.ok).toBe(true);
+  expect(r.staticDirections).toEqual({ outbound: null, inbound: null });
+  expect(r.gameWalkVerified).toBe(false);
+  expect(r.fieldVerified).toBe(false);
+});
+test("合成等步长梯可正反求解", () => {
+  const r = validate(example);
+  expect(r.ok).toBe(true);
+  expect(r.staticDirections).toEqual({ outbound: true, inbound: true });
+  expect(r.projectionM).toEqual({ ramp: 4, stairs: 1.2, track: 2 });
+});
+test("海韵各段的方向、证据和实测空值分别保留", () => {
+  const r = validate(evidence);
+  expect(r.projectionM).toBeNull();
+  expect(evidence.routeId).toBe("HY-01");
+  const route = evidence.traversals.outbound.map((id) => evidence.edges.find((e) => e.id === id));
+  expect(route.map((e) => [e.kind, e.heightChange])).toEqual([
+    ["ramp", "down"],
+    ["path", null],
+    ["stairs", "up"],
+    ["track", null],
+  ]);
+  expect(route[0].to).not.toBe(route[2].from);
+  expect(route.every((e) => e.steps === null && e.widthM === null && e.centerline === null)).toBe(
+    true,
+  );
+  expect(route[1].basis).toEqual(expect.arrayContaining(["v2", "v11"]));
+  expect(route[2].basis).toEqual(expect.arrayContaining(["v1", "v2"]));
+  expect(evidence.sources.find((s) => s.id === "map").grade).toBe("D");
+  for (const s of [...evidence.sources, ...example.sources]) {
+    if (s.path.startsWith("https://")) expect(new URL(s.path).protocol).toBe("https:");
+    else expect(existsSync(new URL("../../../" + s.path, import.meta.url))).toBe(true);
+  }
+});
+
+test("非等进深独立累计，不能与均一踏深并用", () => {
+  const d = structuredClone(example);
+  const step = d.edges[1].steps;
+  step.runM = null;
+  step.runsFromTopM = [0.1, 0.2, 0.4, 0.5];
+  expect(validate(d).ok).toBe(true);
+  step.runM = 0.3;
+  expect(validate(d).errors.map((e) => e.code)).toContain("STAIR_RUN");
+  step.runM = null;
+  step.runsFromTopM = [0.6, 0.6];
+  expect(validate(d).errors.map((e) => e.code)).toContain("STAIR_RUN");
+});
+
+test("未支持的 schema 约束与外部引用均报错", () => {
+  expect(() => compile({ oneOf: [] })).toThrow();
+  expect(() => compile({ $ref: "https://example.org/schema" })).toThrow();
+  expect(() => compile({ $defs: {}, $ref: "#/$defs/missing" })).toThrow();
+});
+
+const negative = [
+  ["倒置公寓坡向", "HY_DIRECTION", (d) => (d.edges[0].heightChange = "up"), evidence],
+  ["面场连续下行", "HY_DIRECTION", (d) => (d.edges[2].heightChange = "down"), evidence],
+  ["过路假定齐平", "HY_DIRECTION", (d) => (d.edges[1].heightChange = "level"), evidence],
+  ["遗漏横路", "HY_ORDER", (d) => (d.edges[1].kind = "landing"), evidence],
+  ["现场几何冒填", "UNKNOWN", (d) => (d.edges[2].steps = example.edges[1].steps), evidence],
+  ["现场通行冒填", "UNKNOWN", (d) => (d.edges[0].directions.reverse = true), evidence],
+  ["坡角冒充实测", "SOURCE_GRADE", (d) => (d.sources[0].grade = "S"), evidence],
+  ["无出处的观察", "REFERENCE", (d) => (d.edges[1].basis = ["missing"]), evidence],
+  ["同一来源重复", "BASIS", (d) => (d.edges[1].basis = ["v2", "v2"]), evidence],
+  ["重复编号", "DUPLICATE_ID", (d) => d.nodes.push(structuredClone(d.nodes[0]))],
+  ["错误升降声明", "HEIGHT_CHANGE", (d) => (d.edges[1].heightChange = "down")],
+  ["缺宽度", "MISSING", (d) => (d.edges[1].widthM = null)],
+  ["零进深", "SCHEMA", (d) => (d.edges[1].steps.runM = 0)],
+  ["未登记额外字段", "SCHEMA", (d) => (d.nodes[0].extra = 0)],
+  ["错层", "LEVEL", (d) => (d.edges[1].levels[0] = 1)],
+  ["反坡", "RAMP", (d) => d.edges[0].centerline.splice(1, 0, [2, -0.2, 0])],
+  ["断坡", "BREAK", (d) => d.edges[0].centerline.splice(1, 0, [0, 0.2, 0])],
+  ["水平接缝", "SEAM", (d) => (d.edges[1].centerline[0][2] += 0.01)],
+  ["垂直接缝", "SEAM", (d) => (d.edges[2].centerline[0][1] += 0.01)],
+  ["踏步投影", "STAIR_RUN", (d) => (d.edges[1].steps.runM = 0.4)],
+  ["误计一级", "STAIR_RISE", (d) => (d.edges[1].steps.count = 3)],
+  ["梯段升降颠倒", "STAIR_RISE", (d) => (d.edges[1].steps.direction = "down")],
+  ["正反异线", "REVERSE", (d) => d.traversals.inbound.pop()],
+  ["单向阻断", "ONE_WAY", (d) => (d.edges[1].directions.reverse = false)],
+  ["平行坡梯", "DISCONNECTED", (d) => (d.edges[1].from = "start")],
+  ["次序倒置", "ORDER", (d) => d.traversals.outbound.reverse()],
+  ["坐标污染", "FRAME", (d) => (d.frame = evidence.frame)],
+  ["冒充实测", "SCHEMA", (d) => (d.uncertainty.surveyed = true)],
+  ["分辨率当误差", "SCHEMA", (d) => (d.uncertainty.verticalErrorM = 0.2)],
+  ["几何升格", "PROVENANCE", (d) => (d.nodes[0].grade = "S")],
+  ["未登记来源", "REFERENCE", (d) => (d.edges[0].source = "not-found")],
+  ["空值充零", "UNKNOWN", (d) => (d.nodes[0].xyz = [0, 0, 0]), evidence],
+  ["无地面", "GROUND", (d) => (d.background[0].kind = "water")],
+  ["非有限坐标", "SCHEMA", (d) => (d.nodes[0].xyz[0] = Infinity)],
+];
+for (const [name, code, mutate, original = example] of negative)
+  test("拒绝" + name, () => {
+    const d = structuredClone(original);
+    mutate(d);
+    const r = validate(d);
+    expect(r.ok).toBe(false);
+    expect(r.errors.map((e) => e.code)).toContain(code);
+  });
