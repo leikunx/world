@@ -23,6 +23,17 @@ For other tasks, see the [campus controls and styles](campus-ui/README.md), [cit
 2. Check the library's `peerDependencies`. For example, [city-runtime](city-runtime/package.json) expects the service to provide `three` at `0.187.0`. Run `bun install` with Bun 1.4.2 **in the service directory**. Review its `bun.lock` and commit the dependency and lock changes with the import.
 3. Keep the import in the feature that uses it. For example, the route planner can import `{ pushNode, popNode }` from `@libraries/campus-ui/route-queue` inside its lazily loaded module. Opening a page should still work without downloading the planner. Keep map data, save formats, labels and server configuration in the service.
 
+## Check service dependencies
+
+Run this read-only check from the repository root. With no service names it lists every world and its declared libraries. It checks local package references, Bun lock entries, peer versions and the source files for explicit exports. It does not scan imports or run application code.
+
+```sh
+bun services-libraries/development-automation/tools/check-libraries.ts
+bun services-libraries/development-automation/tools/check-libraries.ts --installed world-suzhou-nju world-xmu-xiangan
+```
+
+Use `--installed` after refreshing dependencies in the selected services. It also compares installed manifests, peer versions and the bytes of each public entry as resolved from the service. Private files and bundled output still need the service checks below.
+
 ## Verify a change
 
 - After editing a library, run `bun install --frozen-lockfile` in each affected service to refresh its local copy. Check that the service resolves the exported path. If dependency metadata changed, update and review the lock first.
