@@ -48,7 +48,7 @@ if (expected) await verifyPartDigest(bytes, expected, "Incorrect digest for " + 
 signal.throwIfAborted();
 ```
 
-Pass the request's signal to the transport. A built part can take as long as it needs if data keeps arriving. After 30 seconds without headers or new bytes, only that attempt fails. A queue can then release the slot and keep completed siblings. A pause still belongs to the queue.
+Pass the request's signal to the transport. A built part can take as long as it needs if data keeps arriving. After 30 seconds without headers or new bytes, only that attempt fails. A queue can then release the slot and keep completed siblings. A pause still belongs to the queue. HTTP failures and invalid declared part lengths cancel the unread body without waiting for cleanup. A retry sees the original error.
 
 If the host already enforces a deadline, check the response status and call `readPartBody(response, declaredSize, signal, lengthError)` directly. For a declared size below 100,000 bytes, the reader counts decoded bytes, stops on overflow and releases the stream when paused. Wait for the end even if the expected number of bytes has arrived. Use zero for a development URL without a declared size. Do not pass manifests with hexadecimal hashes. Without Web Crypto the host still checks length and decoding. A short filename prefix detects accidental corruption, and does not authenticate the source. Cache only after checking cancellation, and reload the rejected part on retry.
 

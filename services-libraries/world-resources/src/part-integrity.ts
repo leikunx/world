@@ -16,6 +16,11 @@ export async function verifyPartDigest(data: ArrayBuffer, expected: string, mess
   if (prefix !== expected) throw Error(message);
 }
 
+// A discarded response can still occupy a connection. Do not wait for transport cleanup.
+function discardBody(response: Response) {
+  void response.body?.cancel().catch(() => {});
+}
+
 // Count decoded bytes. Content-Length can describe a compressed response.
 // A bad stream can keep sending after the declared part is already full.
 export async function readPartBody(
@@ -30,7 +35,10 @@ export async function readPartBody(
     if (!data.byteLength || (size && data.byteLength !== size)) throw Error(invalidLength);
     return data;
   }
-  if (!Number.isInteger(size) || size < 1 || size >= 100_000) throw Error(invalidLength);
+  if (!Number.isInteger(size) || size < 1 || size >= 100_000) {
+    discardBody(response);
+    throw Error(invalidLength);
+  }
   const bytes = new Uint8Array(size);
   const reader = response.body.getReader();
   // Never wait for a stalled source to acknowledge cancellation.
@@ -70,12 +78,12 @@ export async function downloadPart(
 ) {
   async function read(active: AbortSignal, progress?: () => void) {
     const response = await request(active);
-    if (active.aborted) {
+    if (active.aborted || !response.ok) {
       // A transport can ignore abort and eventually deliver a live body.
-      void response.body?.cancel().catch(() => {});
-      throw active.reason;
+      const reason = active.aborted ? active.reason : Error(errors.status(response.status));
+      discardBody(response);
+      throw reason;
     }
-    if (!response.ok) throw Error(errors.status(response.status));
     progress?.();
     return readPartBody(response, size, active, errors.length, progress);
   }

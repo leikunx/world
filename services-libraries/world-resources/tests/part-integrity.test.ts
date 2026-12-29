@@ -127,6 +127,45 @@ const messages = {
 };
 const step = () => new Promise<void>((done) => setImmediate(done));
 
+test("discard error responses without waiting for the server or hiding the original error", async () => {
+  for (const size of [0, 2, 100_000]) {
+    for (const cleanup of ["throw", "stall"]) {
+      const release = Promise.withResolvers<void>();
+      let cancelled = 0;
+      const response = new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(Uint8Array.of(1));
+          },
+          cancel() {
+            cancelled++;
+            if (cleanup === "throw") throw Error("cleanup");
+            return release.promise;
+          },
+        }),
+        { status: size === 100_000 ? 200 : 503 },
+      );
+      const parent = new AbortController();
+      let failure: unknown;
+      const pending = downloadPart(async () => response, size, parent.signal, messages).catch(
+        (error: unknown) => {
+          failure = error;
+        },
+      );
+      await step();
+      const early = failure;
+      const attempts = cancelled;
+      release.resolve();
+      await pending;
+      if (!attempts) await response.body?.cancel().catch(() => {});
+      expect(early).toEqual(Error(size === 100_000 ? "length" : "HTTP 503"));
+      expect(attempts).toBe(1);
+      expect(response.body?.locked).toBeFalse();
+      expect(parent.signal.aborted).toBeFalse();
+    }
+  }
+});
+
 test("headers and nonempty bytes renew the idle timer until the response ends", async () => {
   const timers = spyOn(globalThis, "setTimeout");
   const clear = spyOn(globalThis, "clearTimeout");
