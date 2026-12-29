@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry, Vector3 } from "three";
 import { sportsAxis, sportsLocal, sportsPoint } from "./sports-coordinates";
-import { approachMix, approachGrade } from "./track-approach";
+import { approachMix, approachGrade, descentStart } from "./track-approach";
 
 const clamp01 = (t: number) => Math.max(0, Math.min(1, t));
 
@@ -47,9 +47,10 @@ function vergeHeight(v: number, sample: HeightAt) {
 function sportsEdgeVertex(x: number, z: number, sample: HeightAt) {
   const [u, v] = sportsLocal(x, z);
   const mix = approachMix(u, v);
-  if (mix === 1) return approachGrade(u, v);
-  const base = vergeGrade(u, v, sample(x, z), sample);
-  return mix ? base + (approachGrade(u, v) - base) * mix : base;
+  const ground = sample(x, z);
+  if (mix === 1) return approachGrade(u, v, ground);
+  const base = vergeGrade(u, v, ground, sample);
+  return mix ? base + (approachGrade(u, v, ground) - base) * mix : base;
 }
 
 function vergeGrade(u: number, v: number, base: number, sample: HeightAt) {
@@ -92,7 +93,7 @@ function vergeGrade(u: number, v: number, base: number, sample: HeightAt) {
 // elevation and diagonal as the surrounding survey. Both the height query
 // and paving use the same half-metre triangles as the rendered ground.
 const [west, north] = [sportsPoint(roadLimit, start)[0], sportsPoint(terraceLimit, start)[1]];
-const [east, south] = [sportsPoint(terraceLimit, 329)[0], sportsPoint(-78, 300)[1]];
+const [east, south] = [sportsPoint(terraceLimit, 329)[0], sportsPoint(-26, 329)[1]];
 
 const cos = Math.cos(sportsAxis),
   sin = Math.sin(sportsAxis);
@@ -108,7 +109,7 @@ export function sportsEdgeCell(x: number, z: number, step: number) {
     right = u + step * cos,
     far = v + step * (cos + sin);
   if (left < 10 && right > -26 && v < 329 && far > 246) return true;
-  if (left < 0 && right > -78 && v < 300 && far > 270) return true;
+  if (left < 0 && right > descentStart && v < 300 && far > 270) return true;
   return left < terraceLimit && right > roadLimit && v < end && far > start;
 }
 

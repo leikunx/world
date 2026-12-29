@@ -23,24 +23,34 @@ export const apartmentLane = (u: number) =>
 
 const ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 
+// Way 479151598 ends at (1310, -514), u = -43.14 at game height 21.41.
+// Leave a fine cell's diagonal before cutting into the extension.
+export const descentStart = -42.4;
+const crest = 21.41,
+  drain = -8.2;
+
 export function approachMix(u: number, v: number) {
-  if (u <= -78 || u >= 10 || v <= 246 || v >= 329) return 0;
-  const lane =
-    u < 0
-      ? ease((u + 78) / 10) * ease(-u / 4) * ease((9.25 - Math.abs(v - apartmentLane(u))) / 4.15)
-      : 0;
+  if (u <= descentStart || u >= 10 || v <= 246 || v >= 329) return 0;
+  // The left-hand footing comes within 8.69 m of the game centreline.
+  const offset = v - apartmentLane(u);
+  const lane = ease(-u / 4) * ease((offset + 7.9) / 2.8) * ease((9.25 - offset) / 4.15);
   const edge =
     ease((v - 246) / 22) * ease((329 - v) / 20) * ease((u + 26) / 17) * ease((10 - u) / 2);
   return Math.max(lane, edge);
 }
 
-export function approachGrade(u: number, v: number) {
+export function approachGrade(u: number, v: number, ground: number) {
   const { top, rise } = trackSteps;
   const foot = top - 3 * rise;
   // Ease the long descent into a flat junction. Integrate the slope so
   // neither end of the drive introduces a lip at the drain or the crest.
-  const d = Math.min(65, Math.max(0, -8.2 - u));
-  const ramp = d < 5 ? (d * d) / 10 : d - 2.5 - Math.max(0, d - 18) ** 2 / 94;
+  const length = drain - descentStart;
+  const d = Math.max(0, drain - u);
+  const ramp = d < 4 ? (d * d) / 8 : d - 2 - Math.max(0, d - (length - 4)) ** 2 / 8;
+  const grade = (crest - (foot - 0.05)) / (length - 4);
+  // Fade just the incoming crossfall. Fading the entire ramp instead
+  // would concentrate the drop into a short pitch below the bend.
+  const camber = (ground - crest) * (1 - ease((u - descentStart) / 12));
   // Along the footway each lower course disappears into the rising
   // paving before the next end. No drop from a short side of a tread.
   const hidden =
@@ -52,7 +62,7 @@ export function approachGrade(u: number, v: number) {
     ease((v - 299) / 4) +
     ease((v - 303) / 6);
   const curb = 0.05 * (1 - ease((u - 1.36) / 0.98));
-  const y = foot - curb + (8.2 / 39) * ramp + rise * hidden * ease((u + 23) / 14);
+  const y = foot - curb + grade * ramp + camber + rise * hidden * ease((u + 23) / 14);
   // Let the real walk decks carry each tread. The soil meets the
   // playing surface only beyond the last riser.
   return y + (top - y) * ease((u - 5.45) / 1.9);
