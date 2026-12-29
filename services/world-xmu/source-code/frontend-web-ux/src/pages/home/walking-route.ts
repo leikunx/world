@@ -249,7 +249,7 @@ export function walkClear(
     if (support?.floor) return false;
     const nearby = plan.walks?.nearby(x, z);
     if (nearby && !(i && (previous || support))) {
-      const y = plan.kerbHeight?.(x, z) ?? terrainHeight(x, z);
+      const y = plan.pavementHeight(x, z) ?? terrainHeight(x, z);
       if (plan.walks!.blocked(x, z, y + 0.04, y + 1.78, r)) return false;
     }
     if (i && (previous || nearby)) {

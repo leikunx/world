@@ -90,6 +90,14 @@ function verge(c: Campus, length: number, w: number, road: number, sportsCurb?: 
       const z = border + s * (1.48 + 0.39 * c.rnd());
       const h = 0.59 + c.rnd() * 0.39;
       const plant = c.project(x, z);
+      // Skip only blades on the newly paved street verges. Sample their
+      // jitter first to preserve the following trees and lamps.
+      if (
+        (road === 127162568 && plant.z > -358 && plant.z < -203 && (s > 0 || plant.z < -334)) ||
+        (road === 436816941 && s > 0 && plant.z > -530 && plant.z < -348) ||
+        (road === 551716657 && s > 0 && plant.z > -542 && plant.z < -413)
+      )
+        continue;
       if (
         !entrance(plant) &&
         !crossesRoad(plant.x, plant.z, road, 1.6) &&

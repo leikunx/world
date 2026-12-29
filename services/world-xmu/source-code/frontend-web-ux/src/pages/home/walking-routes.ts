@@ -19,7 +19,7 @@ export function besidePromenade(x: number, z: number, margin: number) {
 // The two sides of a walk meet in a half-circle. Distance is measured
 // along that curve, so a change of direction never reflects a whole body.
 type Place = "avenue" | "sand" | "campus" | "qunxian" | "tunnel";
-function walk(
+export function walk(
   place: Place,
   x: number,
   z: number,

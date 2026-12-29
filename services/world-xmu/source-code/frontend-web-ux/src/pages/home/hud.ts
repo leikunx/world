@@ -342,6 +342,7 @@ export class Input {
   private programme = scienceProgramme(this);
   recital?: ReturnType<typeof import("./arts/recital").recital>;
   nanguangMeal?: ReturnType<typeof import("./nanguang-meal").createNanguangMeal>;
+  street?: ReturnType<typeof import("./street-visit").startStreetVisit>;
   furongSupper?: ReturnType<typeof import("./furong-supper").createFurongSupper>;
   furongWater?: ReturnType<typeof import("./furong-water-hud").createFurongWaterHud>;
   get diningChair() {
@@ -1136,6 +1137,7 @@ export class Input {
   }
   interact = () => {
     if (
+      this.street?.interact() ||
       this.furongSupper?.interact() ||
       this.furongWater?.interact() ||
       this.nanguangMeal?.interact() ||

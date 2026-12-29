@@ -18,7 +18,7 @@ export function traceSteps(
     n = Math.max(1, Math.ceil(length / 0.12));
   let support = plan.walks!.sample(from.x, from.z, from.floor);
   if ((support?.floor ?? 0) !== (from.floor ?? 0)) return null;
-  let y = support?.y ?? plan.kerbHeight?.(from.x, from.z) ?? groundLevel(from.x, from.z);
+  let y = support?.y ?? plan.pavementHeight(from.x, from.z) ?? groundLevel(from.x, from.z);
   for (let i = 1; i <= n; i++) {
     const t = i / n,
       x = from.x + t * (to.x - from.x),
@@ -27,7 +27,7 @@ export function traceSteps(
     if (plan.solid(x, z, r) || plan.touchesCar(x, z, r - 0.34)) return null;
     const next = plan.stepSupport(x, z, support, y, r);
     if (next === null || (stayOnFloor !== undefined && next?.floor !== stayOnFloor)) return null;
-    y = next?.y ?? plan.kerbHeight?.(x, z) ?? groundLevel(x, z);
+    y = next?.y ?? plan.pavementHeight(x, z) ?? groundLevel(x, z);
     support = next;
   }
   return support;

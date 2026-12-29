@@ -14,7 +14,7 @@ import { besidePromenade, onWalk, routes, type Walk } from "./walking-routes";
 
 export function floorAt(tunnel: boolean, x: number, z: number, game?: Game) {
   if (tunnel) return tunnelFloor + 0.015;
-  const ground = game?.kerbHeight?.(x, z) ?? groundLevel(x, z);
+  const ground = game?.pavementHeight(x, z) ?? groundLevel(x, z);
   // The graded terrain tiles sit 34 mm below their survey samples.
   return ground === terrainHeight(x, z) ? ground - 0.032 : ground;
 }

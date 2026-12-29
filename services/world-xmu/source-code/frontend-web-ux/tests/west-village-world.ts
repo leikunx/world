@@ -7,7 +7,7 @@ import { furniture, platformBase } from "../src/pages/home/transit-platform";
 const network = transitNetwork();
 const stop = network.stops.get("westBack")!;
 
-export function loadDistrict(high: boolean) {
+export function loadDistrict(high: boolean, scene = new Scene()) {
   const game = new Game();
   const context = new Proxy(
     {
@@ -35,7 +35,7 @@ export function loadDistrict(high: boolean) {
     Object.defineProperty(globalThis, key, { value: globals[key], configurable: true });
   try {
     const canvas = new Canvas() as unknown as HTMLCanvasElement;
-    for (const _ of worldSections(new Scene(), game, high, new CanvasTexture(canvas))) {
+    for (const _ of worldSections(scene, game, high, new CanvasTexture(canvas))) {
       // Load the terrain, road furniture, bridge approaches, and campus walls.
     }
   } finally {

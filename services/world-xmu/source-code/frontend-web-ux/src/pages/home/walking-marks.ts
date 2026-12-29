@@ -105,7 +105,7 @@ export class WalkingMarks {
               ? tunnelFloor
               : support
                 ? (game.walks!.sample(x, z, support.floor, support.y)?.y ?? support.y)
-                : (game.kerbHeight?.(x, z) ?? groundLevel(x, z));
+                : (game.pavementHeight(x, z) ?? groundLevel(x, z));
             this.position.setXYZ(12 * n + layer * 6 + k, x, y + 0.096 + layer * 0.006, z);
           }
         }

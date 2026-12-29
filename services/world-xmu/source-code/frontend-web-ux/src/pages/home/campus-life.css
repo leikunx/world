@@ -369,7 +369,7 @@
     #hud:has(> #campusLife:not([hidden]))
     #notice:not(.discovery) {
     top: auto;
-    bottom: calc(var(--bottom) + 206px);
+    bottom: calc(var(--bottom) + var(--walk-notice-offset, 206px));
   }
 }
 @media (max-height: 500px) {

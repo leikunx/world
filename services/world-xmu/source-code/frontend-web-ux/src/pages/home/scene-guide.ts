@@ -32,6 +32,7 @@ import { haibinScene } from "./haibin-residences";
 import { dananScene } from "./danan-kindergarten";
 import { duskScenes } from "./dusk-scenes";
 import { trailScenes } from "./trail-scenes";
+import { streetScenes } from "./street-scenes";
 import { natureScenes } from "./nature-scenes";
 import { collegeScenes, type CollegeScene } from "./college-scenes";
 import { postcardScenes } from "./postcard-scenes";
@@ -100,6 +101,7 @@ const groups = [
       haiyunApproach,
       seafrontTour,
       trainingTour,
+      ...streetScenes,
     ],
   },
 ] as const;

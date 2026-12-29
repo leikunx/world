@@ -510,6 +510,29 @@ async function start(
     }
   }
   const updateHaiyun = haiyunVisit(input, scene, renderer, () => invalidate());
+  let retryStreet = 0;
+  function visitStreet(now: number, active: boolean) {
+    const { x, z } = camera.position;
+    const district =
+      x > 1020 && x < 1350 && z > -475 && z < -62
+        ? "market"
+        : x < -1060 && x > -1510 && z > -762 && z < -335
+          ? "cats"
+          : undefined;
+    if (input.street) input.street.update(district, active);
+    else if (district && now >= retryStreet) {
+      retryStreet = Infinity;
+      void import("./street-visit")
+        .then(({ startStreetVisit }) => {
+          input.street = startStreetVisit(scene, input, tier === "high", () => invalidate());
+          invalidate();
+        })
+        .catch((error) => {
+          retryStreet = performance.now() + 6000;
+          console.warn("街角互动暂未载入", error);
+        });
+    }
+  }
   const updatePhysics = physicsVisit(input, scene, () => invalidate());
   let retryQinye = 0;
   let gallerySnapshot: (() => void) | undefined;
@@ -1263,6 +1286,7 @@ async function start(
       sun.position.copy(sun.target.position).add(lightOffset);
       trials?.draw(t);
     } else skyMode = -1;
+    visitStreet(now, playing && !trials?.active && !rider?.active && !social?.posingTogether);
     updateChemistryFoliage(
       camera,
       !photo &&

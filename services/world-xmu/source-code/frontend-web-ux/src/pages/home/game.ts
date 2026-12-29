@@ -458,6 +458,9 @@ export class Game {
     specificLocation?: boolean;
   }[] = [];
   kerbHeight?: (x: number, z: number) => number | undefined;
+  pavementHeight(x: number, z: number) {
+    return this.kerbHeight?.(x, z) ?? this.walks?.pavingHeight(x, z);
+  }
   coachBlocksCar?: (x: number, z: number, yaw: number, model: CarModel) => boolean;
   busAt?: (x: number, z: number, r: number, height: number) => boolean;
   passingBus?: (
@@ -543,7 +546,7 @@ export class Game {
     const { x, z } = this.player;
     if (support) return stairCameraHeight(support, x, z);
     if (this.walkingOnGround && !this.underground)
-      return this.kerbHeight?.(x, z) ?? groundLevel(x, z, true);
+      return this.pavementHeight(x, z) ?? groundLevel(x, z, true);
     if (this.onFootbridge) {
       const bridge = this.footbridge!;
       return bridge.level(bridge.deck(x, z)!.t);
@@ -563,7 +566,7 @@ export class Game {
       if (deck) return deck.y;
     }
     if (this.underground) return tunnelFloor;
-    return this.footSupport?.y ?? this.kerbHeight?.(x, z) ?? groundLevel(x, z);
+    return this.footSupport?.y ?? this.pavementHeight(x, z) ?? groundLevel(x, z);
   }
   get canEnter() {
     if (
@@ -1325,7 +1328,7 @@ export class Game {
   }
 
   private landingGround(x: number, z: number) {
-    return this.walks?.sample(x, z)?.y ?? this.kerbHeight?.(x, z) ?? groundLevel(x, z);
+    return this.walks?.sample(x, z)?.y ?? this.pavementHeight(x, z) ?? groundLevel(x, z);
   }
 
   private descentSupport(
@@ -2434,7 +2437,7 @@ export class Game {
     // A slab may continue under an enclosed first flight. Check the support
     // that the next frame and a restored save will actually select there.
     const actual = after && walks.sample(x, z, after.floor);
-    const next = actual?.y ?? this.kerbHeight?.(x, z) ?? groundLevel(x, z);
+    const next = actual?.y ?? this.pavementHeight(x, z) ?? groundLevel(x, z);
     if ((before || after) && Math.abs(y - next) > 0.245) return null;
     if (walks.blocked(x, z, next + 0.04, next + 1.78, r)) return null;
     return actual;

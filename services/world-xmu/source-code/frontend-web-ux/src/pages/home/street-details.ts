@@ -7,7 +7,7 @@ export { gateDetails };
 const steel = "#b7bcc0";
 const tube = new T.CylinderGeometry(1, 1, 1, 7);
 
-function bicycle(c: Campus, n: number) {
+export function bicycle(c: Campus, n: number) {
   const paint = ["#35666d", "#27324b", "#e4dfd4", "#b94a23", "#7792a4", "#988b94"][n % 6]!;
   const strut = (x: number, y: number, u: number, v: number, r: number, colour: string, z = 0) =>
     c.add(

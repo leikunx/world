@@ -20,7 +20,7 @@ export function heroFootGround(game: Game): FootGround {
     const connected = support && walks?.sample(x, z, floor, height);
     if (connected) return connected.y;
     if (floor > 1) return height;
-    const terrain = game.kerbHeight?.(x, z) ?? groundLevel(x, z);
+    const terrain = game.pavementHeight(x, z) ?? groundLevel(x, z);
     return Math.abs(terrain - height) < 0.76 ? terrain : height;
   };
   if (support?.deck.count) ground.stair = support.deck;

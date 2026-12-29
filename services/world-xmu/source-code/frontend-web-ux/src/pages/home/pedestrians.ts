@@ -1,4 +1,5 @@
 import { fillsStill } from "./still-framing";
+import { shoppingWalks, streetCapacity, streetWalkers } from "./street-walkers";
 import * as T from "three";
 import { terrainHeight, tunnelFloor } from "./relief";
 import { floorAt, type Walker } from "./crowd";
@@ -38,7 +39,8 @@ export function pedestrians(scene: T.Scene, game: Game, mobile = false) {
   const crowd = (game.crowd = new MuralCrowd());
   // The district may stream in after the gate. Reserve room for the
   // eight counter staff without resizing the street batches on arrival.
-  const count = crowd.people.length + 8;
+  const count = crowd.people.length + 8 + streetCapacity;
+  const enterStreet = streetWalkers(crowd);
   const shapes = pedestrianShapes();
   const root = new T.Group();
   root.name = "Pedestrians";
@@ -328,6 +330,7 @@ export function pedestrians(scene: T.Scene, game: Game, mobile = false) {
       projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
     );
     const eye = camera.position;
+    enterStreet(eye);
     for (const mesh of batches) mesh.count = 0;
     for (const p of crowd.people) {
       if (photo && p.route.place === "qunxian") continue;
@@ -335,6 +338,9 @@ export function pedestrians(scene: T.Scene, game: Game, mobile = false) {
       // A still study freezes foot traffic, including walkers between the
       // lens and a painting. Leave the normal crowd in all four route views.
       if (photo && studyingMural && p.tunnel && horizontal < 8 ** 2) continue;
+      // Do not freeze a passer-by between a menu and the still camera.
+      // Walking, recording and the rest of the street keep their traffic.
+      if (photo && !filming && horizontal < 2.5 ** 2 && shoppingWalks.includes(p.route)) continue;
       if (protectMural && p.tunnel && crowd.obscuresDragonBoat(p)) continue;
       if (horizontal > limit * limit) continue;
       // Keep nearby shadow casters just outside the frame. Distant

@@ -130,19 +130,23 @@ export class GradedPaving {
     width: number,
     offset: number,
     style: 1 | 2 | 3,
+    surface?: { color: string; height: number },
   ) {
     const first = this.vertices.length;
     this.quad(
       corners,
-      style === 1 ? 0.019 : 0.0035,
+      surface?.height ?? (style === 1 ? 0.019 : 0.0035),
       0,
-      style === 1 ? "#b9afa0" : style === 2 ? "#53595e" : "#66696a",
+      surface?.color ?? (style === 1 ? "#b9afa0" : style === 2 ? "#53595e" : "#66696a"),
     );
     this.survey(first, x, z, yaw, width, offset, style);
     if (this.c.high && style === 1) (this.c.scene.userData.pavedAreas ??= []).push(corners);
   }
 
-  constructor(private c: Campus) {}
+  constructor(
+    private c: Campus,
+    private readonly support?: (outline: [number, number][], offset: number) => void,
+  ) {}
 
   // Keep the original flat schedule for the independent Blender export.
   box(
@@ -167,6 +171,10 @@ export class GradedPaving {
       edges,
     });
     const ring = [point(-1, -1, 9), point(-1, 1, 3), point(1, 1, 6), point(1, -1, 12)];
+    this.support?.(
+      ring.map(({ x, z }) => [x, z]),
+      top,
+    );
     // Clip the desktop grass to the actual paving. Paint and thin curbs
     // already lie inside the mask, so avoid widening it at those seams.
     if (c.high && width > 0.8 && depth > 0.8) {
@@ -184,6 +192,7 @@ export class GradedPaving {
   // Mitred paths share their corner positions, so a bend leaves no wedge of
   // grass. Accept world-space corners in the same winding as a box above.
   quad(corners: [number, number][], top: number, height: number, color: string) {
+    this.support?.(corners, top);
     const ring = corners.map(([x, z], i) => ({ x, z, edges: (1 << i) | (1 << (i + 3) % 4) }));
     this.draw(ring, top, height, color);
   }

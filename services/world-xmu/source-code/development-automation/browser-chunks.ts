@@ -352,7 +352,7 @@ export function moduleGroup(id: string) {
   // The opening crowd and the district both use these small position tables.
   if (/^(haibin-rows|nanguang-stations)\.ts$/.test(file)) return "haibin-rows";
   if (
-    /^(pedestrians|pedestrian-(shapes|gait)|crowd(-contact)?|walking-routes|mural-viewers|still-framing|sanjia-students)\.ts$/.test(
+    /^(pedestrians|pedestrian-(shapes|gait)|crowd(-contact)?|walking-routes|street-walkers|mural-viewers|still-framing|sanjia-students)\.ts$/.test(
       file,
     )
   )

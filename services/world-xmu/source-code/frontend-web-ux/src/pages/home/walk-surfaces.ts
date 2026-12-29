@@ -179,6 +179,28 @@ export class WalkSurfaces {
   }
   private readonly decks = new Map<number, Deck[]>();
   private readonly barriers = new Map<number, Barrier[]>();
+  // A thin finish follows the terrain. It is never a stair, a deck or an
+  // indoor level that would block boarding a car or change a saved floor.
+  private readonly paving = new Map<number, (Rect & { offset: number })[]>();
+  pave(outline: Outline, offset: number) {
+    const { x, z, w, d } = span(outline);
+    index(this.paving, { x, z, c: 1, s: 0, half: w / 2, depth: d / 2, outline, offset });
+  }
+  pavingHeight(x: number, z: number) {
+    const list = at(this.paving, x, z);
+    if (!list) return;
+    let top = 0;
+    for (const tile of list) {
+      if (
+        tile.offset > top &&
+        Math.abs(x - tile.x) <= tile.half + 1e-6 &&
+        Math.abs(z - tile.z) <= tile.depth + 1e-6 &&
+        covers(tile, x, z, 0)
+      )
+        top = tile.offset;
+    }
+    if (top > 0) return terrainHeight(x, z) + top;
+  }
 
   // Keep the order of every cell, including overlapping stair landings.
   // Refer to a repeated deck by number instead of shipping its outline again.
@@ -201,7 +223,13 @@ export class WalkSurfaces {
         }
       return { entries: [...entries.keys()], rows };
     }
-    return { rooms: slice(this.rooms), decks: slice(this.decks), barriers: slice(this.barriers) };
+    const paving = slice(this.paving);
+    return {
+      rooms: slice(this.rooms),
+      decks: slice(this.decks),
+      barriers: slice(this.barriers),
+      ...(paving.rows.length ? { paving } : {}),
+    };
   }
 
   static restore(data: ReturnType<WalkSurfaces["region"]>) {
@@ -216,6 +244,7 @@ export class WalkSurfaces {
     fill(walks.rooms, data.rooms);
     fill(walks.decks, data.decks);
     fill(walks.barriers, data.barriers);
+    if (data.paving) fill(walks.paving, data.paving);
     return walks;
   }
 

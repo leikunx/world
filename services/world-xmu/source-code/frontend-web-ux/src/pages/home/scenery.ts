@@ -80,6 +80,7 @@ import { buildDuskDetails } from "./dusk-details";
 import { onLakeWalk } from "./reservoir-loop";
 import { reservoirGarden, trimLakeCanopy } from "./reservoir-garden";
 import { streetDetails } from "./street-details";
+import { streetFurniture } from "./street-furniture";
 import { buildNatureDetails } from "./nature-details";
 import { buildCollegeDetails } from "./college-details";
 import { buildPostcardDetails } from "./postcard-details";
@@ -379,6 +380,7 @@ export function* worldSections(
     buildNatureDetails(c);
     yield;
     streetDetails(c);
+    streetFurniture(c);
     reservoirGarden(c);
     yield;
     buildStairs(c);
