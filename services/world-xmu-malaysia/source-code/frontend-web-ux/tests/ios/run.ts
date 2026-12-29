@@ -40,7 +40,7 @@ async function run(args: string[], capture = false) {
   if (booting) {
     console.log(text.trim());
     if (issue) console.error(issue.trim());
-    checkBoot(text + "\n" + issue);
+    checkBoot(text, issue);
   }
   // Bun terminates a child at its time limit. A timed-out Safari command
   // can still have delivered the URL. Never treat it as a successful visit.

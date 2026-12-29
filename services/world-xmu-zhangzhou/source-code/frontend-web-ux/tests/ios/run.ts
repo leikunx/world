@@ -3,6 +3,7 @@
 import {
   iosRuntime,
   safariStartupTimeout,
+  simulatorMigrationFailed,
   withTestPhone,
 } from "@libraries/development-automation/ios-simulator";
 import { cp, mkdtemp } from "node:fs/promises";
@@ -31,7 +32,7 @@ async function run(args: string[], capture = false) {
     env,
     timeout: booting ? 600_000 : opening ? 90_000 : undefined,
     stdout: capture || booting ? "pipe" : "inherit",
-    stderr: opening ? "pipe" : "inherit",
+    stderr: opening || booting ? "pipe" : "inherit",
   });
   const [text, issue, code] = await Promise.all([
     child.stdout ? new Response(child.stdout).text() : "",
@@ -44,8 +45,11 @@ async function run(args: string[], capture = false) {
     console.warn("Waiting for Safari after a slow", args[1]);
     return "";
   }
-  if (booting && /Status=3,\s*isTerminal=YES\b|\bData Migration Failed\b/i.test(text))
-    throw Error("Simulator migration failed before Safari started.\n" + text);
+  if (booting) {
+    if (simulatorMigrationFailed(text, issue))
+      throw Error("Simulator migration failed before Safari started.\n" + text + issue);
+    if (issue && !code && !child.signalCode) console.error(issue.trimEnd());
+  }
   if (code || child.signalCode)
     throw Error(
       "Failed to run xcrun " + args[0] + " " + args[1] + (issue ? "\n" + issue.trim() : ""),

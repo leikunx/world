@@ -1,7 +1,7 @@
-// simctl can exit successfully even when the new device failed migration.
-// Normal progress includes many "Waiting on Data Migration" messages.
-export function checkBoot(log: string) {
-  if (/Status=3,\s*isTerminal=YES\b|\bData Migration Failed\b/i.test(log)) {
+import { simulatorMigrationFailed } from "@libraries/development-automation/ios-simulator";
+
+export function checkBoot(log: string, issue = "") {
+  if (simulatorMigrationFailed(log, issue)) {
     throw Error("iOS Simulator data migration failed before Safari could start");
   }
 }

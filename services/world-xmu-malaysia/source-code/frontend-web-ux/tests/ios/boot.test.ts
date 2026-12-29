@@ -11,6 +11,9 @@ test("a failed simulator migration stops Safari startup even after a zero exit",
     checkBoot(waiting + "Status=4294967295, isTerminal=YES.\n\tFinished\n"),
   ).not.toThrow();
   expect(() => checkBoot("Device already booted, nothing to do.")).not.toThrow();
+  expect(() => checkBoot("Data Migra", "tion Failed")).toThrow("migration failed");
+  expect(() => checkBoot("boot", "Data Migration Failed")).toThrow("migration failed");
+  expect(() => checkBoot("Status=3,", " isTerminal=NO")).not.toThrow();
 });
 
 test("a visit during a delayed SpringBoard launch does not create another tab", async () => {

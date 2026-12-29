@@ -137,6 +137,13 @@ type SpawnXcrun = (
   readonly signalCode: string | null;
 };
 
+// simctl can finish successfully while reporting a failed migration.
+// Check each stream on its own as well as messages split across both streams.
+export function simulatorMigrationFailed(text: string, issue = "") {
+  const failure = /Status=3,\s*isTerminal=YES\b|\bData Migration Failed\b/i;
+  return failure.test(text) || failure.test(issue) || failure.test(text + issue);
+}
+
 export function safariStartupTimeout(issue: string, signal: string | null) {
   return signal === "SIGTERM" || /NSPOSIXErrorDomain, code=60\b/.test(issue);
 }
@@ -168,8 +175,7 @@ export function safariXcrun(spawn: SpawnXcrun): Xcrun {
     if (booting) {
       console.log(text.trim());
       if (issue) console.error(issue.trim());
-      if (/Status=3,\s*isTerminal=YES|Data Migration Failed/i.test(text + issue))
-        throw Error("Simulator migration failed");
+      if (simulatorMigrationFailed(text, issue)) throw Error("Simulator migration failed");
     }
     // Bun terminates a child at its time limit. A timed-out Safari command
     // can still have delivered the URL. Never treat it as a successful visit.

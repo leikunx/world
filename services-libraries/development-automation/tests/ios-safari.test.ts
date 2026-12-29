@@ -38,6 +38,24 @@ test("capture and time limits distinguish boot, Safari, XCTest and cleanup", asy
   ]);
 });
 
+test("boot reads complete and split migration diagnostics from either stream", async () => {
+  for (const message of ["Data Migration Failed", "Status=3, isTerminal=YES"]) {
+    for (let cut = 0; cut <= message.length; cut++) {
+      const data = { text: message.slice(0, cut), issue: message.slice(cut) };
+      await expect(runner(data).run(["simctl", "bootstatus"])).rejects.toThrow(
+        "Simulator migration failed",
+      );
+    }
+  }
+  for (const data of [
+    { text: "Status=2, isTerminal=NO", issue: "Waiting on Data Migration" },
+    { text: "Status=3, isTerminal=NO", issue: "Finished" },
+    { text: "Status=4294967295, isTerminal=YES", issue: "" },
+  ]) {
+    expect(await runner(data).run(["simctl", "bootstatus"])).toBe(data.text);
+  }
+});
+
 test("a reported migration failure takes priority over the boot exit status", async () => {
   for (const data of [
     { text: "Status=3,\n isTerminal=YES" },
