@@ -80,7 +80,7 @@ function terrace(c: Campus, pavement: GradedPaving, track: Outline) {
           stone[(i + j) % 3]!,
         );
     }
-    c.box(0, -0.42, -(rear + end) / 2, width, 0.824, end - rear, "#868d88");
+    c.box(0, -0.42, -(rear + end) / 2, width + 0.0002, 0.824, end - rear, "#868d88");
     // The square joints continue across the top of the stairs.
     for (let i = 0; i < width * 2; i++)
       for (let k = 0; k < 3; k++) {
