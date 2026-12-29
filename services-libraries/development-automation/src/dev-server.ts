@@ -50,3 +50,30 @@ export async function serveDevelopment(
     return close(shutdown);
   });
 }
+
+/** Share one listener across all directories writing to the same preview. */
+export function rebuildOnChange(
+  build: () => Promise<unknown>,
+  report: (error: unknown) => void = console.error,
+) {
+  let running = false;
+  let pending = false;
+  return async () => {
+    pending = true;
+    if (running) return;
+    running = true;
+    try {
+      while (pending) {
+        // Changes during this build request one more pass over the latest files.
+        pending = false;
+        try {
+          await build();
+        } catch (error) {
+          report(error);
+        }
+      }
+    } finally {
+      running = false;
+    }
+  };
+}

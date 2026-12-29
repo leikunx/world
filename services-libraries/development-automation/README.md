@@ -84,6 +84,20 @@ await serveDevelopment(() => createServer(options), () => api.stop(true));
 
 If creation, listening or URL printing fails, the adapter tries to stop the API, then close any Vite server already returned. It rethrows the startup failure. After a successful start, SIGINT and SIGTERM share a single shutdown. On SIGINT, it lets Vite finish the initial static imports before closing the server. SIGTERM bypasses or interrupts this wait because Vite cancels its idle notification on close. Shutdown closes Vite first, still attempts the API on a close error and preserves the first failure. Existing signal handlers owned by a service or by Vite stay in place. The adapter imports no Vite runtime.
 
+## Rebuild a static preview on change
+
+For a preview that serves a built directory, finish the initial build and start the local preview before registering file watchers. Reuse one listener across every input directory for that output.
+
+```ts
+import { watch } from "node:fs";
+import { rebuildOnChange } from "@libraries/development-automation/dev-server";
+
+const changed = rebuildOnChange(build);
+for (const dir of inputs) watch(dir, changed);
+```
+
+The first change starts a build immediately. Changes during a build schedule one more pass over the latest inputs, including when the active build fails. The listener reports each build error to `console.error` by default. A separate listener has independent state. The service owns its watchers and startup failures. This only coordinates changes handled by the same listener in one process.
+
 ## Serve and emit model pieces
 
 Create one plugin per Vite config. Keep the virtual ID, source files, key validation and model preparation in the service.

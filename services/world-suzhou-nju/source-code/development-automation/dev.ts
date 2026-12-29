@@ -1,3 +1,4 @@
+import { rebuildOnChange } from "@libraries/development-automation/dev-server";
 import { watch } from "node:fs";
 import { dirname } from "node:path";
 import { startBackend } from "../backend-service";
@@ -6,5 +7,5 @@ await build();
 const server = await startBackend();
 console.log(server.url.href);
 const styles = dirname(Bun.resolveSync("@libraries/campus-ui/base.css", import.meta.dir));
-for (const dir of ["source-code/frontend-web-ux", "models", styles])
-  watch(dir, () => build().catch(console.error));
+const changed = rebuildOnChange(build);
+for (const dir of ["source-code/frontend-web-ux", "models", styles]) watch(dir, changed);
