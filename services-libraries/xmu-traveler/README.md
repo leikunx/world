@@ -4,6 +4,10 @@ These modules adapt the repository’s Zhangzhou player, cycle pose and bicycle 
 
 The pedestrian geometry, joint poses and view-dependent batches adapt Siming’s original pedestrian-shapes, pedestrian-gait and pedestrians modules. Supply the campus ground probe and a stable walker ID in the range 0 through count minus one. The campus controls movement, proximity, timing and visibility. No Siming map or gameplay code is required.
 
+For paired walking lanes, call `walkingPaths(rows)` from `@libraries/xmu-traveler/footpaths` with local `[x, z, endX, endZ, count]` rows of nonzero length. It returns `footpaths` and `nearPath(position, range)`. This entry checks the expanded bounding boxes without importing Three.js. The host decides when to load the crowd.
+
+In the lazy module, call `visitorLanes(footpaths, elevation)` from `@libraries/xmu-traveler/visitors`. Create one crowd with `visitors(scene, camera, ground)`. Pass elapsed seconds and the player's x/z point to `update`, or call `hide()` when leaving the area. Ground probes may return null. The separate `walkers()` factory creates independent simulation state for each call.
+
 The optional `coupe`, `cockpit` and `canopy` modules adapt Siming’s sports car and ram-air parachute. Import the visible vehicle only. Pass a registration label and the campus dusk uniform to `sportsCoupe`. Use signed distance divided by the 0.37 m wheel radius for wheel rotation. Speed is signed in metres per second. A driver in first person uses `cockpit` independently of the exterior.
 
 For a parachute descent, set `canopy` from 0 to 1 on the journey and provide the right and forward steering inputs. After updating the player, copy its root pose to the parachute and pass `player.straps` to the wing update. The shoulder and hand positions use the player’s local coordinates. Hide the wing when packed. The owning game supplies the descent, flare and collision checks.

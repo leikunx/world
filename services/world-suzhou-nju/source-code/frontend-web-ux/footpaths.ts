@@ -1,7 +1,7 @@
-import type { Point } from "./places";
+import { walkingPaths } from "@libraries/xmu-traveler/footpaths";
 
 // Lanes on the approach to the library, the west mall and the east campus.
-export const footpaths = [
+export const { footpaths, nearPath } = walkingPaths([
   [-396, 541, -396, 474, 4],
   [-389, 531, -389, 458, 4],
   [-391, 399, -391, 364, 3],
@@ -16,16 +16,4 @@ export const footpaths = [
   [-201, 159, -247, 159, 4],
   [141, -264, 163, -225, 3],
   [146, -52, 118, -101, 4],
-].map(([x, z, u, v, count]) => {
-  const length = Math.hypot(u - x, v - z);
-  return { x, z, u, v, count, length, yaw: Math.atan2(u - x, z - v) };
-});
-export function nearPath(p: Point, range: number) {
-  return footpaths.some(
-    ({ x, z, u, v }) =>
-      p.x >= Math.min(x, u) - range &&
-      p.x <= Math.max(x, u) + range &&
-      p.z >= Math.min(z, v) - range &&
-      p.z <= Math.max(z, v) + range,
-  );
-}
+]);

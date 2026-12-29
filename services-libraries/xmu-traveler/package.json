@@ -7,6 +7,8 @@
     "./player": "./src/player.ts",
     "./bicycle": "./src/bicycle.ts",
     "./journey": "./src/journey.ts",
+    "./footpaths": "./src/footpaths.ts",
+    "./visitors": "./src/visitors.ts",
     "./pedestrians": "./src/pedestrians.ts",
     "./canopy": "./src/canopy.ts",
     "./cockpit": "./src/cockpit.ts",
@@ -17,6 +19,9 @@
   "files": [
     "src"
   ],
+  "scripts": {
+    "test": "bun test tests"
+  },
   "peerDependencies": {
     "three": "0.187.0"
   }
