@@ -1,4 +1,4 @@
-// Exercise the existing isolated span and its two levels. No bridge design or field heights.
+// Inspect recorded road points and the actual game landings independently.
 import { Scene } from "three";
 import { BridgeDecks } from "../../frontend-web-ux/src/pages/home/bridge-decks";
 import { Campus } from "../../frontend-web-ux/src/pages/home/campus";
@@ -8,6 +8,7 @@ import { road, terrainHeight } from "../../frontend-web-ux/src/pages/home/relief
 import { map } from "../../frontend-web-ux/src/pages/home/geography";
 import { isSaveData } from "../../backend-service/save";
 import { audit } from "./spatial-street-views.mjs";
+import { loadDistrict } from "../../frontend-web-ux/tests/west-village-world";
 
 const id = 300926349;
 const path = road(id);
@@ -23,7 +24,46 @@ export function scene(high) {
   return decks;
 }
 
-// Repeated segments in the OSM path are folded at its two junctions.
+// Locate the one entry slab along each axis. Use the actual support edges,
+// not fixed extension lengths or the first point of the search grid.
+export function landing(decks, arm) {
+  const { tip, junction, street, side } = arm;
+  const u = tip.map((x, i) => (x - junction[i]) / dist(tip, junction));
+  const along = (p, d) => p.map((x, i) => x + d * u[i]);
+  const slabs = new Set();
+  for (let i = -10; i <= 120; i++) {
+    const s = decks.sample(...along(tip, i / 5), undefined, id)?.span;
+    if (s?.entry) slabs.add(s);
+  }
+  if (slabs.size !== 1) throw Error("Expected one landing at " + side);
+  const [s] = slabs;
+  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[2] + b[2]) / 2];
+  const [inner, xz] = [mid(s.a, s.b), mid(s.c, s.d)].sort(
+    (p, q) => dist(junction, p) - dist(junction, q),
+  );
+  const extensionM = dist(junction, xz) - dist(junction, tip);
+  const hit = decks.sample(...xz, undefined, id);
+  const ground = terrainHeight(...xz);
+  if (
+    dist(along(tip, extensionM), xz) > 1e-6 ||
+    hit?.span !== s ||
+    !Number.isFinite(hit.y) ||
+    !Number.isFinite(ground)
+  )
+    throw Error("Misaligned landing at " + side);
+  return {
+    xz,
+    extensionM,
+    lengthM: dist(inner, xz),
+    ground,
+    top: hit.y,
+    separationM: hit.y - ground,
+    streetGapM: dist(street, xz),
+    start: along(xz, 1.5),
+  };
+}
+
+// The map references remain unchanged when a game landing moves.
 // Keep the street end and bridge end of a staircase distinct.
 export function approaches(decks) {
   const views = audit().rows;
@@ -83,17 +123,17 @@ export function crossing(roadLine) {
   return hits[0];
 }
 
-export function layered(decks, way) {
+export function layered(decks, way, game) {
   const xz = crossing(road(way));
   const deck = decks.sample(...xz, undefined, id);
   const ground = terrainHeight(...xz);
   if (!Number.isFinite(deck?.y) || !Number.isFinite(ground)) throw Error("Missing crossing");
   const restored = [];
   for (const upper of [false, true]) {
-    const g = new Game();
+    const g = game ?? new Game();
     g.bridges = decks;
     const state = {
-      ...g.snapshot(),
+      ...new Game().snapshot(),
       player: { ...asPoint(xz), yaw: 0 },
       view: 0,
       ...(upper ? { onOverpass: true, bridgeId: id } : {}),
@@ -110,9 +150,7 @@ export function layered(decks, way) {
   return { way, xz, ground, top: deck.y, separationM: deck.y - ground, restored };
 }
 
-function walk(decks, a, b) {
-  const g = new Game();
-  g.bridges = decks;
+function walk(g, a, b) {
   const [x, z] = a.start;
   if (
     !g.walkTo({ x, z }, Math.atan2(a.tip[0] - x, z - a.tip[1])) ||
@@ -149,7 +187,7 @@ function walk(decks, a, b) {
       maxDeltaM = Math.max(maxDeltaM, Math.abs(g.height - before));
       if (was !== !!g.onBridge)
         transitions.push({ frame: frames, xz: current(g), on: !!g.onBridge });
-      if (!was && g.onBridge && g.snapshot().bridgeId !== id) throw Error("Wrong bridge");
+      if (g.onBridge && g.snapshot().bridgeId !== id) throw Error("Wrong bridge");
     }
     if (dist(current(g), goal) > 0.06) {
       reason = "stopped";
@@ -165,22 +203,29 @@ function walk(decks, a, b) {
     (g.onBridge || transitions.length !== 2 || !transitions[0].on || transitions[1].on)
   )
     reason = "wrong-transition";
+  if (!reason && maxDeltaM >= 0.18) reason = "height-jump";
   return { from: a.side, to: b.side, frames, maxDeltaM, transitions, reason, finalXZ: current(g) };
 }
 
-export function inspect(high) {
-  const decks = scene(high),
-    arms = approaches(decks);
-  const levels = [551716657, 436816941].map((w) => layered(decks, w));
+export function inspect(high, district = false) {
+  const game = district ? loadDistrict(high) : new Game();
+  if (!district) game.bridges = scene(high);
+  const decks = game.bridges;
+  const arms = approaches(decks).map((arm) => {
+    const { start: mapStart, ...ref } = arm;
+    const entry = landing(decks, arm);
+    return { ...ref, mapStart, landing: entry, start: entry.start };
+  });
+  const levels = [551716657, 436816941].map((w) => layered(decks, w, game));
   const walks = [];
   for (const a of arms.slice(0, 2))
     for (const b of arms.slice(2)) {
-      walks.push(walk(decks, a, b), walk(decks, b, a));
+      walks.push(walk(game, a, b), walk(game, b, a));
     }
-  return { high, arms, levels, walks };
+  return { high, district, arms, levels, walks };
 }
 if (import.meta.main) {
-  const details = [inspect(false), inspect(true)];
+  const details = [inspect(false), inspect(true), inspect(false, true), inspect(true, true)];
   console.log(
     JSON.stringify(
       {
@@ -188,7 +233,7 @@ if (import.meta.main) {
         unit: "game m",
         bridge: id,
         fieldVerified: false,
-        completeScene: false,
+        liveTraffic: false,
         details,
       },
       null,

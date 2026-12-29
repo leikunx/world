@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { approaches, scene, crossing, layered } from "./spatial-west-bridge.mjs";
+import { approaches, scene, crossing, layered, landing, inspect } from "./spatial-west-bridge.mjs";
 import { road } from "../../frontend-web-ux/src/pages/home/relief";
 import { distanceToSegment } from "../../frontend-web-ux/src/pages/home/geography";
 import streets from "../../../data/survey/spatial/streets.json";
@@ -19,6 +19,52 @@ test("梯路两端分别核回街道节点和桥臂，观测机位不可当作�
     expect(r.top - r.ground).toBeCloseTo(r.separationM, 8);
   }
 });
+
+test("沿轴线复算游戏接地端，不能用地图顶点、缺失或多重入口代替", () => {
+  const decks = scene(false);
+  const arms = approaches(decks);
+  for (const [i, a] of arms.entries()) {
+    const r = landing(decks, a);
+    expect(r.extensionM).toBeCloseTo([0, 6, 0, 8.5][i], 6);
+    expect(r.lengthM).toBeCloseTo(1.05, 6);
+    expect(r.separationM).toBeCloseTo(0.035, 6);
+    expect(r.streetGapM).toBeCloseTo([5.148, 9.477, 20.147, 12.481][i], 3);
+    expect(distanceToSegment(...r.xz, r.start, a.junction)).toBeLessThan(1e-8);
+    expect(decks.sample(...r.xz, undefined, 300926349).span.entry).toBe(true);
+    expect(decks.sample(...r.start, undefined, 300926349)).toBeUndefined();
+  }
+  expect(() => landing({ sample: () => undefined }, arms[0])).toThrow("one landing");
+  expect(() => landing({ sample: () => ({ span: { entry: true } }) }, arms[0])).toThrow(
+    "one landing",
+  );
+});
+
+test("单桥与装入街区后都从接地端外出发，八向正反通行无额外换层", () => {
+  for (const high of [false, true]) {
+    const single = inspect(high);
+    const district = inspect(high, true);
+    expect(district.arms).toEqual(single.arms);
+    for (const r of [single, district]) {
+      expect(r.levels.flatMap((l) => l.restored.map((s) => s.ok))).toEqual([
+        true,
+        true,
+        true,
+        true,
+      ]);
+      expect(new Set(r.walks.map((w) => w.from + w.to)).size).toBe(8);
+      for (const w of r.walks) {
+        expect(w.reason, w.from + " → " + w.to).toBeNull();
+        expect(w.maxDeltaM).toBeLessThan(0.18);
+        expect(w.transitions.map((t) => t.on)).toEqual([true, false]);
+        for (const [k, side] of [w.from, w.to].entries()) {
+          const [x, z] = r.arms.find((a) => a.side === side).landing.xz;
+          const [u, v] = w.transitions[k].xz;
+          expect(Math.hypot(x - u, z - v)).toBeLessThan(0.15);
+        }
+      }
+    }
+  }
+}, 20000);
 
 test("同一平面交点分别恢复桥上和桥下，缺失或重复交点不参与统计", () => {
   const decks = scene(false);

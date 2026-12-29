@@ -30,6 +30,23 @@ bun --no-env-file test ./source-code/terrain/tests/spatial-street-views.test.mjs
 
 ## 西村天桥的接地与分层
 
+### 延伸梯段后的现状
+
+[64e0a6c51](https://github.com/leikunx/world/commit/64e0a6c512aa13017944be88d411ce150a65cd8e) 把四臂改为分段楼梯。用[装配后的支撑面](../source-code/frontend-web-ux/src/pages/home/west-village-bridge.ts)查入口。以原地图接桥端为零点，沿桥臂向外查 −2 到 24，每 0.2 查询一次，须命中唯一入口板。再从板的两个横向边中点取远离主跨的一端，核对轴线、支撑高度和入口标记。板长均为 1.05。以下均为 SIM-1 游戏米。延伸量、步高和位置出自模型，现场误差未知。
+
+| 方位 | 接地端 X,Z          | 较原接桥端外延 | 到梯路街端平距 | 接地端 Y | 接地端与地面差 |
+| ---- | ------------------- | -------------: | -------------: | -------: | -------------: |
+| 西南 | −1188.200, −414.600 |              0 |          5.148 |    6.688 |          0.035 |
+| 西北 | −1180.074, −478.956 |            6.0 |          9.477 |    7.814 |          0.035 |
+| 东南 | −1160.300, −423.200 |              0 |         20.147 |    6.839 |          0.035 |
+| 东北 | −1151.418, −500.043 |            8.5 |         12.481 |    8.412 |          0.035 |
+
+西北、东北原接桥端位于新梯段中途，脚下支撑比地面高 2.104、2.764。旧版从原接桥端外退 1.5 的起步点仍在梯下，不能拿它判断新入口是否断开。程序分别输出地图点 `tip`、梯路街端 `street`、旧起点 `mapStart`、装配接地端 `landing.xz` 和复验起点 `start`。
+
+从新接地端外退 1.5，按下节相同的 60 Hz 步行和 0.06 到点容差复验。分别加载单桥和[带道路、墙体、站台设施的街区](../source-code/frontend-web-ux/tests/west-village-world.ts)，不含动态车流。两档画质、每档每场景 8 向，共 32 次通过。最大单帧脚高差 0.152766 以内，低于[桥梁回归](../source-code/frontend-web-ux/tests/west-village-bridge.test.ts)的 0.18。上下桥各一次，换层位置离对应接地端最多 0.068。两处演武路交点的桥面 Y 均为 11.887，分别比地面高 4.522 和 4.465。按两种场景、两档画质、两处交点、上下层共 16 次内存恢复通过。
+
+### 原单桥对照
+
 [136 专题](../test/dataset/136-群贤校门/07-测试用例/群贤至西村.json)要求分辨四臂和桥下道路。以下只复查 [f2746246a](https://github.com/leikunx/world/commit/f2746246ac094f6a80c9202f013a04e4bdf62cc2) 的单桥，其他版本需另验。[OSM 快照](../data/osm/raw/source.json)中 w300926349 记为 footway、bridge=yes、layer=1。各梯路按 incline 区分两端。下表 X,Z 用游戏道路顶点，Y 用[支撑面](../source-code/frontend-web-ux/src/pages/home/bridge-decks.ts)与游戏地面。高差是同一桥端的两种模型读数之差，不代表整段楼梯抬升量。© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，ODbL 1.0。
 
 | 方位与梯路      | 街端节点 → 接桥节点       | 接桥端 X,Z      | 两端平距 | 桥面 Y | 地面 Y |  高差 | 入口标记 |
@@ -39,14 +56,16 @@ bun --no-env-file test ./source-code/terrain/tests/spatial-street-views.test.mjs
 | 东南 w552775546 | n1941112403 → n3050294960 | −1160.3, −423.2 |   20.147 |  6.839 |  6.804 | 0.035 | 有       |
 | 东北 w552775548 | n5336455442 → n3050294958 | −1152.4, −491.6 |   18.233 | 11.880 |  8.211 | 3.669 | 无       |
 
-[当前桥面装配](../source-code/frontend-web-ux/src/pages/home/bridge-walkways.ts)在西南和东南端降到地面附近。按主跨两端 n3050294959、n3050294962 分别连接两侧桥臂。沿各臂轴线从接桥端往外退 1.5 起步，每次只放置一次。按 60 Hz 正常步行，依次检查近侧接点、主跨中点、对侧接点和另一臂外侧，水平到点容差 0.06。桥上必须连续命中这座桥，仅允许一次上桥和一次下桥。
+[旧版桥面装配](https://github.com/leikunx/world/blob/f2746246a/services/world-xmu/source-code/frontend-web-ux/src/pages/home/bridge-walkways.ts)在西南和东南端降到地面附近。按主跨两端 n3050294959、n3050294962 分别连接两侧桥臂。沿各臂轴线从接桥端往外退 1.5 起步，每次只放置一次。按 60 Hz 正常步行，依次检查近侧接点、主跨中点、对侧接点和另一臂外侧，水平到点容差 0.06。桥上必须连续命中这座桥，仅允许一次上桥和一次下桥。
 
 - 两档各测 8 个方向。西南与东南之间双向各 1603 帧通过，最大单帧脚高差小于 0.017。四条由北侧出发的路线到近侧接点时仍在地面。另两条由南侧走向北侧的路线停在桥端，不能正常离桥。复现程序退出 1。
 - 主跨与演武路 w551716657、w436816941 的平面交点分别在 (−1174.266, −452.581)、(−1167.921, −452.071)。桥面均为 11.88，分别比地面高 4.515 和 4.458。两档共 8 次内存状态恢复，桥上保持桥面，桥下保持地面。分层恢复通过不能抵消通行失败。
 
-[程序](../source-code/terrain/tests/spatial-west-bridge.mjs)只用当前装配函数加载 w300926349，不含整街建筑、公交、站棚和其他碰撞体。现状机位及原始梯路街端均不用于代替接桥点。若版本增加延伸梯面，需核实新接地处再验。单元测试只核对节点、复算及分层，不把失败行为固定为预期。
+### 复查命令
+
+[旧版程序](https://github.com/leikunx/world/blob/2c9b64881/services/world-xmu/source-code/terrain/tests/spatial-west-bridge.mjs)只加载单桥。以下为[新版程序](../source-code/terrain/tests/spatial-west-bridge.mjs)，按装配入口复测。检查限定在当前直线桥臂与入口搜索范围内。遇到转弯、入口拆分或超出范围时需重新核对。
 
 ```sh
 bun --no-env-file source-code/terrain/tests/spatial-west-bridge.mjs
-bun --no-env-file test ./source-code/terrain/tests/spatial-west-bridge.test.mjs ./source-code/frontend-web-ux/tests/bridge-decks.test.ts
+bun --no-env-file test ./source-code/terrain/tests/spatial-west-bridge.test.mjs ./source-code/frontend-web-ux/tests/bridge-decks.test.ts ./source-code/frontend-web-ux/tests/west-village-bridge.test.ts
 ```
