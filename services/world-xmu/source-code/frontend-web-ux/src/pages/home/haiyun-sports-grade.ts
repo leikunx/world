@@ -16,10 +16,19 @@ export function levelHaiyunSports(
 ) {
   const stride = grid.cols + 1;
   const cells: [number, number, number][] = [];
-  let count = 0, sum = 0;
-  for (let j = Math.floor((-860 - grid.z) / grid.step); j <= Math.ceil((-465 - grid.z) / grid.step); j++) {
+  let count = 0,
+    sum = 0;
+  for (
+    let j = Math.floor((-860 - grid.z) / grid.step);
+    j <= Math.ceil((-465 - grid.z) / grid.step);
+    j++
+  ) {
     const z = grid.z + j * grid.step;
-    for (let i = Math.floor((1090 - grid.x) / grid.step); i <= Math.ceil((1470 - grid.x) / grid.step); i++) {
+    for (
+      let i = Math.floor((1090 - grid.x) / grid.step);
+      i <= Math.ceil((1470 - grid.x) / grid.step);
+      i++
+    ) {
       const [u, v] = sportsLocal(grid.x + i * grid.step, z);
       if (u <= -32 || u >= 127 || v <= -19 || v >= 355) continue;
       const k = j * stride + i;
@@ -30,7 +39,7 @@ export function levelHaiyunSports(
       }
     }
   }
-  const plane = Math.round(100 * sum / count) / 100;
+  const plane = Math.round((100 * sum) / count) / 100;
   for (const [k, u, v] of cells) {
     const drive = smooth((v - 36) / 13);
     const tail = smooth((30 - u) / 15);

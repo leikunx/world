@@ -117,8 +117,10 @@ function streets(c: Campus, pavement: GradedPaving) {
     return [at.x, at.z];
   };
   const porch = [
-    edge(-6.69, 15.525), edge(-6.69, diningRoad - 5),
-    edge(6.69, diningRoad - 5), edge(6.69, 15.525),
+    edge(-6.69, 15.525),
+    edge(-6.69, diningRoad - 5),
+    edge(6.69, diningRoad - 5),
+    edge(6.69, 15.525),
   ];
   pavement.quad(porch, 0.004, 0.01, "#baab9b");
   if (c.high) (c.scene.userData.pavedAreas ??= []).push(porch);

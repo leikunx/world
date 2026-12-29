@@ -75,6 +75,9 @@ export function haiyunIndoorLocation(
   if (diningAcross <= 21.5 && diningDepth >= 12.2 && diningDepth <= 22.1) return firstDiningFront;
   if (diningAcross <= 16 && diningDepth > 22.1 && diningDepth <= 43) return firstDiningSouth;
   const [across, out] = diningLocal(x, z);
-  if (haiyunRoomDoorAt(x, z, undefined)?.room.id === "second-dining" ||
-      (Math.abs(across) <= 3.4 && out >= 15.525 && out <= 22.06)) return secondDiningFront;
+  if (
+    haiyunRoomDoorAt(x, z, undefined)?.room.id === "second-dining" ||
+    (Math.abs(across) <= 3.4 && out >= 15.525 && out <= 22.06)
+  )
+    return secondDiningFront;
 }

@@ -49,7 +49,13 @@ const diningAddresses = [
     target: secondDining,
     poi: secondDiningPoi,
     alias: secondDiningAlias,
-    aliases: ["099", "海韵二期食堂", "曾厝垵学生公寓二期餐厅", "海韵学生公寓二期餐厅", "海韵公寓第二餐厅"],
+    aliases: [
+      "099",
+      "海韵二期食堂",
+      "曾厝垵学生公寓二期餐厅",
+      "海韵学生公寓二期餐厅",
+      "海韵公寓第二餐厅",
+    ],
     hint: "面向「海韵公寓第二餐厅」门头，经过中央台阶进正门，到一楼中央过道。",
   },
 ];

@@ -66,7 +66,8 @@ export function roomApproachAt(
     for (const door of room.doors) {
       // The second hall's portico includes a broad outdoor landing. Start
       // its approach beyond the bottom riser and keep the indoor line at 12.
-      const [across, depth] = room.id === "second-dining" ? diningLocal(x, z) : [x - door.x, z - door.z];
+      const [across, depth] =
+        room.id === "second-dining" ? diningLocal(x, z) : [x - door.x, z - door.z];
       const dz = room.id === "second-dining" ? depth - 12 : depth;
       const landing = room.id === "second-dining" ? 3.525 : 0;
       if (dz >= -1e-8 && dz <= approach + landing && Math.abs(across) < door.halfWidth)

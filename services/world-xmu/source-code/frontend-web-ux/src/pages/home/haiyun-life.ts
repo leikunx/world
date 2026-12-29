@@ -118,7 +118,12 @@ class Room extends Campus {
         name: outside.lot,
         en: "Dining Hall",
         rebuilt: true,
-        outline: [[-24,-15], [24,-15], [24,23], [-24,23]].map(([u,v]) => {
+        outline: [
+          [-24, -15],
+          [24, -15],
+          [24, 23],
+          [-24, 23],
+        ].map(([u, v]) => {
           const at = outside.project(u!, v!);
           return [at.x, at.z] as [number, number];
         }),
@@ -128,7 +133,8 @@ class Room extends Campus {
     this.frame();
   }
   frame(x = 0, z = 0, yaw = 0) {
-    const c = Math.cos(this.yaw), s = Math.sin(this.yaw);
+    const c = Math.cos(this.yaw),
+      s = Math.sin(this.yaw);
     this.place(this.x + x * c + z * s, this.z - x * s + z * c, this.yaw + yaw);
   }
   printed(map: T.Texture | (() => T.Texture), shape: T.BufferGeometry = new T.PlaneGeometry()) {
@@ -180,7 +186,8 @@ class Room extends Campus {
     );
     mesh.rotation.x = -Math.PI / 2;
     mesh.receiveShadow = true;
-    const cos = Math.cos(this.yaw), sin = Math.sin(this.yaw);
+    const cos = Math.cos(this.yaw),
+      sin = Math.sin(this.yaw);
     mesh.rotation.order = "YXZ";
     mesh.rotation.y = this.yaw;
     mesh.position.set(this.x + x * cos + z * sin, y, this.z - x * sin + z * cos);

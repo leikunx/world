@@ -20,8 +20,12 @@ const start = 43,
 // courts. A four-metre grid diagonal can reach back into the foundations.
 // Only interpolate the outer edge of the road on the finer local mesh.
 function roadMix(u: number, v: number) {
-  return sportsEase((u - roadLimit) / 6) * sportsEase(terraceLimit - u) *
-    sportsEase((v - start) / 8) * sportsEase((end - v) / 6);
+  return (
+    sportsEase((u - roadLimit) / 6) *
+    sportsEase(terraceLimit - u) *
+    sportsEase((v - start) / 8) *
+    sportsEase((end - v) / 6)
+  );
 }
 
 function sportsEdgeVertex(x: number, z: number, sample: HeightAt) {
@@ -143,10 +147,7 @@ export function replaceSportsEdge(tile: BufferGeometry, grid: Grid, sample: Heig
       c.addScaledVector(a, 1 - v).addScaledVector(b, 1 - u);
     }
     const [lateral, length] = sportsLocal(x, z);
-    const blend = Math.max(
-      approachMix(lateral, length),
-      roadMix(lateral, length),
-    );
+    const blend = Math.max(approachMix(lateral, length), roadMix(lateral, length));
     if (blend > 0) {
       slope
         .set(

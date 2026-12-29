@@ -33,7 +33,8 @@ export const descentStart = -146;
 const bend = sportsLocal(1307.8, -512.1);
 const distanceToBend = Math.hypot(1307.8 - diningJunction.x, -512.1 - diningJunction.z);
 const [startU, startV] = sportsLocal(diningJunction.x, diningJunction.z);
-const dx = (bend[0] - startU) / distanceToBend, dz = (bend[1] - startV) / distanceToBend;
+const dx = (bend[0] - startU) / distanceToBend,
+  dz = (bend[1] - startV) / distanceToBend;
 const turn = Math.hypot(1, 0.061);
 const drain = -8.2;
 const length = distanceToBend + (drain - bend[0]) * turn;
@@ -47,16 +48,19 @@ export function approachMix(u: number, v: number) {
   const left = 2.4 + 10 * open;
   const right = 4.15 + 6 * open;
   const width = 5.6 - 0.5 * ease((u + 49) / 8);
-  const lane = ease((u + 129) / 18) * ease(-u / 4) *
-    ease((offset + width + left) / left) * ease((width + right - offset) / right);
+  const lane =
+    ease((u + 129) / 18) *
+    ease(-u / 4) *
+    ease((offset + width + left) / left) *
+    ease((width + right - offset) / right);
   const edge =
     ease((v - 246) / 22) * ease((329 - v) / 20) * ease((u + 26) / 17) * ease((10 - u) / 2);
   if (u > -72) return Math.max(lane, edge);
   const [across, out] = diningLocal(...sportsPoint(u, v));
-  const apron = ease((13 - Math.abs(across)) / 5) * ease((out - 9) / 3) *
-    ease((diningRoad - out) / 4);
-  const foundation = ease((23 - Math.abs(across)) / 4) *
-    ease((18 - out) / 5) * ease((out + 17) / 4);
+  const apron =
+    ease((13 - Math.abs(across)) / 5) * ease((out - 9) / 3) * ease((diningRoad - out) / 4);
+  const foundation =
+    ease((23 - Math.abs(across)) / 4) * ease((18 - out) / 5) * ease((out + 17) / 4);
   return Math.max(lane, apron, foundation);
 }
 
@@ -69,7 +73,7 @@ export function approachGrade(u: number, v: number, top: number, crest: number) 
   const { rise } = trackSteps;
   const foot = top - 3 * rise;
   const a = (u - bend[0]) * dx + (v - bend[1]) * dz;
-  const b = ((u - bend[0]) + (v - bend[1]) * 0.061) / turn;
+  const b = (u - bend[0] + (v - bend[1]) * 0.061) / turn;
   const station = distanceToBend + a + (b - a) * ease((u - bend[0] + 4) / 8);
   // Use the two existing slabs as end conditions. Spend the same grade
   // on the entrance paving and on the drive, with eased ends at the
@@ -85,7 +89,7 @@ export function approachGrade(u: number, v: number, top: number, crest: number) 
     const [, out] = diningLocal(...sportsPoint(u, v));
     const d = diningRoad - 6 - out;
     const apron = run(d, 2) - run(d - apronLength + 2, 2);
-    ramp += (crest - foot - ramp) * apron / (apronLength - 2);
+    ramp += ((crest - foot - ramp) * apron) / (apronLength - 2);
   }
   // Along the footway each lower course disappears into the rising
   // paving before the next end. No drop from a short side of a tread.
@@ -98,7 +102,13 @@ export function approachGrade(u: number, v: number, top: number, crest: number) 
     ease((v - 299) / 4) +
     ease((v - 303) / 6);
   const crossing = ease((v - 284) / 3) * ease((297 - v) / 3);
-  const curb = ease((u + 24) / 14) * (1 - crossing) * 0.05 * (1 - ease((u - 1.36) / 0.98)) * ease((v - 251) / 15) * ease((316 - v) / 7);
+  const curb =
+    ease((u + 24) / 14) *
+    (1 - crossing) *
+    0.05 *
+    (1 - ease((u - 1.36) / 0.98)) *
+    ease((v - 251) / 15) *
+    ease((316 - v) / 7);
   const y = foot - curb + ramp + rise * hidden * ease((u + 23) / 14);
   // Let the real walk decks carry each tread. The soil meets the
   // playing surface only beyond the last riser.

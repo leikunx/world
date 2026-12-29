@@ -27,10 +27,12 @@ export function nearTeaching(x0: number, z0: number) {
   if (Math.abs(x0 - 1067) < 24 && Math.abs(z0 + 355) < 20) return true;
   if (x0 > 1238 && x0 < 1339 && z0 < -430 && z0 > -544) {
     const [across, out] = diningLocal(x0, z0);
-    if ((Math.abs(across) < 21 && Math.abs(out) < 15) ||
-        (Math.abs(across) < 10 && out > 12 && out < diningRoad) ||
-        (x0 > 1250 && x0 < 1307.8 && Math.abs(out - diningRoad) < 5.4) ||
-        (x0 >= 1307.8 && Math.abs(z0 + 512.1 + (x0 - 1307.8) * 28 / 33.2) < 6.4))
+    if (
+      (Math.abs(across) < 21 && Math.abs(out) < 15) ||
+      (Math.abs(across) < 10 && out > 12 && out < diningRoad) ||
+      (x0 > 1250 && x0 < 1307.8 && Math.abs(out - diningRoad) < 5.4) ||
+      (x0 >= 1307.8 && Math.abs(z0 + 512.1 + ((x0 - 1307.8) * 28) / 33.2) < 6.4)
+    )
       return true;
   }
   if (x0 < 1056 || x0 > 1173 || z0 < -326 || z0 > -259) return false;

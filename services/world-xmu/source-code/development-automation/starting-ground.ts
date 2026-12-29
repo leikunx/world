@@ -22,7 +22,10 @@ export function startingGround() {
   }
   // The dining drive spans three saved areas. The two control vertices
   // on its end slabs must be available even when only the middle is loaded.
-  for (const [x, z] of [[1344, -552], [1260, -460]] as const) {
+  for (const [x, z] of [
+    [1344, -552],
+    [1260, -460],
+  ] as const) {
     const k = ((z - grid.z) / grid.step) * stride + (x - grid.x) / grid.step;
     cm[k] = Math.round(gridHeights[k]! * 100);
   }
