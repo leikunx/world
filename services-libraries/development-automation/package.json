@@ -11,7 +11,8 @@
     "./dev-server": "./src/dev-server.ts",
     "./model-assets": "./src/model-assets.ts",
     "./site-files": "./src/site-files.ts",
-    "./sculta": "./src/sculta.ts"
+    "./sculta": "./src/sculta.ts",
+    "./vite": "./src/vite.ts"
   },
   "files": [
     "src"

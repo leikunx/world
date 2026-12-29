@@ -2,19 +2,15 @@ import { engineChunks } from "./engine";
 import { cityAssets } from "./assets";
 import { resolve } from "node:path";
 import type { InlineConfig } from "vite";
+import { clientBuildOptions, threePages } from "@libraries/development-automation/vite";
 
 export const root = resolve(import.meta.dir, "../..");
-export const web = resolve(root, "source-code/frontend-web-ux");
+const pageOptions = threePages(root);
+export const web = pageOptions.root;
 export const client = resolve(root, "dist/client");
 export const site = process.env.WORLD_CHANGSHA_ORIGIN ?? "https://world-changsha.leikunx.com";
 export const options: InlineConfig = {
-  root: web,
-  configFile: false,
-  envFile: false,
-  appType: "mpa",
-  resolve: {
-    alias: [{ find: /^three$/, replacement: resolve(root, "node_modules/three/src/Three.js") }],
-  },
+  ...pageOptions,
   plugins: [
     cityAssets(root),
     {
@@ -32,11 +28,7 @@ export const options: InlineConfig = {
     },
   ],
   build: {
-    outDir: client,
-    emptyOutDir: true,
-    target: "es2022",
-    assetsInlineLimit: 0,
-    chunkSizeWarningLimit: 99,
+    ...clientBuildOptions(client),
     rollupOptions: {
       input: { index: resolve(web, "index.html"), white: resolve(web, "white.html") },
       output: { manualChunks: engineChunks(), onlyExplicitManualChunks: true },

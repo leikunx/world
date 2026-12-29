@@ -2,10 +2,12 @@ import { chunks } from "./chunks";
 import { campusAssets } from "./parts";
 import { resolve } from "node:path";
 import type { InlineConfig } from "vite";
+import { clientBuildOptions, threePages } from "@libraries/development-automation/vite";
 import { pageName, pages, type PageName } from "../frontend-web-ux/src/pages";
 
 export const root = resolve(import.meta.dir, "../..");
-export const web = resolve(root, "source-code/frontend-web-ux");
+const pageOptions = threePages(root, { preserveSymlinks: true });
+export const web = pageOptions.root;
 export const client = resolve(root, "dist/client");
 export const site = new URL(
   process.env.WORLD_XMU_MALAYSIA_ORIGIN ?? "https://world-xmu-malaysia.leikunx.com",
@@ -24,14 +26,7 @@ export function pageHTML(template: string, name: PageName) {
   );
 }
 export const options: InlineConfig = {
-  root: web,
-  configFile: false,
-  envFile: false,
-  appType: "mpa",
-  resolve: {
-    preserveSymlinks: true,
-    alias: [{ find: /^three$/, replacement: resolve(root, "node_modules/three/src/Three.js") }],
-  },
+  ...pageOptions,
   plugins: [
     campusAssets(web),
     {
@@ -59,11 +54,7 @@ export const options: InlineConfig = {
     },
   ],
   build: {
-    outDir: client,
-    emptyOutDir: true,
-    target: "es2022",
-    assetsInlineLimit: 0,
-    chunkSizeWarningLimit: 99,
+    ...clientBuildOptions(client),
     rollupOptions: {
       output: { manualChunks: chunks(), onlyExplicitManualChunks: true },
       onwarn(warning, forward) {

@@ -1,28 +1,23 @@
 import { resolve } from "node:path";
 import type { InlineConfig } from "vite";
+import { clientBuildOptions, threePages } from "@libraries/development-automation/vite";
 import { mapData, notices } from "./notices";
 import { engineChunks } from "./engine";
 import { partsPlugin } from "./parts";
 
 export const root = resolve(import.meta.dir, "../..");
-export const web = resolve(root, "source-code/frontend-web-ux");
+const pageOptions = threePages(root, {
+  preserveSymlinks: true,
+  dedupe: ["three"],
+  alias: [{ find: "three/addons", replacement: resolve(root, "node_modules/three/examples/jsm") }],
+});
+export const web = pageOptions.root;
 export const client = resolve(root, "dist/client");
 export const site = new URL(
   process.env.WORLD_CHANGSHA_MINGDE_ORIGIN ?? "https://world-changsha-mingde.leikunx.com",
 ).origin;
 export const options: InlineConfig = {
-  root: web,
-  appType: "mpa",
-  configFile: false,
-  envFile: false,
-  resolve: {
-    preserveSymlinks: true,
-    dedupe: ["three"],
-    alias: [
-      { find: /^three$/, replacement: resolve(root, "node_modules/three/src/Three.js") },
-      { find: "three/addons", replacement: resolve(root, "node_modules/three/examples/jsm") },
-    ],
-  },
+  ...pageOptions,
   plugins: [
     partsPlugin(web),
     {
@@ -48,11 +43,7 @@ export const options: InlineConfig = {
     },
   ],
   build: {
-    assetsInlineLimit: 0,
-    target: "es2022",
-    outDir: client,
-    emptyOutDir: true,
-    chunkSizeWarningLimit: 99,
+    ...clientBuildOptions(client),
     rollupOptions: {
       input: { walk: resolve(web, "index.html"), white: resolve(web, "white.html") },
       output: { manualChunks: engineChunks(), onlyExplicitManualChunks: true },

@@ -128,3 +128,19 @@ const { bytes, count } = await compileSculta(() => Bun.file(path).text(), loadSc
 The compiler reads the source inside a new session, evaluates it in strict mode using metres and rejects approximate booleans or invalid solids. It checks the exported node count, looks up each part by name and compares the first primitive's position bounds with its Z-up dimensions converted to Y-up. The tolerance is 0.00001 metres per axis.
 
 The session is released on success or failure. The returned GLB is a copy. The service decides when to compile, where to write the output and how to check its own geometry and package the bytes for the client.
+
+## Configure Vite for Three.js pages
+
+```ts
+import { threePages, clientBuildOptions } from "@libraries/development-automation/vite";
+
+const options = {
+  ...threePages(serviceRoot, { dedupe: ["three"] }),
+  plugins,
+  build: { ...clientBuildOptions(clientDirectory), rollupOptions },
+};
+```
+
+Pass the absolute service root. The page root is its `source-code/frontend-web-ux` directory. The configuration uses Vite's multi-page mode, disables external config and environment files, and resolves only the bare `three` import to the service's own Three.js source entry. Omit the second argument for the default resolver. Supply `preserveSymlinks`, `dedupe` or extra `alias` rules only where the service needs them.
+
+Create fresh options per build or dev server. Pass a dedicated output directory because Vite empties it on build. The build targets ES2022 with asset inlining off. The chunk warning at 99 kB does not enforce the file budget. Keep each service's own final check for all files under 100,000 bytes, including compressed variants. The service owns plugins, entries, manual chunks, preload rules, hosts and ports.

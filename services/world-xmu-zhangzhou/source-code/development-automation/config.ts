@@ -3,21 +3,16 @@ import { verifyImportOrder } from "./static-imports";
 import { partsPlugin } from "./parts";
 import { resolve } from "node:path";
 import type { InlineConfig } from "vite";
+import { clientBuildOptions, threePages } from "@libraries/development-automation/vite";
 
 export const root = resolve(import.meta.dir, "../..");
-export const web = resolve(root, "source-code/frontend-web-ux");
+const pageOptions = threePages(root, { preserveSymlinks: true });
+export const web = pageOptions.root;
 export const client = resolve(root, "dist/client");
 export const site =
   process.env.WORLD_XMU_ZHANGZHOU_ORIGIN ?? "https://world-xmu-zhangzhou.leikunx.com";
 export const options: InlineConfig = {
-  root: web,
-  configFile: false,
-  envFile: false,
-  appType: "mpa",
-  resolve: {
-    preserveSymlinks: true,
-    alias: [{ find: /^three$/, replacement: resolve(root, "node_modules/three/src/Three.js") }],
-  },
+  ...pageOptions,
   plugins: [
     partsPlugin(root),
     verifyImportOrder(),
@@ -34,11 +29,7 @@ export const options: InlineConfig = {
     },
   ],
   build: {
-    outDir: client,
-    emptyOutDir: true,
-    target: "es2022",
-    assetsInlineLimit: 0,
-    chunkSizeWarningLimit: 99,
+    ...clientBuildOptions(client),
     rollupOptions: { output: { manualChunks: engineChunks(), onlyExplicitManualChunks: true } },
   },
   server: {
