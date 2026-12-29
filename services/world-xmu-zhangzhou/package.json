@@ -11,7 +11,7 @@
     "format": "prettier --write source-code package.json tsconfig.json not-code",
     "build": "bun source-code/development-automation/build.ts",
     "build:dev": "bun run check && bun run build && bun run test && bun source-code/development-automation/verify-build.ts",
-    "test": "bun test source-code",
+    "test": "bun test source-code && bun run --cwd ../../services-libraries/city-runtime test:parts",
     "test:companions": "node ../../services-libraries/xmu-multiplayer/tests/companions.mjs",
     "test:e2e": "playwright test --config source-code/development-automation/playwright.config.ts",
     "test:ios": "bun source-code/frontend-web-ux/tests/ios/run.ts",
@@ -34,6 +34,7 @@
     "preview": "bun run start"
   },
   "dependencies": {
+    "@libraries/city-runtime": "file:../../services-libraries/city-runtime",
     "@libraries/telemetry": "file:../../services-libraries/telemetry",
     "@libraries/xmu-campus-switch": "file:../../services-libraries/xmu-campus-switch",
     "@libraries/xmu-multiplayer": "file:../../services-libraries/xmu-multiplayer",

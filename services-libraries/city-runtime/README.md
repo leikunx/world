@@ -245,3 +245,20 @@ pageElement("aerial").onclick = fly;
 Use the `notice`, `waiting` and `aerial` element IDs from the city page styles. A new notice replaces the previous 3.2-second timer. Pass an initial load error to `failure` to log it and offer a page reload. Use `notice` for a failed trip when the current scene is still playable.
 
 The scene decides whether to switch views. Its `aerial()` result after `toggle()` controls the page state and the button's accessible name, pressed state and V shortcut hint. Bind the same callback to the scene's keyboard action.
+
+## Schedule resource parts
+
+Use `@libraries/city-runtime/resources` for the full city loader with map visits, retries and content checks. A service with its own transport can use `@libraries/city-runtime/resource-parts` directly. This subpath does not import Three.js or create a queue.
+
+```ts
+import { canPrefetch, dispatchParts, joinParts } from "@libraries/city-runtime/resource-parts";
+
+dispatchParts(jobs, canPrefetch, priority, start);
+const bytes = joinParts(await Promise.all(orderedParts));
+```
+
+Keep one ordered map of jobs per page. Register every part of a selection before dispatch. The priority callback returns `"high"` for a selection, `"low"` for eligible background work, or `"paused"` or `undefined` to suspend a part. Mark a job `"loading"` synchronously in `start`, handle completion or abort in the host and dispatch again when a slot becomes available. A pending abort holds its slot until the host finishes that attempt.
+
+There are six total slots and at most two background reads. A foreground read blocks new background starts, including on the call that resumes a paused queue. The default background policy requires a visible page, no known offline state, no data saver, a connection faster than 3G when known, and a reported downlink strictly above 1.5 Mbps when present. `?prefetch=0` disables it.
+
+Keep the service's length validation, timeouts, retry policy, decoder and cache ownership local. Pass verified buffers in source order. A single part keeps its original buffer.

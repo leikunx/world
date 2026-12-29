@@ -25,7 +25,8 @@
     "./workshop": "./src/workshop.ts",
     "./map-selection": "./src/map-selection.ts",
     "./map-gestures": "./src/map-gestures.ts",
-    "./page": "./src/page.ts"
+    "./page": "./src/page.ts",
+    "./resource-parts": "./src/resource-parts.ts"
   },
   "files": [
     "src",
@@ -33,7 +34,8 @@
     "tests/sky-play.ts"
   ],
   "scripts": {
-    "test": "bun test tests"
+    "test": "bun test tests",
+    "test:parts": "bun test tests/resource-parts.test.ts"
   },
   "peerDependencies": {
     "three": "0.187.0"

@@ -1,8 +1,13 @@
-// Vite serves the original file while editing. A production import is a
-// small table of hashed blocks and expected lengths, in reconstruction order.
-export type Source = string | readonly (readonly [string, number])[];
-type Connection = EventTarget & { saveData?: boolean; effectiveType?: string; downlink?: number };
-type Network = Navigator & { connection?: Connection };
+import {
+  canPrefetch,
+  dispatchParts,
+  joinParts,
+  type Source,
+} from "@libraries/city-runtime/resource-parts";
+
+export { canPrefetch, type Source };
+
+type Network = Navigator & { connection?: EventTarget };
 type Job = {
   url: string;
   size: number;
@@ -13,17 +18,6 @@ type Job = {
   resolve: (bytes: ArrayBuffer) => void;
   reject: (error: unknown) => void;
 };
-export function canPrefetch() {
-  const network = (navigator as Network).connection;
-  return (
-    !document.hidden &&
-    navigator.onLine !== false &&
-    !network?.saveData &&
-    !/^(slow-2g|2g|3g)$/.test(network?.effectiveType ?? "") &&
-    (network?.downlink == null || network.downlink > 1.5) &&
-    new URLSearchParams(location.search).get("prefetch") !== "0"
-  );
-}
 
 export class Resources {
   private jobs = new Map<string, Job>();
@@ -75,25 +69,12 @@ export class Resources {
     }
   }
   readonly pump = () => {
-    const active = [...this.jobs.values()].filter((j) => j.phase === "loading");
-    const prefetched = active.filter((j) => j.background);
-    const permitted = this.allowed();
-    if (!permitted) for (const job of prefetched) job.controller?.abort();
-    let slots = 6 - active.length;
-    const waiting = [...this.jobs.values()].filter((j) => j.phase === "queued");
-    for (const job of waiting) {
-      if (job.background) continue;
-      if (slots <= 0) return;
-      void this.run(job);
-      slots--;
-    }
-    if (!permitted || slots <= 0 || active.length > prefetched.length) return;
-    slots = Math.min(slots, 2 - prefetched.length);
-    for (const job of waiting) {
-      if (!job.background || job.phase !== "queued" || slots <= 0) continue;
-      void this.run(job);
-      slots--;
-    }
+    dispatchParts(
+      this.jobs,
+      () => this.allowed(),
+      (job) => (job.background ? "low" : "high"),
+      (job) => void this.run(job),
+    );
   };
   async read(source: Source, background = false): Promise<ArrayBuffer> {
     if (!this.listening && typeof window !== "undefined") {
@@ -108,14 +89,7 @@ export class Resources {
     const tasks = parts.map(([url, size]) => this.request(url, size, background));
     this.pump();
     const buffers = await Promise.all(tasks);
-    if (buffers.length === 1) return buffers[0]!;
-    const output = new Uint8Array(buffers.reduce((sum, b) => sum + b.byteLength, 0));
-    let position = 0;
-    for (const b of buffers) {
-      output.set(new Uint8Array(b), position);
-      position += b.byteLength;
-    }
-    return output.buffer;
+    return joinParts(buffers);
   }
 }
 export const resources = new Resources();

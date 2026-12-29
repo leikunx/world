@@ -1,11 +1,8 @@
-// Vite and production share one ordered table of versioned model and survey chunks.
-export type Source = string | readonly (readonly [string, number])[];
-type Connection = Partial<EventTarget> & {
-  saveData?: boolean;
-  effectiveType?: string;
-  downlink?: number;
-};
-type Network = Navigator & { connection?: Connection };
+import { canPrefetch, dispatchParts, joinParts, type Source } from "./resource-parts";
+
+export { canPrefetch, type Source };
+
+type Network = Navigator & { connection?: Partial<EventTarget> };
 type Priority = "high" | "low" | "paused";
 type Job = {
   url: string;
@@ -23,18 +20,6 @@ type Job = {
 const priorityOf = (job: Job) => (job.visits ? "high" : job.priority);
 const urlsOf = (source: Source) =>
   typeof source === "string" ? [source] : source.map(([url]) => url);
-
-export function canPrefetch() {
-  const network = (navigator as Network).connection;
-  return (
-    !document.hidden &&
-    navigator.onLine !== false &&
-    !network?.saveData &&
-    !/^(slow-2g|2g|3g)$/.test(network?.effectiveType ?? "") &&
-    (network?.downlink == null || network.downlink > 1.5) &&
-    new URLSearchParams(location.search).get("prefetch") !== "0"
-  );
-}
 
 export class Resources {
   private jobs = new Map<string, Job>();
@@ -176,37 +161,15 @@ export class Resources {
     if (changed) this.pump();
   }
   readonly pump = () => {
-    const active = [...this.jobs.values()].filter((j) => j.phase === "loading");
-    const permitted = this.allowed();
-    const eligible = (j: Job) =>
-      permitted && priorityOf(j) === "low" && (!this.nearby || this.nearby.has(j.url));
-    const prefetched = active.filter(eligible);
-    for (const job of active)
-      if (priorityOf(job) !== "high" && !eligible(job)) job.controller?.abort();
-    for (const job of prefetched.slice(2)) job.controller?.abort();
-    // A foreground request may arrive in the very call that unblocks
-    // background work. Check both active and newly dispatched requests.
-    let slots = 6 - active.length;
-    const waiting = [...this.jobs.values()].filter((j) => j.phase === "queued");
-    for (const job of waiting) {
-      if (priorityOf(job) !== "high") continue;
-      if (slots <= 0) return;
-      void this.run(job);
-      slots--;
-    }
-    if (
-      !permitted ||
-      slots <= 0 ||
-      active.some((j) => priorityOf(j) === "high") ||
-      waiting.some((j) => priorityOf(j) === "high")
-    )
-      return;
-    slots = Math.min(slots, 2 - prefetched.length);
-    for (const job of waiting) {
-      if (!eligible(job) || job.phase !== "queued" || slots <= 0) continue;
-      void this.run(job);
-      slots--;
-    }
+    dispatchParts(
+      this.jobs,
+      () => this.allowed(),
+      (job) => {
+        const level = priorityOf(job);
+        return level === "low" && this.nearby && !this.nearby.has(job.url) ? "paused" : level;
+      },
+      (job) => void this.run(job),
+    );
   };
   private async visit(jobs: Job[], ready: Promise<ArrayBuffer[]>, signal: AbortSignal) {
     let cancel!: () => void;
@@ -258,14 +221,7 @@ export class Resources {
     if (!signal) this.pump();
     const buffers = await (signal ? this.visit(jobs, ready, signal) : ready);
     signal?.throwIfAborted();
-    if (buffers.length === 1) return buffers[0]!;
-    const output = new Uint8Array(buffers.reduce((sum, b) => sum + b.byteLength, 0));
-    let position = 0;
-    for (const b of buffers) {
-      output.set(new Uint8Array(b), position);
-      position += b.byteLength;
-    }
-    return output.buffer;
+    return joinParts(buffers);
   }
 }
 export const resources = new Resources();

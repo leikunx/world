@@ -49,6 +49,35 @@ test("low-priority reads pause, deduplicate and yield to explicit actions", asyn
   expect([...new Uint8Array(await queue.read(set))]).toEqual([1, 2, 3, 4]);
   expect(trace).toHaveLength(6);
 });
+test("resuming a texture does not start other upgrades alongside a foreground model", async () => {
+  let enabled = false;
+  const calls: [string, string | undefined][] = [];
+  const selected = Promise.withResolvers<Response>();
+  const queue = new Resources(
+    () => enabled,
+    async (url, options) => {
+      calls.push([url, options.priority]);
+      if (url === "model") return selected.promise;
+      return new Response(url);
+    },
+  );
+  const sky = queue.read("sky", true);
+  const trees = queue.read("trees", true);
+  expect(calls).toEqual([]);
+  enabled = true;
+  const model = queue.read("model");
+  const during = calls.slice();
+  selected.resolve(new Response("model"));
+  const bytes = await Promise.all([model, sky, trees]);
+  expect(during).toEqual([["model", "high"]]);
+  expect(calls).toEqual([
+    ["model", "high"],
+    ["sky", "low"],
+    ["trees", "low"],
+  ]);
+  expect(bytes.map((body) => new TextDecoder().decode(body))).toEqual(["model", "sky", "trees"]);
+});
+
 test("failed requests and truncated parts are retriable", async () => {
   let attempts = 0;
   const queue = new Resources(

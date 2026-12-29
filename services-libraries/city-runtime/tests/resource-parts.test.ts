@@ -1,0 +1,132 @@
+import { expect, test } from "bun:test";
+import { canPrefetch, dispatchParts, joinParts } from "../src/resource-parts";
+
+type Part = {
+  id: number;
+  phase: "queued" | "loading" | "done";
+  priority: "high" | "low" | "paused";
+  controller: AbortController;
+};
+
+function fixture() {
+  const jobs = new Map<string, Part>();
+  const running: Part[] = [];
+  function add(priority: Part["priority"], phase: Part["phase"] = "queued") {
+    const part: Part = { id: jobs.size, phase, priority, controller: new AbortController() };
+    jobs.set(String(jobs.size), part);
+    return part;
+  }
+  function pump(enabled = true) {
+    dispatchParts(
+      jobs,
+      () => enabled,
+      (part) => part.priority,
+      (part) => {
+        expect(part.phase).toBe("queued");
+        part.phase = "loading";
+        running.push(part);
+      },
+    );
+    return running.splice(0);
+  }
+  return { add, pump };
+}
+
+test("dispatch foreground work in order and wait for the last active selection", () => {
+  const { add, pump } = fixture();
+  const nearby = [add("low"), add("low"), add("low"), add("low")];
+  const demand = Array.from({ length: 8 }, () => add("high"));
+  expect(pump(false)).toEqual(demand.slice(0, 6));
+  demand[2]!.phase = "done";
+  expect(pump()).toEqual([demand[6]!]);
+  expect(pump()).toEqual([]);
+  demand[4]!.phase = "done";
+  expect(pump()).toEqual([demand[7]!]);
+  for (const job of demand.slice(1)) job.phase = "done";
+  expect(pump()).toEqual([]);
+  demand[0]!.phase = "done";
+  expect(pump()).toEqual(nearby.slice(0, 2));
+  nearby[0]!.phase = "done";
+  expect(pump()).toEqual([nearby[2]!]);
+});
+
+test("one dispatch that unblocks both kinds of work only starts foreground parts", () => {
+  const { add, pump } = fixture();
+  const later = add("low");
+  expect(pump(false)).toEqual([]);
+  const first = add("high");
+  expect(pump()).toEqual([first]);
+  expect(later.phase).toBe("queued");
+  first.phase = "done";
+  expect(pump()).toEqual([later]);
+});
+
+test("cancel stale and excess requests without evicting a promoted part", () => {
+  const { add, pump } = fixture();
+  const chosen = add("high", "loading");
+  const paused = add("paused", "loading");
+  const low = Array.from({ length: 3 }, () => add("low", "loading"));
+  add("paused");
+  const waiting = add("low");
+  const explicit = add("high");
+  expect(pump()).toEqual([explicit]);
+  expect(paused.controller.signal.aborted).toBe(true);
+  expect(low.map((p) => p.controller.signal.aborted)).toEqual([false, false, true]);
+  expect(pump(false)).toEqual([]);
+  expect(low.every((p) => p.controller.signal.aborted)).toBe(true);
+  expect(chosen.controller.signal.aborted).toBe(false);
+  expect(explicit.controller.signal.aborted).toBe(false);
+  expect(waiting.controller.signal.aborted).toBe(false);
+});
+
+test("join bytes in manifest order and reuse the only buffer without a copy", () => {
+  const a = Uint8Array.of(0, 255).buffer;
+  const b = Uint8Array.of(42).buffer;
+  expect(joinParts([b])).toBe(b);
+  const bytes = new Uint8Array(joinParts([b, a, b, Uint8Array.of(7).buffer]));
+  expect([...bytes]).toEqual([42, 0, 255, 42, 7]);
+  bytes[0] = 0;
+  expect([...new Uint8Array(b)]).toEqual([42]);
+});
+
+test("the prefetch policy reads current page and connection state, with a strict downlink boundary", () => {
+  const page = { hidden: false };
+  const connection = { saveData: false, effectiveType: "4g", downlink: 1.5 };
+  const network: { onLine?: boolean; connection?: typeof connection } = { connection };
+  const location = { search: "" };
+  const restore: (() => void)[] = [];
+  try {
+    for (const [key, value] of Object.entries({ navigator: network, location, document: page })) {
+      const before = Object.getOwnPropertyDescriptor(globalThis, key);
+      Object.defineProperty(globalThis, key, { value, configurable: true });
+      restore.push(() => {
+        if (before) Object.defineProperty(globalThis, key, before);
+        else Reflect.deleteProperty(globalThis, key);
+      });
+    }
+    expect(canPrefetch()).toBe(false);
+    connection.downlink = 1.51;
+    expect(canPrefetch()).toBe(true);
+    for (const name of ["3g", "2g", "slow-2g"]) {
+      connection.effectiveType = name;
+      expect(canPrefetch()).toBe(false);
+    }
+    connection.effectiveType = "4g";
+    connection.saveData = true;
+    expect(canPrefetch()).toBe(false);
+    delete network.connection;
+    expect(canPrefetch()).toBe(true);
+    network.onLine = false;
+    expect(canPrefetch()).toBe(false);
+    network.onLine = true;
+    page.hidden = true;
+    expect(canPrefetch()).toBe(false);
+    page.hidden = false;
+    location.search = "?prefetch=0&prefetch=1";
+    expect(canPrefetch()).toBe(false);
+    location.search = "?prefetch=1&prefetch=0";
+    expect(canPrefetch()).toBe(true);
+  } finally {
+    for (const undo of restore.reverse()) undo();
+  }
+});

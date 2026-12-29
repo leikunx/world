@@ -28,3 +28,14 @@ test("actor overrides and the four engine merges keep their original order", () 
   expect(chunk("/data/survey/nanqiang-square.json", graph)).toBe("navigation");
   expect(chunk("/src/market.ts", graph)).toBe("commercial");
 });
+
+test("the shared part scheduler stays in the campus chunk with the local resource loader", () => {
+  const graph = { getModuleIds: () => [].values(), getModuleInfo: () => null };
+  const chunk = engineChunks();
+  expect(chunk("/frontend-web-ux/src/resources.ts", graph)).toBe("campus");
+  for (const root of ["/services-libraries", "/node_modules/@libraries"]) {
+    expect(chunk(root + "/city-runtime/src/resource-parts.ts", graph)).toBe("campus");
+    expect(chunk(root + "/city-runtime/src/resources.ts", graph)).toBeUndefined();
+  }
+  expect(chunk("/some-package/src/resource-parts.ts", graph)).toBeUndefined();
+});

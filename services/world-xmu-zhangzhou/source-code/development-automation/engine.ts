@@ -61,6 +61,8 @@ export function engineChunks(): GetManualChunk {
     if (/frontend-web-ux\/src\/(hills|sport-model|tennis)\.ts$/.test(id)) return "campus";
     if (/frontend-web-ux\/src\/(teaching-courts|moon|yulan|cui|islet|north-quarter)\.ts$/.test(id))
       return "navigation";
+    // Keep the shared scheduler beside the resource loader on the first visit.
+    if (id.endsWith("/city-runtime/src/resource-parts.ts")) return "campus";
     if (
       id.match(
         /frontend-web-ux\/src\/(college-massing|south-refectory|theatre|foothill-sites|library|architecture|court-facades|residential-sites|residential-fronts|beds|colleges|music|landmarks|gym|reading-room|north-hall|threshold|residences|kit|profile-geometry|survey|districts|resources|runs|finishes)\.ts$/,
