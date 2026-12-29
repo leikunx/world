@@ -112,3 +112,19 @@ const sitemap = sitemapXml(origin, ["/", "/map?mode=overview"]);
 ```
 
 Pass the validated site origin without a trailing slash and the site's public paths with a leading slash. Supply URL-encoded paths before XML escaping. The formatter preserves their order, spelling and duplicates, and escapes XML text once. The robots file ends in a newline. Append a newline to the sitemap if the service requires it. Write both strings in the service's build step.
+
+## Compile and check a Sculta kit
+
+Use this entry point in the build process only. Keep `sculta-3d` and `@gltf-transform/core` in the service that owns the source models.
+
+```ts
+import { loadSculta } from "sculta-3d";
+import { NodeIO } from "@gltf-transform/core";
+import { compileSculta } from "@libraries/development-automation/sculta";
+
+const { bytes, count } = await compileSculta(() => Bun.file(path).text(), loadSculta, NodeIO);
+```
+
+The compiler reads the source inside a new session, evaluates it in strict mode using metres and rejects approximate booleans or invalid solids. It checks the exported node count, looks up each part by name and compares the first primitive's position bounds with its Z-up dimensions converted to Y-up. The tolerance is 0.00001 metres per axis.
+
+The session is released on success or failure. The returned GLB is a copy. The service decides when to compile, where to write the output and how to check its own geometry and package the bytes for the client.
