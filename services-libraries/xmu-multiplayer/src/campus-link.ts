@@ -215,28 +215,53 @@ export class CampusLink {
   private initialName?: string;
   private inactive = false;
   private background?: number;
+  private show?: () => void;
+  private returnedAt = -Infinity;
   private play?: Play;
   start(initialName?: string, play?: Play) {
     this.initialName = initialName;
     this.play = play;
     this.canStore = !play || !this.enabled;
+    let activation: number | undefined;
     const refresh = (retry = false) => {
+      if (this.gone || document.hidden || !navigator.onLine) {
+        clearTimeout(activation);
+        activation = undefined;
+      }
       if (this.inactive) return;
       clearTimeout(this.background);
       if (this.gone || !navigator.onLine) this.disconnect();
       else if (document.hidden) {
-        // The browser hides one tab before the next login. Retain its
-        // seat briefly without sending movement. Closing is immediate.
-        if (play && this.connected)
+        // The server can have accepted this socket before the browser has
+        // delivered its hello. Closing on hide can leave the same player
+        // with no connection. Keep this socket like an established one.
+        if (play && this.socket)
           this.background = window.setTimeout(() => this.disconnect(), 30000);
         else this.disconnect();
-      } else this.reconnect(retry);
+      } else {
+        this.show?.();
+        this.show = undefined;
+        this.reconnect(retry);
+      }
     };
     const foreground = () => {
-      if (this.inactive && !document.hidden && !this.gone && navigator.onLine) {
+      if (
+        !this.inactive ||
+        document.hidden ||
+        this.gone ||
+        !navigator.onLine ||
+        activation !== undefined
+      )
+        return;
+      // A tab shown only while cycling through other tabs must not take the
+      // seat and then disappear. Coalesce focus and visibility for an already
+      // paused page only. First entry and a still-active socket do not wait.
+      activation = window.setTimeout(() => {
+        activation = undefined;
+        if (!this.inactive || document.hidden || this.gone || !navigator.onLine) return;
         this.inactive = false;
-        this.reconnect();
-      }
+        void this.reconnect();
+      }, 100);
     };
     if (play) {
       window.addEventListener("focus", foreground);
@@ -249,6 +274,9 @@ export class CampusLink {
       window.addEventListener("keydown", interact, true);
     }
     document.addEventListener("visibilitychange", () => {
+      // An old socket may look live on return while its close is queued.
+      // Keep this *one* foreground action tied to that exact socket.
+      this.returnedAt = play && this.socket && !document.hidden ? performance.now() : -Infinity;
       foreground();
       refresh();
     });
@@ -281,6 +309,9 @@ export class CampusLink {
     this.clearReceipts();
     this.cancelMove();
     this.round++;
+    this.returnedAt = -Infinity;
+    this.show?.();
+    this.show = undefined;
     this.joining = false;
     clearTimeout(this.retry);
     this.socket?.close(1000);
@@ -361,6 +392,13 @@ export class CampusLink {
             this.initialName = undefined;
             clearTimeout(this.retry);
             if (this.play) {
+              // A background handshake may hold the seat, never start play
+              // or restore an old snapshot behind the foreground player's back.
+              while (document.hidden && ticket === this.round)
+                await new Promise<void>((shown) => {
+                  this.show = shown;
+                });
+              if (ticket !== this.round) return;
               await this.play.resume(() => ticket === this.round);
               if (ticket !== this.round) return;
             }
@@ -452,11 +490,20 @@ export class CampusLink {
       socket.onclose = (e) => {
         if (ticket !== this.round) return;
         if (e.code === 4002) {
+          const returning =
+            this.play &&
+            !document.hidden &&
+            document.hasFocus() &&
+            performance.now() - this.returnedAt < 1500;
           this.inactive = !!this.play;
           this.canStore = !this.inactive;
           this.disconnect();
           this.watch("另一页在线");
           this.play?.pause();
+          if (returning) {
+            this.inactive = false;
+            void this.reconnect();
+          }
           return;
         }
         this.again(ticket, e.code === 4013 ? 30000 : 0);

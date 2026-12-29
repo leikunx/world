@@ -261,6 +261,92 @@ test("if a new tab cannot load the social module, only the original page can sav
   }
 });
 
+test("a hidden handshake keeps one real seat and a queued close cannot lock both pages", async ({
+  page,
+  context,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(95000);
+  const visitor = await browser.newPage({ baseURL });
+  const other = await context.newPage();
+  const spectator = watch(visitor);
+  const visible = async (page: Page, show: boolean) => {
+    if (show) await page.bringToFront();
+    await page.evaluate((hidden) => {
+      Object.defineProperty(document, "hidden", { value: hidden, configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, !show);
+  };
+  let releaseClose: (() => void) | undefined, releaseHello: (() => void) | undefined;
+  const closes: number[] = [];
+  // Both connections use the real server. Only the delivery of two browser
+  // events is deferred so the foreground change falls between them.
+  let first = true;
+  await page.routeWebSocket("**/api/campus/live*", (client) => {
+    const upstream = client.connectToServer();
+    if (!first) return;
+    first = false;
+    upstream.onClose((code, reason) => {
+      if (code === 4002) releaseClose = () => void client.close({ code, reason });
+      else void client.close({ code, reason });
+    });
+  });
+  await other.routeWebSocket("**/api/campus/live*", (client) => {
+    const upstream = client.connectToServer();
+    upstream.onMessage((frame) => {
+      if (JSON.parse(String(frame)).type === "hello") releaseHello = () => client.send(frame);
+      else client.send(frame);
+    });
+    client.onClose((code, reason) => {
+      closes.push(code ?? 0);
+      void upstream.close({ code, reason });
+    });
+  });
+  try {
+    await play(visitor);
+    await expect(active(visitor)).toHaveText("1 在线", { timeout: 25000 });
+    await play(page);
+    await expect(active(page)).toHaveText("2 在线", { timeout: 25000 });
+    await expect.poll(() => spectator.actors().at(-1)?.length).toBe(1);
+    const [id] = spectator.actors().at(-1)!;
+    const start = spectator.frames.length;
+    await page.keyboard.press("e");
+    await expect.poll(async () => (await stored(page))?.state?.driving).toBe(true);
+    await visible(page, false);
+    await play(other);
+    await expect.poll(() => !!releaseHello && !!releaseClose, { timeout: 20000 }).toBe(true);
+    await visible(other, false);
+    releaseHello!();
+    // The observer receives a membership update within one second if a
+    // premature client close has actually removed this player.
+    await expect(other.locator("#save")).toBeDisabled();
+    await page.waitForTimeout(1250);
+    expect(closes).toEqual([]);
+    await expect(active(visitor)).toHaveText("2 在线");
+    await visible(page, true);
+    releaseClose!();
+    await expect(paused(other)).toBeVisible();
+    await expect(active(page)).toHaveText("2 在线");
+    await expect(paused(page)).toHaveCount(0);
+    await expect(page.locator("#save")).toBeEnabled();
+    await page.keyboard.press("e");
+    await expect.poll(async () => (await stored(page))?.state?.driving).toBe(false);
+    for (const frame of spectator.frames.slice(start)) {
+      if (frame.type === "total") expect(frame.count).toBe(2);
+      if (frame.type === "peers") expect(frame.actors.map((a) => a.id)).toEqual([id]);
+    }
+    await other.close();
+    await expect(active(visitor)).toHaveText("2 在线");
+    await page.close();
+    await expect(active(visitor)).toHaveText("1 在线");
+    expect(spectator.errors).toEqual([]);
+  } finally {
+    if (!other.isClosed()) await other.close();
+    await visitor.close();
+  }
+});
+
 test("a refused or pending login cannot gain write access via solo or reload", async ({
   page,
   context,
