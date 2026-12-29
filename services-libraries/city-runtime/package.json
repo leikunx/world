@@ -15,7 +15,8 @@
     "./planar": "./src/planar.ts",
     "./mesh": "./src/mesh.ts",
     "./foliage": "./src/foliage.ts",
-    "./grain": "./src/grain.ts"
+    "./grain": "./src/grain.ts",
+    "./contact": "./src/contact.ts"
   },
   "files": [
     "src",

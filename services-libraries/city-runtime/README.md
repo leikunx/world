@@ -52,3 +52,19 @@ leaves.addTo(group, material);
 ```
 
 Pass a shared clock uniform with a mutable `value`. Use `"instance"` for a wind field anchored in instanced geometry. The optional final tree arguments are willow, low detail, lean and base elevation. Keep the seed, placement, distance thresholds, bark finish and material ownership in the world. Dispose of the material and its map when no longer shared.
+
+## Ground contact
+
+Use `contactField` from `@libraries/city-runtime/contact` for a world-aligned, single-channel texture. Pass the world's own Three.js classes and constants. The draw callback receives a pose and a reusable brush. Pass a third argument `(pose) => boolean` to restrict extra detail to a region. Without this predicate, the extra painter runs on every redraw. It has its own stable brush, so wrapping a method there leaves the base pass alone.
+
+```ts
+import { contactField } from "@libraries/city-runtime/contact";
+import { DataTexture, LinearFilter, RedFormat, Vector2 } from "three";
+
+const field = contactField<Pose, Lot>({ DataTexture, LinearFilter, RedFormat, Vector2 }, (p, shade) => {
+  for (const h of nearby(p)) shade.house(h, 0.5);
+});
+field.update(pose);
+```
+
+Bind `field.origin` and `field.texture` by reference. The texture covers 100 metres at four pixels per metre. An 11 metre change along either horizontal axis refreshes the field relative to its floored centre. Call `field.update(pose, extra, true)` to repaint new geometry sooner. `shade.spot(x, z, radius, strength, depth?, angle?)` draws a rotated ellipse in metres and radians. A lot supplies x, z, width, depth and angle. Keep the heights, placement, visibility tests and strengths in the host. Dispose of the texture with the scene.
