@@ -18,7 +18,8 @@
     "./grain": "./src/grain.ts",
     "./contact": "./src/contact.ts",
     "./finishes": "./src/finishes.ts",
-    "./page.css": "./src/page.css"
+    "./page.css": "./src/page.css",
+    "./sun": "./src/sun.ts"
   },
   "files": [
     "src",

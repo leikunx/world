@@ -1,4 +1,5 @@
 import * as T from "three";
+import { sunShadows } from "@libraries/city-runtime/sun";
 import { contact } from "./contact";
 import { grain, surfaces } from "./finishes";
 
@@ -51,34 +52,15 @@ export function daylight(scene: T.Scene, renderer: T.WebGLRenderer, lightweight:
   sky.renderOrder = -10;
   sky.frustumCulled = false;
   scene.add(sky);
-  const reach = lightweight ? 34 : 43,
-    map = lightweight ? 1024 : 2048;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = T.PCFShadowMap;
-  renderer.shadowMap.autoUpdate = false;
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(map, map);
-  Object.assign(sun.shadow.camera, {
-    left: -reach,
-    right: reach,
-    bottom: -reach,
-    top: reach,
-    near: 8,
-    far: 146,
+  const focus = sunShadows(renderer, sun, sunVector, {
+    filter: T.PCFShadowMap,
+    lightweight,
+    reach: lightweight ? 34 : 43,
+    step: 5,
   });
-  sun.shadow.camera.updateProjectionMatrix();
-  sun.shadow.bias = -0.00022;
-  sun.shadow.normalBias = 0.033;
-  sun.shadow.radius = 2.16;
-  const anchor = new T.Vector3(1e4, 1e4, 1e4);
   function update(eye: T.Vector3, force = false) {
     sky.position.copy(eye);
-    if (force || anchor.distanceToSquared(eye) > 25) {
-      anchor.copy(eye);
-      sun.target.position.set(Math.round(eye.x / 2) * 2, 0, Math.round(eye.z / 2) * 2);
-      sun.position.copy(sun.target.position).addScaledVector(sunVector, 77);
-      renderer.shadowMap.needsUpdate = true;
-    }
+    focus(eye, force);
   }
   return { noise, material, update, sky, sun, skyLight, ground };
 }

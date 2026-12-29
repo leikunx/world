@@ -105,3 +105,20 @@ Import the base styles at the start of the service stylesheet linked in the page
 ```
 
 These global rules are for a viewport-filling game. They reset page margins and scrolling, size the `#city` canvas, hide `#waiting` when its hidden attribute is set, and style buttons, dialogs and guide credits. Set the theme and pressed state, dialog backdrop, notices and route-specific controls locally. Keep standalone map and identity pages on their existing stylesheets.
+
+## Focus a moving sun shadow
+
+```ts
+import { sunShadows } from "@libraries/city-runtime/sun";
+import { PCFShadowMap } from "three";
+
+const focus = sunShadows(renderer, sun, direction, {
+  filter: PCFShadowMap,
+  lightweight,
+  reach: lightweight ? 20 : 30,
+  step: 4,
+});
+focus(camera.position, sceneryChanged, groundHeight);
+```
+
+Pass a directional light with its target in the scene and a unit vector towards the sun. Create one tracker per light. The camera covers twice the reach in each direction at 1,024 or 2,048 pixels per side. Automatic shadow updates are disabled. A move beyond the step in three dimensions or a forced update snaps the target to a two-unit horizontal grid and rounds the ground height to the nearest unit. The default ground height is zero. Force an update when geometry or the light direction changes. Move the sky with the camera separately on every frame.
