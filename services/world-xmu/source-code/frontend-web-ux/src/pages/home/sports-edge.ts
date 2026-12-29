@@ -15,33 +15,28 @@ const start = 92,
   end = 315,
   roadLimit = 0,
   terraceLimit = 11.2;
-const vergeProfiles = new WeakMap<HeightAt, Float64Array>();
 
 // The mapped ten-metre road tapers into the track-side verge near v=245.
 const crestAt = (v: number) => 3.58 - 0.83 * clamp01((v - 92) / 153);
 
-function vergeHeight(v: number, sample: HeightAt) {
-  let profile = vergeProfiles.get(sample);
-  if (!profile) {
-    profile = new Float64Array((end - start) / sportsEdgeStep + 1);
-    for (let i = 0; i < profile.length; i++) {
-      const station = start + i * sportsEdgeStep;
-      const crest = crestAt(station);
-      let mean = 0;
-      // A sparsely sampled shoulder aliases the diagonal survey triangles.
-      // Average across two local fold periods while keeping the road grade.
-      for (let j = -8; j <= 8; j++) {
-        mean += (9 - Math.abs(j)) * sample(...sportsPoint(crest, station + j * 0.75));
-      }
-      profile[i] = mean / 81;
-    }
-    // The source grid is fixed for the visit. Render, paving and collision
-    // can share the same short profile without resampling on every query.
-    vergeProfiles.set(sample, profile);
+// The opening tile and the full district write into the same height buffer.
+// A sampler's identity cannot identify its contents. Only read the two
+// stations bracketing this vertex, never the unloaded end of the road.
+function crestHeight(station: number, sample: HeightAt) {
+  const crest = crestAt(station);
+  let mean = 0;
+  for (let j = -8; j <= 8; j++) {
+    mean += (9 - Math.abs(j)) * sample(...sportsPoint(crest, station + j * 0.75));
   }
+  return mean / 81;
+}
+
+function vergeHeight(v: number, sample: HeightAt) {
   const t = (v - start) / sportsEdgeStep;
   const i = Math.floor(t);
-  return profile[i]! + (profile[i + 1]! - profile[i]!) * (t - i);
+  const station = start + i * sportsEdgeStep;
+  const a = crestHeight(station, sample);
+  return a + (crestHeight(station + sportsEdgeStep, sample) - a) * (t - i);
 }
 
 function sportsEdgeVertex(x: number, z: number, sample: HeightAt) {
