@@ -141,3 +141,29 @@ dress(group);
 Create the dresser once per decoded Three.js group. Supply the service's own constructors and material selector. Keep decoding, retries, shaders and the timing of decoration local to the service. Each part name must match a mesh in the kit. Its instances share that mesh's geometry, take their positions in group space, and use a uniform scale and a heading in radians. A flipped part turns half a revolution around local X.
 
 The first occurrence of each part determines draw order. Repeated calls skip groups marked with `userData.trim`. Complete the mounts before dressing. A missing part throws and can leave a partially decorated group marked as trimmed. Rebuild that group before retrying with a corrected kit. Dispose shared geometries and materials only when no group still uses them.
+
+## Project ripples from a shared reflection target
+
+```ts
+import { waterMirror, waterShaders } from "@libraries/city-runtime/water";
+import { DoubleSide, PlaneGeometry, Matrix4, Group, ShaderMaterial } from "three";
+import { Reflector } from "three/addons/objects/Reflector.js";
+
+const { mirror, uniforms, project } = waterMirror(
+  { PlaneGeometry, Matrix4, Group, Reflector }, noise, sunVector, mobile,
+);
+const material = new ShaderMaterial({
+  side: DoubleSide,
+  uniforms,
+  ...waterShaders({
+    depth: "1.5",
+    tint: "vec3(.04,.13,.12)",
+    fogColor: "vec3(.7,.8,.8)",
+    fogAmount: "smoothstep(30.,180.,distance(cameraPosition,p))",
+  }),
+});
+```
+
+Create one mirror per surface that needs an independent view. Use world-space vertex positions and a normalized sun vector. Set `uniforms.t.value` in seconds even on frames that reuse the last image. The service positions the mirror, updates the camera and mirror world matrices, hides the surface, then calls `project(renderer, scene, camera)`. Restore visibility and any cropped viewport in a `finally` block. Reuse the projection and texture uniform objects when a second material borrows this view.
+
+Supply static GLSL expressions for depth, tint, fog color and fog amount. Use a literal, function call or parenthesized expression for depth. An optional `swell` expression adds a slope before the five short waves. An optional `floatUniform` names an additional scalar, which the caller also supplies to the shader material. Keep water levels, fog, refresh timing and alternate camera selection in the service. Dispose the mirror, geometry and material when the scene no longer uses them.

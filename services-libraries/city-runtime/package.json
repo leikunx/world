@@ -20,7 +20,8 @@
     "./finishes": "./src/finishes.ts",
     "./page.css": "./src/page.css",
     "./sun": "./src/sun.ts",
-    "./fixtures": "./src/fixtures.ts"
+    "./fixtures": "./src/fixtures.ts",
+    "./water": "./src/water.ts"
   },
   "files": [
     "src",
