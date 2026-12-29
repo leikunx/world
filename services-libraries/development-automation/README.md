@@ -60,6 +60,19 @@ Register each locally started server immediately, before starting the next one. 
 
 Run `bun test tests/ios-simulator.test.ts` for the in-memory contract. It uses a fake executor and needs no Apple SDK.
 
+### Capture Safari diagnostics
+
+If the suite uses ten-minute boot and XCTest limits and a 90-second Safari startup limit, import `safariXcrun` from the same subpath. Pass a launcher that owns the working directory and the service environment.
+
+```ts
+const run = safariXcrun((args, options) =>
+  Bun.spawn(["xcrun", ...args], { cwd: work, env, ...options }),
+);
+const runtime = await iosRuntime(run, { minimum: 26, override });
+```
+
+The runner drains both captured streams before deciding whether boot migration failed. A terminated Safari launch or URL open may still result in a page visit. The runner logs the timeout and returns an empty string. Keep visit detection, retries and reload assertions in the site. Use a separate runner for different timeouts or error handling. The in-memory tests in `tests/ios-safari.test.ts` use synthetic streams and never launch a process.
+
 ## Run a local Vite server with a separate API
 
 Import `serveDevelopment` from `@libraries/development-automation/dev-server`. The service starts its own API and supplies the Vite factory and the API's stop callback. Keep the local host, ports, options and shutdown flags in the service.

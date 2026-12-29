@@ -125,3 +125,61 @@ export async function withTestPhone(run: Xcrun, scenario: (phone: TestPhone) => 
   }
   if (failure) throw failure.error;
 }
+
+type Output = "pipe" | "inherit";
+type SpawnXcrun = (
+  args: string[],
+  options: { stdout: Output; stderr: Output; timeout: number | undefined },
+) => {
+  readonly stdout: ReadableStream<Uint8Array> | undefined;
+  readonly stderr: ReadableStream<Uint8Array> | undefined;
+  readonly exited: Promise<number>;
+  readonly signalCode: string | null;
+};
+
+// Use only for suites with the same migration checks and Safari timeout policy.
+// The caller owns the process, environment and evidence that Safari actually visited.
+export function safariXcrun(spawn: SpawnXcrun): Xcrun {
+  return async (args, capture = false) => {
+    const opening = args[0] === "simctl" && args[1] === "openurl";
+    const booting = args[0] === "simctl" && args[1] === "bootstatus";
+    const launching = args[0] === "simctl" && args[1] === "launch";
+    const child = spawn(args, {
+      stdout: capture || booting ? "pipe" : "inherit",
+      stderr: opening || launching || booting ? "pipe" : "inherit",
+      // A stuck boot or launch must still reach the device cleanup in finally.
+      timeout: booting
+        ? 600_000
+        : opening || launching
+          ? 90_000
+          : args[0] === "xcodebuild"
+            ? 600_000
+            : undefined,
+    });
+    const [text, issue, status] = await Promise.all([
+      child.stdout ? new Response(child.stdout).text() : "",
+      child.stderr ? new Response(child.stderr).text() : "",
+      child.exited,
+    ]);
+    if (booting) {
+      console.log(text.trim());
+      if (issue) console.error(issue.trim());
+      if (/Status=3,\s*isTerminal=YES|Data Migration Failed/i.test(text + issue))
+        throw Error("Simulator migration failed");
+    }
+    // Bun terminates a child at its time limit. A timed-out Safari command
+    // can still have delivered the URL. Never treat it as a successful visit.
+    if (
+      (opening || launching) &&
+      (child.signalCode === "SIGTERM" || /NSPOSIXErrorDomain, code=60/.test(issue))
+    ) {
+      console.warn("Cold Safari timeout", args[1], child.signalCode ?? issue.trim());
+      return "";
+    }
+    if (status || child.signalCode)
+      throw Error(
+        "Failed to run xcrun " + args[0] + " " + args[1] + " " + (child.signalCode ?? issue.trim()),
+      );
+    return text.trim();
+  };
+}
