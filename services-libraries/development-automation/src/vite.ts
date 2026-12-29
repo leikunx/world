@@ -33,3 +33,21 @@ export function clientBuildOptions(outDir: string) {
     chunkSizeWarningLimit: 99,
   };
 }
+
+type EntryHandler = (request: { url?: string }, response: unknown, next: () => void) => void;
+
+export function mapPageEntry(name: string, site: string) {
+  return {
+    name,
+    transformIndexHtml: (html: string) => html.replaceAll("%ORIGIN%", site),
+    configureServer(server: { middlewares: { use(handler: EntryHandler): unknown } }) {
+      server.middlewares.use((req, _res, next) => {
+        if (req.url && /^\/map(?:\.html)?(?:\?|$)/.test(req.url))
+          req.url = req.url.replace(/^\/map(?:\.html)?/, "/index.html");
+        if (req.url && /^\/sky-view\/?(?:\?|$)/.test(req.url))
+          req.url = req.url.replace(/^\/sky-view\/?/, "/white.html");
+        next();
+      });
+    },
+  };
+}

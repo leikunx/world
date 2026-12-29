@@ -144,3 +144,9 @@ const options = {
 Pass the absolute service root. The page root is its `source-code/frontend-web-ux` directory. The configuration uses Vite's multi-page mode, disables external config and environment files, and resolves only the bare `three` import to the service's own Three.js source entry. Omit the second argument for the default resolver. Supply `preserveSymlinks`, `dedupe` or extra `alias` rules only where the service needs them.
 
 Create fresh options per build or dev server. Pass a dedicated output directory because Vite empties it on build. The build targets ES2022 with asset inlining off. The chunk warning at 99 kB does not enforce the file budget. Keep each service's own final check for all files under 100,000 bytes, including compressed variants. The service owns plugins, entries, manual chunks, preload rules, hosts and ports.
+
+### Map and sky view entries
+
+For services with `index.html` and `white.html`, add `mapPageEntry("map-entry", site)` from `@libraries/development-automation/vite` after the service's asset plugins. Pass the same origin used to build canonical links. The plugin replaces every `%ORIGIN%` in the HTML.
+
+In development, `/map` and `/map.html` select `/index.html`. Both `/sky-view` and `/sky-view/` select `/white.html`. Query strings pass through unchanged. The middleware leaves other URLs alone and calls the next handler once. Keep the Rollup inputs, API proxy, production routes and any redirects in the service.
