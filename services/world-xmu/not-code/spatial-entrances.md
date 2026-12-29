@@ -21,6 +21,25 @@
 
 直接访问与起步点一致。引导位置不同的有 6 条，包括 097 和五个银行、超市入口。后五个目标 p389957、p389959、p391225、p389958、p391226 直接落在支撑层 1。落脚高度与底层地形差超过 0.01 米的共 9 个独立键，最大为 p389958 的约 1.055 米。取高时应保留独立支撑层。`deckLevel` 为空表示未命中该类支撑，需结合地面、隧道和天桥状态判断。
 
+## 同一平面位置能查到几层
+
+用 [412d850bb 的游戏场景](https://github.com/leikunx/world/tree/412d850bb/services/world-xmu/source-code/frontend-web-ux)复核两种细节。按 374 条可定位记录逐项检查，保留别名，跳过 7 张资料卡。下表的多层指同一 X,Z 有两个或更多不同层号的返回值。最后一列只对多层结果按 X,Z 去重。
+
+| 对照位置                                          | 已查记录 | 多层记录 | 仅上层记录 | 多层位置 |
+| ------------------------------------------------- | -------: | -------: | ---------: | -------: |
+| 图签 label                                        |      374 |        8 |          1 |        6 |
+| 静态目录 raw                                      |      342 |        0 |          1 |        0 |
+| 快照入口 snapshot                                 |      374 |        0 |          0 |        0 |
+| 起步 start、引导终点 guided、直接访问 direct 各自 |      374 |        0 |          0 |        0 |
+| 引导目标朝向点 guidedFacing                       |      172 |        3 |          0 |        2 |
+| 直接访问朝向点 directFacing                       |      172 |        4 |          0 |        3 |
+
+- 080 的图签高度 15.55 来自地点快照。用它的 X,Z 查游戏支撑，一至三层分别为 16.1745、20.0445、24.2945 游戏米。起步点未命中这些支撑。[实拍中可辨的底层入口和上行近段](思明坡梯实景/芙蓉入口近景.md)另核，不从游戏楼层反推现场高度。
+- 074 艺术学院的图签和静态步行点均只查到二层支撑 22.28。起步点在别处。没有命中默认支撑时仍可能有地面。
+- 097 的引导朝向点指向室外起点，直接访问的朝向点却能查到一层和二层，分别为 21.21 和 24.89。两个朝向点均取自相应 `walkTarget` 的 `entrance` 字段，不用于放置角色。
+
+`--levels` 按 [WalkSurfaces.sample](../source-code/frontend-web-ux/src/pages/home/walk-surfaces.ts) 的默认查询取室外 0 或首层 1 中的一项，再逐层独立查 [2 至 8](../source-code/backend-service/save.ts)。它只保留每次查询实际命中的支撑，未枚举同层的所有重叠构件。仅上层表示没有默认命中而有上层命中。两档逐项一致才输出。无筛选时默认列出命中上层的点，加地点或 `--all` 可看空结果。此检查无法证明支撑可达、角色已到指定层或某个图签代表现场入口。
+
 ## 复核方式
 
 从 `services/world-xmu` 运行[只读脚本](../source-code/terrain/tests/spatial-entrances.mjs)。无参数只报汇总。可按原归组、独立地点编号或入口键筛选。加 `--place` 在内存中核对两档落脚，加 `--all` 输出所有比对行。比对器不写存档，也不更改测试基准。
@@ -29,5 +48,6 @@
 bun --no-env-file source-code/terrain/tests/spatial-entrances.mjs
 bun --no-env-file source-code/terrain/tests/spatial-entrances.mjs --place 080 097 099 357
 bun --no-env-file source-code/terrain/tests/spatial-entrances.mjs --place --all
+bun --no-env-file source-code/terrain/tests/spatial-entrances.mjs --levels 074 080 097
 bun --no-env-file test './source-code/terrain/tests/spatial-entrances.test.mjs'
 ```

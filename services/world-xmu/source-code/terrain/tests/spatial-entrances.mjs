@@ -1,5 +1,6 @@
 // Offline cross-check only. Never use the map label or an archive card as a door.
 import { readFileSync } from "node:fs";
+import { isDeepStrictEqual } from "node:util";
 import base from "../../../test/dataset/索引.json";
 import additions from "../../../test/dataset/增补索引.json";
 import markers from "../../../data/survey/xmu-map/places.json";
@@ -56,6 +57,9 @@ export function entries(records = dataset()) {
     const p = targets.get(resolved);
     if (!p) throw Error("Unresolved key " + key);
     const snapshot = pair(anchor.步行入口);
+    const label = anchor.图签位置;
+    if (!Array.isArray(label) || label.length !== 3 || ![...label].every(Number.isFinite))
+      throw Error("Invalid label " + key);
     const raw = original.has(key) ? pair(original.get(key).walk) : null;
     const record = {
       group: anchor.group,
@@ -63,6 +67,7 @@ export function entries(records = dataset()) {
       key,
       resolved,
       grade: anchor.等级,
+      label: [...label],
       raw,
       snapshot,
       rawToSnapshotM: raw ? gap(raw, snapshot) : null,
@@ -71,13 +76,16 @@ export function entries(records = dataset()) {
     };
     if (record.sourceOnly) return { ...record, current: null };
     const start = xz(walkStart(p));
-    const target = walkTarget(p);
+    const target = walkTarget(p),
+      visit = walkTarget(p, true);
     const guided = xz(target),
-      direct = xz(walkTarget(p, true));
+      direct = xz(visit);
     const current = {
       start,
       guided,
       direct,
+      guidedFacing: target.entrance ? xz(target.entrance) : null,
+      directFacing: visit.entrance ? xz(visit.entrance) : null,
       reference: target.reference?.label ?? null,
       snapshotToStartM: gap(snapshot, start),
       guidedToStartM: gap(guided, start),
@@ -124,6 +132,64 @@ export async function landings(rows) {
   return checks;
 }
 
+// sample(..., 0) already chooses one result from the exterior and first floor.
+// Query upper floors separately. Do not replace a missing floor with terrain.
+export function deckColumn(walks, point) {
+  const [x, z] = pair(point);
+  const levels = [];
+  for (const query of [0, 2, 3, 4, 5, 6, 7, 8]) {
+    const hit = walks.sample(x, z, query);
+    if (!hit) continue;
+    if (
+      !Number.isFinite(hit.y) ||
+      (query === 0 ? hit.floor !== 0 && hit.floor !== 1 : hit.floor !== query)
+    )
+      throw Error("Invalid deck result at " + point);
+    levels.push({ floor: hit.floor, y: hit.y });
+  }
+  return levels;
+}
+
+// Compare roles at the same XZ independently of where the character can stand.
+export function deckReport(rows, walks) {
+  const counts = {};
+  const columns = [];
+  for (const { key, current, label, raw, snapshot } of rows) {
+    if (!current) continue;
+    const { start, guided, direct, guidedFacing, directFacing } = current;
+    const points = {
+      label: [label[0], label[2]],
+      raw,
+      snapshot,
+      start,
+      guided,
+      direct,
+      guidedFacing,
+      directFacing,
+    };
+    for (const [role, point] of Object.entries(points)) {
+      if (!point) continue;
+      const hits = deckColumn(walks, point);
+      const count = (counts[role] ??= { checked: 0, multiple: 0, upperOnly: 0 });
+      count.checked++;
+      if (hits.length > 1) count.multiple++;
+      if (hits.length && hits[0].floor > 1) count.upperOnly++;
+      columns.push({ key, role, point, hits });
+    }
+  }
+  return { counts, columns };
+}
+
+async function compareDecks(rows, details) {
+  if (!rows.some((r) => r.current)) return { counts: {}, columns: [] };
+  const { campusGame } = await import("../../frontend-web-ux/tests/campus-fixture");
+  const low = deckReport(rows, campusGame(false).walks);
+  const high = deckReport(rows, campusGame(true).walks);
+  if (!isDeepStrictEqual(low, high)) throw Error("Deck columns differ between detail levels");
+  if (!details) low.columns = low.columns.filter((c) => c.hits.some((h) => h.floor > 1));
+  return low;
+}
+
 export function summary(rows) {
   const active = rows.filter((r) => r.current);
   const offsets = active.map((r) => r.current.snapshotToStartM);
@@ -146,7 +212,7 @@ export function summary(rows) {
 
 if (import.meta.main) {
   const args = process.argv.slice(2);
-  const selected = args.filter((s) => !["--all", "--place"].includes(s));
+  const selected = args.filter((s) => !["--all", "--place", "--levels"].includes(s));
   const rows = entries();
   const match = (r, s) => [r.key, r.group, r.site].includes(s);
   for (const key of selected)
@@ -162,6 +228,9 @@ if (import.meta.main) {
     summary: summary(subset),
     rows: selected.length || args.includes("--all") ? subset : undefined,
     placements: args.includes("--place") ? await landings(subset) : undefined,
+    decks: args.includes("--levels")
+      ? await compareDecks(subset, selected.length > 0 || args.includes("--all"))
+      : undefined,
   };
   console.log(JSON.stringify(result, null, 2));
 }
