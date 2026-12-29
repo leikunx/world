@@ -21,7 +21,8 @@ export function engineChunks(): GetManualChunk {
       id.endsWith("/city-runtime/src/finishes.ts")
     )
       return "terrain";
-    if (id.endsWith("/city-runtime/src/foliage.ts")) return "workshop";
+    if (id.endsWith("/city-runtime/src/foliage.ts") || id.endsWith("/city-runtime/src/workshop.ts"))
+      return "workshop";
     const local = id.split("/frontend-web-ux/src/")[1];
     if (local === "park-paths.ts" || id.endsWith("/data/survey/park.json")) return "park";
     if (local) {

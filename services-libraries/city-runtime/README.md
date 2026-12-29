@@ -167,3 +167,30 @@ const material = new ShaderMaterial({
 Create one mirror per surface that needs an independent view. Use world-space vertex positions and a normalized sun vector. Set `uniforms.t.value` in seconds even on frames that reuse the last image. The service positions the mirror, updates the camera and mirror world matrices, hides the surface, then calls `project(renderer, scene, camera)`. Restore visibility and any cropped viewport in a `finally` block. Reuse the projection and texture uniform objects when a second material borrows this view.
 
 Supply static GLSL expressions for depth, tint, fog color and fog amount. Use a literal, function call or parenthesized expression for depth. An optional `swell` expression adds a slope before the five short waves. An optional `floatUniform` names an additional scalar, which the caller also supplies to the shader material. Keep water levels, fog, refresh timing and alternate camera selection in the service. Dispose the mirror, geometry and material when the scene no longer uses them.
+
+## Build shells and hang signs
+
+```ts
+import { createWorkshop, createSignRenderer, type Sign } from "@libraries/city-runtime/workshop";
+import { CanvasTexture, Group, Mesh, MeshLambertMaterial, PlaneGeometry, SRGBColorSpace } from "three";
+import { Batch } from "./mesh";
+
+class Work extends createWorkshop<"beam" | "post">(Batch, Group) {}
+const hang = createSignRenderer<Sign>(
+  { CanvasTexture, SRGBColorSpace, Mesh, PlaneGeometry },
+  {
+    key: ({ label, dark, width, height }) => JSON.stringify([label, dark, width, height]),
+    style: () => ({ resolution: 320, color: "#fed", background: "#321" }),
+    material: (_, map) => new MeshLambertMaterial({ map }),
+  },
+);
+
+const work = new Work();
+work.plaque("A", [0, 2, 0], 0, 1.5, 0.4);
+const group = work.build("entrance", wallMaterial);
+hang(group);
+```
+
+Use the local Batch from `meshPrimitives` and the service's Three.js constructors. A plaque adds a solid backing to the shell and records the text plane. For lettering on another surface, add a sign directly to `work.signs` and omit the background in `style`. The resolution sets the longer edge in pixels. Supply an optional CSS font family list for the lettering. Choose transparency and depth writing in `material`.
+
+Finish adding parts and signs before building. The group shares both arrays with the workshop. Call `hang` only when the text is needed. It caches one material per local key across groups, so include every property that should produce distinct lettering. Groups with signs are marked `lettered` before drawing. Rebuild a partially decorated group after a paint error. Keep the cache local to a scene or world and dispose shared materials and textures only after their last use.
