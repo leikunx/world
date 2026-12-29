@@ -2,6 +2,7 @@ import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { CarModel } from "../../../../backend-service/save";
 import { contact, enamel } from "./details";
+import { cars } from "./cars";
 
 // A slow car transfer must not strand a returning driver. Keep one physics
 // pose and the wheelbase of the selected car until its detailed panels arrive.
@@ -11,7 +12,10 @@ export function carPreview(model: CarModel) {
     body = new T.Group();
   car.add(body);
   contact(car, 4.08, 6.66);
-  const paint = new T.MeshPhongMaterial({ color: gt ? 0x076ced : 0xe11615 });
+  const spec = cars[model];
+  const paint = new T.MeshPhongMaterial({
+    color: gt ? 0x076ced : model === "electric" ? 0xe11615 : spec.color,
+  });
   const glass = new T.MeshPhongMaterial({ color: 0x0b1b2a });
   const dark = new T.MeshLambertMaterial({ color: 0x181f29 });
   const alloy = new T.MeshPhongMaterial({ color: 0x9ba5af });
@@ -86,6 +90,8 @@ export function carPreview(model: CarModel) {
       wheels.push(wheel);
     }
   }
+  if (!gt && model !== "electric")
+    car.scale.set(spec.width / 2.02, spec.height / 1.27, spec.length / 4.56);
   return {
     car,
     body,

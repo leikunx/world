@@ -334,9 +334,18 @@ async function start(
       game,
       prepareArrival,
       () => campus.ready(),
-      car.prepare,
+      car,
     ),
     sound = audio((message) => input.notify(message));
+  input.browseCars = async (panel, current) => {
+    // Closing the loading dialog must also unlock quick change, even
+    // when the network has stalled before the showroom module arrived.
+    const closed = new Promise<undefined>((resolve) =>
+      panel.addEventListener("close", () => resolve(undefined), { once: true }),
+    );
+    const showroom = await Promise.race([import("./garage"), closed]);
+    if (showroom && panel.open) return showroom.browse(panel, current, car.prepare, renderer);
+  };
   input.captureClassroomWindow = () =>
     import("./classroom-window").then(({ captureClassroomWindow }) =>
       captureClassroomWindow(scene, renderer),

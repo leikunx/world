@@ -167,6 +167,7 @@ export default defineConfig({
           later("changfeng", ["changfeng"]),
           later("gt3", ["gt3"]),
           later("electric", ["electric-coupe"]),
+          later("garage-car", ["garage-car"]),
           later("moto", ["moto"]),
           later("flight", ["flight-kit"]),
           later("surf", ["surf"]),

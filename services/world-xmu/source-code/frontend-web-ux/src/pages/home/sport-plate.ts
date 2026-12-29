@@ -1,6 +1,6 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import type { CarModel } from "../../../../backend-service/save";
+type CarModel = "gt3" | "electric";
 
 const registrations = { gt3: "闽D·GT911", electric: "闽D·168888" };
 

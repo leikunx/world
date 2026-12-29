@@ -125,6 +125,7 @@ export function prepareModules(
     | "changfeng"
     | "gt3"
     | "electric"
+    | "garage-car"
     | "moto"
     | "flight"
     | "surf"

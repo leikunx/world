@@ -25,7 +25,7 @@ import type { DepartureIssue } from "./ride-journey";
 
 function actors(game: Game): Body[] {
   const car = game.car;
-  const bodies: Body[] = [carBody(car.x, car.z, car.yaw)];
+  const bodies: Body[] = [carBody(car.x, car.z, car.yaw, game.carModel)];
   if (
     game.passengerY === undefined &&
     !game.driving &&
@@ -160,7 +160,7 @@ export async function transit(
   scene.add(group);
   for (const p of stops.values()) game.obstacles.push(...furniture(p));
   if (game.crowd) game.crowd.fleet = fleet;
-  game.coachBlocksCar = (x, z, yaw) => fleet.blocksCar(x, z, yaw);
+  game.coachBlocksCar = (x, z, yaw, model) => fleet.blocksCar(x, z, yaw, model);
   game.passingBus = (x, y, z, fx, fz, rise, ideal) =>
     passingClearance(fleet.buses, x, y, z, fx, fz, rise, ideal);
   game.busAt = (x, z, r, height) => {

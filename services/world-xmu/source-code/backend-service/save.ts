@@ -18,7 +18,38 @@ export const fallGravity = 9.81;
 // Bound the conserved energy so a resumed descent can always be saved again.
 const fallEnergyLimit = 76 ** 2 + 2 * fallGravity * (flightCeiling + 0.15) + 0.01;
 export const fallLimit = Math.sqrt(fallEnergyLimit);
-export type CarModel = "gt3" | "electric";
+// Append only. Car saves use the slug, visiting drivers use a one-based index.
+export const carEditions = [
+  "astrag",
+  "orielle",
+  "lyric",
+  "kestrel",
+  "coralle",
+  "auric",
+  "gale",
+  "rift",
+  "zenit",
+  "tidal",
+  "firecrest",
+  "pulsar",
+  "alba",
+  "sunbay",
+  "cove",
+  "siren",
+  "swift",
+  "mist",
+  "meridian",
+  "nacre",
+  "celadon",
+  "cedar",
+  "arcadia",
+  "solis",
+] as const;
+export type CarEdition = (typeof carEditions)[number];
+export type CarModel = "gt3" | "electric" | CarEdition;
+function isCarModel(id: unknown): id is CarModel {
+  return id === "gt3" || id === "electric" || carEditions.includes(id as CarEdition);
+}
 export const defaultCarModel: CarModel = "gt3";
 // Ground and the entry floor are inferred. Above-grade hints are identifiers,
 // never saved altitudes. The Arts plaza is already one level above the drive.
@@ -108,7 +139,7 @@ export function isSaveData(input: unknown): input is SaveData {
     s.version === 1 &&
     pose(s.player) &&
     pose(s.car) &&
-    (s.carModel === undefined || s.carModel === "gt3" || s.carModel === "electric") &&
+    (s.carModel === undefined || isCarModel(s.carModel)) &&
     typeof s.driving === "boolean" &&
     (s.biking === undefined ||
       (typeof s.biking === "boolean" && (!s.biking || (!s.boating && !s.driving)))) &&

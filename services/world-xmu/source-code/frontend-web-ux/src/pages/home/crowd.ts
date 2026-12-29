@@ -1,4 +1,5 @@
 import type { Fleet } from "./transit-fleet";
+import { carBounds } from "./cars";
 import { angleDiff, clamp, groundLevel, type Game, type Point } from "./game";
 import { terrainHeight, tunnelFloor, tunnelZ } from "./relief";
 import { contactTime, personalRadius as radius, type Body } from "./crowd-contact";
@@ -275,16 +276,18 @@ export class Crowd {
     const live = grounded && !floor;
     const campusStudent = grounded && !game.underground && (!floor || floor === 1);
     const { actor, parked } = this;
+    const bounds = carBounds(game?.carModel ?? "gt3");
+    const reach = bounds.half - bounds.width - 0.01;
     if (live || campusStudent)
       setBody(
         actor,
         game.subject,
-        game.driving ? 1.22 : game.biking ? 0.76 : 0,
-        game.driving ? 1.06 : game.biking ? 0.38 : 0.34,
+        game.driving ? reach : game.biking ? 0.76 : 0,
+        game.driving ? bounds.width : game.biking ? 0.38 : 0.34,
         game.speed,
         game.underground,
       );
-    if (game && !game.driving) setBody(parked, game.car, 1.22, 1.06, 0);
+    if (game && !game.driving) setBody(parked, game.car, reach, bounds.width, 0);
     for (const p of this.people) {
       const { target, route } = p;
       const x = p.x,

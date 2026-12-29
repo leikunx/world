@@ -68,6 +68,7 @@ import {
   type CarModel,
   type SaveData,
 } from "../../../../backend-service/save";
+import { carBounds } from "./cars";
 export { stops };
 export type Point = { x: number; z: number };
 type LandingTarget = Point & { freePin?: boolean };
@@ -113,9 +114,8 @@ const approach = (a: number, b: number, delta: number) => a + clamp(b - a, -delt
 const footSpeed = (sprint: boolean) => (sprint ? 10 : 4.35);
 // Keep the wall test and the slide on the same line, even at very small timesteps.
 const tunnelClearance = 3.54;
-const carHalfWidth = 1.35;
-const carHalfLength = 2.55;
-const carRadius = Math.hypot(carHalfWidth, carHalfLength);
+// Broad-phase bound of the longest four-door, including walking clearance.
+const carRadius = Math.hypot(1.57, 2.87);
 const frontAxle = 0.78;
 const forkLevels = trailLevels(terrainHeight);
 export function groundLevel(x: number, z: number, smooth = false) {
@@ -449,7 +449,7 @@ export class Game {
     specificLocation?: boolean;
   }[] = [];
   kerbHeight?: (x: number, z: number) => number | undefined;
-  coachBlocksCar?: (x: number, z: number, yaw: number) => boolean;
+  coachBlocksCar?: (x: number, z: number, yaw: number, model: CarModel) => boolean;
   busAt?: (x: number, z: number, r: number, height: number) => boolean;
   passingBus?: (
     x: number,
@@ -567,7 +567,18 @@ export class Game {
       this.onBridge
     )
       return false;
-    return distance(this.player, this.car) < 4.95;
+    return distance(this.player, this.car) < 4.95 && this.doorPath(this.player, this.car);
+  }
+  // A clear landing across a thin fence does not make a usable door.
+  // Apply the same segment check when getting in and stepping out.
+  private doorPath(from: Point, to: Point) {
+    const steps = Math.ceil(distance(from, to) / 0.29);
+    for (let i = 1; i < steps; i++) {
+      const x = from.x + ((to.x - from.x) * i) / steps;
+      const z = from.z + ((to.z - from.z) * i) / steps;
+      if (this.hitsObstacle(x, z, 0.164, 0)) return false;
+    }
+    return true;
   }
 
   landmarkDistance(id: number, point: Point = this.subject) {
@@ -599,30 +610,31 @@ export class Game {
   solid(x: number, z: number, r: number, height = 0) {
     return this.collides(x, z, r, height, false);
   }
-  private collides(x: number, z: number, r: number, height: number, allowWater: boolean) {
+  private collides(
+    x: number,
+    z: number,
+    r: number,
+    height: number,
+    allowWater: boolean,
+    driving = this.driving,
+  ) {
     if (this.busAt?.(x, z, r, height)) return true;
     if (height === 0) {
-      if (
-        (this.biking || this.driving) &&
-        !this.flying &&
-        x > 1044 &&
-        z < -270 &&
-        haiyunRoomAt(x, z)
-      )
+      if ((this.biking || driving) && !this.flying && x > 1044 && z < -270 && haiyunRoomAt(x, z))
         return true;
       if (this.footbridge?.obstructs(x, z, r)) return true;
       if (this.walks?.nearby(x, z)) {
         const deck = this.walks.sample(x, z);
-        if ((this.driving || this.biking) && deck) return true;
-        if (this.driving || this.biking) {
+        if ((driving || this.biking) && deck) return true;
+        if (driving || this.biking) {
           const y = groundLevel(x, z);
           if (this.walks.blocked(x, z, y + 0.04, y + 1.8, r)) return true;
         }
       }
-      if (this.driving && onEntranceSteps(x, z, r)) return true;
-      if (mooringBlocked(x, z, r) || (this.driving && dockHeight(x, z) !== undefined)) return true;
+      if (driving && onEntranceSteps(x, z, r)) return true;
+      if (mooringBlocked(x, z, r) || (driving && dockHeight(x, z) !== undefined)) return true;
       if (
-        this.driving &&
+        driving &&
         Math.abs(x - library.x) < library.halfWidth + r &&
         z > library.z &&
         z < library.z + library.lower.first + r
@@ -664,7 +676,8 @@ export class Game {
       return !b.outline || inside(b.outline, x, z) || edgeDistance(b.outline, x, z) < r;
     });
   }
-  touchesCar(x: number, z: number, margin = 0) {
+  touchesCar(x: number, z: number, margin = 0, model = this.carModel) {
+    const { footWidth: carHalfWidth, footHalf: carHalfLength } = carBounds(model);
     const dx = x - this.car.x,
       dz = z - this.car.z,
       c = Math.cos(this.car.yaw),
@@ -689,12 +702,55 @@ export class Game {
       if (this.driving || Math.abs(z - tunnelZ(x)) > 3.55) return true;
     }
     if (!this.driving) return this.collides(x, z, 0.34, 0, !relocating) || this.touchesCar(x, z);
-    // The fleet uses a box, which extends a few centimetres past the
-    // collision discs. Leave its rear clear so a stopped bus can pull away.
-    if (this.coachBlocksCar?.(x, z, yaw)) return true;
-    // Cover the front, center, and rear with overlapping collision discs.
-    for (const offset of [-1.18, 0, 1.18]) {
-      if (this.solid(x + Math.sin(yaw) * offset, z - Math.cos(yaw) * offset, 1.05)) return true;
+    return this.carBlocked(x, z, yaw, this.carModel);
+  }
+
+  canPark(model: CarModel) {
+    const { x, z, yaw } = this.car;
+    return (
+      !this.touchesCar(this.player.x, this.player.z, 0, model) && !this.carBlocked(x, z, yaw, model)
+    );
+  }
+
+  private carBlocked(x: number, z: number, yaw: number, model: CarModel) {
+    if (this.coachBlocksCar?.(x, z, yaw, model)) return true;
+    // When browsing on foot, still check the new car as a vehicle.
+    return this.carHits(x, z, yaw, model, (u, v, r) => this.collides(u, v, r, 0, false, true));
+  }
+
+  // Driving, checking a new selection and recovering a previously valid
+  // parking space must inspect exactly the same bumpers and corners.
+  private carHits(
+    x: number,
+    z: number,
+    yaw: number,
+    model: CarModel,
+    hit: (u: number, v: number, r: number) => boolean,
+  ) {
+    const dx = Math.sin(yaw),
+      dz = -Math.cos(yaw);
+    if (model === "gt3" || model === "electric") {
+      for (const offset of [-1.18, 0, 1.18]) {
+        if (hit(x + dx * offset, z + dz * offset, 1.05)) return true;
+      }
+      return false;
+    }
+    const { half, width } = carBounds(model);
+    if (hit(x, z, width)) return true;
+    // Five discs span the cabin up to the mirrors. Smaller discs at the
+    // four corners follow the narrower bumper and steered front tyres.
+    for (const sign of [-1, 1]) {
+      const a = (half - width) * sign;
+      if (hit(x + dx * a * 0.5, z + dz * a * 0.5, width)) return true;
+      if (hit(x + dx * a, z + dz * a, width)) return true;
+      const corner = 0.52;
+      const reach = (half - corner) * sign;
+      const offset = width - corner - 0.1;
+      if (
+        hit(x + dx * reach - dz * offset, z + dz * reach + dx * offset, corner) ||
+        hit(x + dx * reach + dz * offset, z + dz * reach - dx * offset, corner)
+      )
+        return true;
     }
     return false;
   }
@@ -728,7 +784,7 @@ export class Game {
     ] as const) {
       const px = x - dz * side + dx * ahead;
       const pz = z + dx * side + dz * ahead;
-      if (this.solid(px, pz, 0.4)) continue;
+      if (this.solid(px, pz, 0.4) || !this.doorPath({ x: px, z: pz }, { x, z })) continue;
       // A map preview only needs a viable position. Passing people must
       // never change where a teleport lands or invalidate a saved car.
       if (!steppingOut) return { x: px, z: pz };
@@ -1614,7 +1670,7 @@ export class Game {
     if (!this.driving) {
       if (!this.canEnter) {
         const launch = this.furongBoardingPoint();
-        if (!launch) return "请先靠近跑车";
+        if (!launch) return "走近可互动的位置时会显示提示";
         if (this.canTravel && !this.canTravel(launch)) return "正在载入湖面…";
         this.player = { ...this.player, ...launch };
         this.speed = 0;
@@ -1798,22 +1854,22 @@ export class Game {
       // Move only a previously dry, otherwise unobstructed car back onto sand.
       const { x, z, yaw } = car;
       let flooded = false;
-      const clear = [-1.18, 0, 1.18].every((offset) => {
-        const u = x + Math.sin(yaw) * offset;
-        const v = z - Math.cos(yaw) * offset;
+      const clear = !this.carHits(x, z, yaw, this.carModel, (u, v, r) => {
         const wet = !inside(mainland, u, v);
         // Each disc must be either newly flooded or still on dry land.
-        if (wet !== changedBeach(u, v)) return false;
+        if (wet !== changedBeach(u, v)) return true;
         flooded ||= wet;
-        return !this.collides(u, v, 1.05, 0, true);
+        return this.collides(u, v, r, 0, true);
       });
       return (
         ((flooded && clear) ||
           this.rebuilt(car) ||
-          [-1.18, 0, 1.18].some(
-            (d) =>
-              this.newFootprintAt(x + d * Math.sin(yaw), z - d * Math.cos(yaw), 1.05) ||
-              this.walks?.sample(x + d * Math.sin(yaw), z - d * Math.cos(yaw)),
+          this.carHits(
+            x,
+            z,
+            yaw,
+            this.carModel,
+            (u, v, r) => this.newFootprintAt(u, v, r) || !!this.walks?.sample(u, v),
           )) &&
         this.landing(car, yaw, true, false, avoid)
       );
@@ -1825,6 +1881,7 @@ export class Game {
       // Check a distant parked car only after its actual roads have arrived.
       // A changed lot must never teleport the active player back to spawn.
       const avoid = this.flying ? undefined : this.player;
+      collision.carModel = this.carModel;
       const car =
         collision.validCar(this.car, avoid) ||
         collision.landing(this.car, this.car.yaw, true, false, avoid) ||
@@ -2276,6 +2333,7 @@ export class Game {
         b = (half - start) / rate;
       return a < b ? [a, b] : [b, a];
     };
+    const { footWidth: carHalfWidth, footHalf: carHalfLength } = carBounds(this.carModel);
     const [side, leaveSide] = interval(dx * c + dz * s, u * c + v * s, carHalfWidth);
     const [end, leaveEnd] = interval(dx * s - dz * c, u * s - v * c, carHalfLength);
     const hit = Math.max(side, end);

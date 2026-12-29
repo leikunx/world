@@ -20,10 +20,10 @@ if (viewingModel()) {
       window.simingStartup?.fail();
       console.error(error);
     });
-  // Queue the selected scene first. Fetch the other visible features while
-  // the player types, without waiting for their code or styles to enter.
+  // The two original cars have startup hints. A returning garage driver
+  // sees the selected preview until entering the game.
   const car = !tour && nearbyCar(record.state);
-  if (car) prepareModules(car, "low");
+  if (car === "gt3" || car === "electric") prepareModules(car, "low");
   prepareModules("extras", "low");
 } else {
   // Vite's development fallback can serve index.html for unknown routes.

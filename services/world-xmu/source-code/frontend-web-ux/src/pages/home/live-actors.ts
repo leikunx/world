@@ -3,7 +3,9 @@ import * as T from "three";
 import type { Peer } from "@libraries/xmu-multiplayer/protocol";
 import { seriesOf, type Character } from "../../../../backend-service/characters";
 import { loadSuit } from "./hero";
-import { assemble } from "./actors";
+import { assemble, disposeCar } from "./actors";
+import { slopeAlong } from "./relief";
+import { peerCar } from "./cars";
 import { characterOf, costume } from "./live-costume";
 import { egret } from "./outfits";
 import { chassis } from "./bike-chassis";
@@ -12,7 +14,79 @@ import type { createFlight, FlightController } from "./roster-flight";
 
 type Rig = Awaited<ReturnType<typeof loadSuit>> & { jets?: typeof import("./ironman").propulsion };
 const bases = new Map<Character | "egret", Promise<Rig>>();
-const cars = new Map<boolean, ReturnType<typeof assemble>>();
+// Only idle vehicles are cached. A visible visitor owns their own wheel
+// matrices and brake material, even if two visitors chose the same edition.
+type VisitorCar = Awaited<ReturnType<typeof assemble>>;
+const idleCars = new Map<ReturnType<typeof peerCar>, VisitorCar>();
+async function driver(p: Peer): Promise<Costume> {
+  const id = peerCar(p);
+  const cached = idleCars.get(id);
+  if (cached) idleCars.delete(id);
+  const vehicle = cached ?? (await assemble(id));
+  const { car, turnWheels, stopLights } = vehicle;
+  // Visitor carriers stand 25 mm above the received foot position.
+  car.position.y = -0.025;
+  car.visible = true;
+  let roll = 0,
+    steer = 0,
+    speed = Math.abs(p.speed),
+    yaw = p.yaw;
+  let lastX = p.x,
+    lastZ = p.z,
+    brake = 0,
+    planted = false;
+  turnWheels(0, 0);
+  stopLights(speed < 0.05);
+  return {
+    model: car,
+    animate(peer, dt) {
+      const parent = car.parent;
+      if (!parent || peer.mode !== "car") return;
+      const { x, z } = parent.position;
+      const heading = -parent.rotation.y;
+      const delta = (x - lastX) * Math.sin(heading) - (z - lastZ) * Math.cos(heading);
+      // Render the interpolated travel, ignoring large map transfers.
+      const turning = Math.sin(heading - yaw);
+      const turn =
+        Math.abs(delta) > 0.004 && Math.abs(delta) < 8
+          ? Math.atan((2.65 * turning) / delta) / 0.43
+          : 0;
+      steer += Math.min(1, dt * 10) * (T.MathUtils.clamp(turn, -1, 1) - steer);
+      if (Math.abs(steer) < 0.001) steer = 0;
+      if (Math.abs(delta) < 8) roll += delta / 0.37;
+      turnWheels(roll, steer);
+      const next = Math.abs(peer.speed);
+      brake = next < speed - 0.12 ? 0.3 : Math.max(0, brake - dt);
+      stopLights(next < 0.05 || brake > 0);
+      if (!planted || lastX !== x || lastZ !== z || yaw !== heading)
+        car.rotation.set(
+          Math.atan(slopeAlong(x, z, heading)),
+          0,
+          Math.atan(slopeAlong(x, z, heading + Math.PI / 2)),
+          "YXZ",
+        );
+      planted = true;
+      lastX = x;
+      lastZ = z;
+      yaw = heading;
+      speed = next;
+      return !!steer || brake > 0;
+    },
+    dispose() {
+      const existing = idleCars.get(id);
+      if (existing) {
+        disposeCar(car);
+        return;
+      }
+      if (idleCars.size >= 3) {
+        const [old, entry] = idleCars.entries().next().value!;
+        idleCars.delete(old);
+        disposeCar(entry.car);
+      }
+      idleCars.set(id, vehicle);
+    },
+  };
+}
 function prototypeFor(p: Peer) {
   const character = characterOf(p);
   const armor = character === "lanyu" && p.skin === egret;
@@ -67,15 +141,7 @@ function vehicle(mode: "bike" | "boat" | "chute") {
 }
 
 async function localActor(p: Peer, light: (model: T.Group) => void): Promise<Costume> {
-  if (p.mode === "car") {
-    if (!cars.has(p.electric)) cars.set(p.electric, assemble(p.electric ? "electric" : "gt3"));
-    try {
-      return { model: (await cars.get(p.electric)!).car.clone() };
-    } catch (e) {
-      cars.delete(p.electric);
-      throw e;
-    }
-  }
+  if (p.mode === "car") return driver(p);
   const asset = await prototypeFor(p);
   const rig = costume(asset, p);
   const jets = p.skin === 1 ? asset.jets?.(rig.model) : undefined;

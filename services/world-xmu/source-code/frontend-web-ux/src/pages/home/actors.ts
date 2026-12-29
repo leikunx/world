@@ -4,7 +4,7 @@ import { terrainHeight, slopeAlong } from "./relief";
 import { elevation } from "./geography";
 import { surfaceHeight } from "./paving";
 import { contact } from "./details";
-import { nearbyCar } from "./cars";
+import { carGroup, nearbyCar } from "./cars";
 import { carPreview } from "./car-preview";
 import { prepareModules } from "../../shared/warm";
 import * as T from "three";
@@ -13,6 +13,10 @@ import type { DiningSeat } from "./dining-sit-pose";
 import type { DiningAction } from "./dining-action-pose";
 
 export async function assemble(model: CarModel) {
+  if (model !== "gt3" && model !== "electric") {
+    const { buildEdition } = await import("./garage-car");
+    return buildEdition(model);
+  }
   const [{ coachwork, wheels }, { createSportWheels, tireShadows }, { addPlates }] =
     await Promise.all([
       model === "gt3"
@@ -23,6 +27,7 @@ export async function assemble(model: CarModel) {
     ]);
   const car = new T.Group();
   car.name = model === "gt3" ? "Porsche 911 GT3" : "Electric sports coupe";
+  car.userData.carModel = model;
   contact(car, 4.08, 6.66, (ctx) => tireShadows(ctx, wheels));
   // The tyres, contact shadow and suspension hardpoints stay on the road.
   const body = new T.Group();
@@ -34,19 +39,48 @@ export async function assemble(model: CarModel) {
   return { car, body, turnWheels, stopLights };
 }
 
+// Only call for an unmounted car whose meshes are not shared with another
+// driver. Instance buffers are owned by the mesh, not by its geometry.
+export function disposeCar(car: T.Group) {
+  car.traverse((o) => {
+    if (!(o instanceof T.Mesh)) return;
+    if (o instanceof T.InstancedMesh) o.dispose();
+    o.geometry.dispose();
+    for (const material of Array.isArray(o.material) ? o.material : [o.material]) {
+      material.map?.dispose();
+      material.dispose();
+    }
+  });
+}
+
 // One reserved parking space and one physics pose. Only attach the selected
-// chassis after it is ready. Switching back reuses all GPU resources.
+// chassis after it is ready. Keep both legacy cars and a short history of
+// new cars so a long browsing session doesn't keep all 26 models on the GPU.
 export function sportsCar(scene: T.Scene, canvas: HTMLCanvasElement, initial?: CarModel) {
   type Vehicle = Awaited<ReturnType<typeof assemble>>;
   const ready = new Map<CarModel, Vehicle>();
-  const pending = new Map<CarModel, Promise<void>>();
+  const pending = new Map<CarModel, Promise<T.Group>>();
   function prepare(model: CarModel) {
-    if (ready.has(model)) return Promise.resolve();
+    const cached = ready.get(model);
+    if (cached) {
+      ready.delete(model);
+      ready.set(model, cached);
+      return Promise.resolve(cached.car);
+    }
     const loading = pending.get(model);
     if (loading) return loading;
     const request = assemble(model)
       .then((vehicle) => {
         ready.set(model, vehicle);
+        if (ready.size > 5) {
+          for (const [id, old] of ready) {
+            if (id === "gt3" || id === "electric" || old === current || id === model) continue;
+            ready.delete(id);
+            disposeCar(old.car);
+            break;
+          }
+        }
+        return vehicle.car;
       })
       .finally(() => pending.delete(model));
     pending.set(model, request);
@@ -59,20 +93,25 @@ export function sportsCar(scene: T.Scene, canvas: HTMLCanvasElement, initial?: C
   function start(model: CarModel, t: number) {
     // An unrecognized photo link falls back to walking. In that case
     // the launcher has not yet marked the car imports as optional.
-    prepareModules(model, "low");
+    prepareModules(carGroup(model), "low");
     canvas.dataset.carModel = "loading";
     void prepare(model).catch(() => {
       retryAt = t + 15;
       if (!current || current === preview) canvas.dataset.carModel = "error";
     });
   }
-  if (initial) start(initial, 0);
+  if (initial && carGroup(initial) !== "garage-car") start(initial, 0);
   function update(g: Game, t: number, hide: boolean) {
     let next = ready.get(g.carModel);
     if (!next && !hide && nearbyCar(g)) {
-      if (t >= retryAt && !pending.has(g.carModel)) start(g.carModel, t);
+      // The welcome screen draws once before the nickname is confirmed.
+      // Keep its preview interactive without fetching body parts then.
+      if (!window.simingStartup && t >= retryAt && !pending.has(g.carModel)) start(g.carModel, t);
       if (g.carModel === initial || g.driving) next = preview ??= carPreview(g.carModel);
     }
+    display(g, next, hide);
+  }
+  function display(g: Game, next: Vehicle | undefined, hide: boolean) {
     if (current !== next) {
       current?.car.removeFromParent();
       current = next;
@@ -107,7 +146,16 @@ export function sportsCar(scene: T.Scene, canvas: HTMLCanvasElement, initial?: C
     stopLights(g.driving && (speed === 0 || speed < previousSpeed));
     previousSpeed = speed;
   }
-  return { prepare, update };
+  function select(g: Game, model: CarModel) {
+    const vehicle = ready.get(model);
+    if (!vehicle) return false;
+    // A key press can follow the HUD update before the next frame. Mount
+    // the real car now so the normal boarding guard still applies.
+    g.carModel = model;
+    display(g, vehicle, false);
+    return true;
+  }
+  return { prepare, select, update };
 }
 
 function standingHeight(x: number, z: number) {

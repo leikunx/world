@@ -1,6 +1,7 @@
 import { CampusLink as BaseLink, type Signal } from "@libraries/xmu-multiplayer/client";
 import type { Motion } from "@libraries/xmu-multiplayer/protocol";
 import type { Game } from "./game";
+import { carEditions } from "../../../../backend-service/save";
 import { skinIndex } from "./outfits";
 export { priorities } from "@libraries/xmu-multiplayer/client";
 
@@ -26,6 +27,9 @@ export function locationOf(g: Game): Motion {
               ? "flight"
               : "foot",
     electric: g.carModel === "electric",
+    ...(g.driving && g.carModel !== "gt3" && g.carModel !== "electric"
+      ? { edition: carEditions.indexOf(g.carModel) + 1 }
+      : {}),
     avatar,
     ...(g.character === avatar ? {} : { character: g.character }),
     skin: skinIndex(g),

@@ -157,10 +157,37 @@ svg {
   stroke-linecap: round;
   fill: none;
 }
-#changeCar {
+#carPicker {
   position: absolute;
   top: calc(var(--top) + 58px);
   right: var(--right);
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+#garageOpen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 54px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 24px;
+  background: var(--gold);
+  color: #152d3c;
+  box-shadow: 0 3px 12px #06172223;
+  font-size: 14px;
+  font-weight: 750;
+}
+#garageOpen:disabled {
+  cursor: progress;
+  opacity: 0.76;
+}
+#garageOpen kbd {
+  background: #132d4219;
+}
+#changeCar {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -192,8 +219,10 @@ svg {
   opacity: 0.72;
 }
 @media (max-width: 720px), (max-height: 500px) {
-  #changeCar {
+  #carPicker {
     top: calc(var(--top) + 48px);
+  }
+  #changeCar {
     padding: 0 11px;
     gap: 7px;
     font-size: 13px;
@@ -203,9 +232,18 @@ svg {
   }
 }
 @media (max-width: 519px) {
-  #changeCar {
+  #carPicker {
     top: auto;
     bottom: calc(var(--bottom) + 211px);
+  }
+  #garageOpen {
+    padding: 0 9px;
+    font-size: 13px;
+  }
+  #garageOpen kbd {
+    display: none;
+  }
+  #changeCar {
     gap: 6px;
     padding: 0 10px;
   }
@@ -215,9 +253,11 @@ svg {
 }
 /* On short phones keep the plate and the full width of the gate clear. */
 @media (max-width: 519px) and (max-height: 639px) {
-  #changeCar {
+  #carPicker {
     top: calc(var(--top) + 47px);
     bottom: auto;
+  }
+  #changeCar {
     flex-direction: column;
     justify-content: center;
     padding: 4px 9px;
@@ -2022,8 +2062,10 @@ body.mobile #actions.travel #enter:not([hidden]) {
 }
 
 @media (max-height: 314px) and (max-width: 399px) {
-  body.mobile #changeCar {
+  body.mobile #carPicker {
     top: calc(var(--top) + 40px);
+  }
+  body.mobile #changeCar {
     min-height: 23px;
     padding: 2px 4px;
     flex-direction: row;

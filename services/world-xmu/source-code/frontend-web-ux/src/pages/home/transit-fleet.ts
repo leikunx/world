@@ -1,3 +1,5 @@
+import type { CarModel } from "../../../../backend-service/save";
+import { carBounds } from "./cars";
 import { teachingGate } from "./east-plan";
 import { terrainHeight } from "./relief";
 import { sample, type Route } from "./transit-path";
@@ -14,15 +16,16 @@ export type Body = {
   width: number;
   footRadius?: number;
 };
-export function carBody(x: number, z: number, yaw: number): Body {
+export function carBody(x: number, z: number, yaw: number, model: CarModel = "gt3"): Body {
+  const { width, half } = carBounds(model);
   return {
     x,
     z,
     y: terrainHeight(x, z),
     dx: Math.sin(yaw),
     dz: -Math.cos(yaw),
-    width: 1.06,
-    half: 2.29,
+    width,
+    half,
   };
 }
 export type Bus = {
@@ -334,11 +337,11 @@ export class Fleet {
       }
     }
   }
-  blocksCar(x: number, z: number, yaw: number) {
+  blocksCar(x: number, z: number, yaw: number, model: CarModel = "gt3") {
     let car: Body | undefined;
     for (const bus of this.nearby(x, z, 9)) {
       if (bus.away || Math.abs(bus.pose.x - x) > 9 || Math.abs(bus.pose.z - z) > 9) continue;
-      car ??= carBody(x, z, yaw);
+      car ??= carBody(x, z, yaw, model);
       if (overlaps(bus.pose, car, 0.06)) return true;
     }
     return false;

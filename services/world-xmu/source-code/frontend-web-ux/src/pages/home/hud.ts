@@ -133,6 +133,7 @@ const arrivalNotice = (target: WalkTarget) =>
         ? "已到" + target.outside + " · 室内暂未开放"
         : "已抵达 · " + target.name;
 type WalkRequest = { guide?: WalkingGuide; failed?: boolean; followOnReady?: boolean };
+type CarSelection = Pick<ReturnType<typeof import("./actors").sportsCar>, "prepare" | "select">;
 export class Input {
   openReward?: () => void;
   nearbyFront?: Point & { name: string; key?: string; hint?: string };
@@ -142,7 +143,7 @@ export class Input {
     readonly g: Game,
     readonly prepareArrival: PrepareArrival,
     private readonly district: () => Promise<unknown>,
-    private readonly prepareCar: (model: CarModel) => Promise<void>,
+    private readonly selection: CarSelection,
   ) {}
   menu = el("menu") as HTMLDialogElement;
   world = el("world");
@@ -710,11 +711,20 @@ export class Input {
     const action = mode ? "下车" : launch ? "上艇" : "上车";
     if (enterLabel.textContent !== action) enterLabel.textContent = action;
     const choice = el("changeCar");
-    choice.toggleAttribute("hidden", !beside || !!this.trials?.active || !!this.ride?.active);
+    const show =
+      beside &&
+      !this.trials?.active &&
+      !this.ride?.active &&
+      !this.g.seated &&
+      !this.diningSeatActive;
+    choice.toggleAttribute("hidden", !show);
+    el("carPicker").toggleAttribute("hidden", !show);
     const model = this.g.carModel;
     if (choice.dataset.model !== model) {
       choice.dataset.model = model;
       text("carName", cars[model].label);
+      choice.querySelector("svg")!.style.color =
+        model === "gt3" || model === "electric" ? "" : cars[model].color;
       choice.title = "换成" + cars[cars[model].next].label + " (X)";
     }
     // Slice an outstanding search over animation frames. Updating the rest of
@@ -1143,31 +1153,63 @@ export class Input {
     else if (el("notice").textContent === "请先刹车停稳") el("notice").hidden = true;
     this.refresh(performance.now() / 1000);
   };
-  private changeCar = async () => {
+  browseCars?: (panel: HTMLDialogElement, current: CarModel) => Promise<CarModel | undefined>;
+  private changeCar = async (browse = false) => {
     const button = el("changeCar") as HTMLButtonElement;
+    const garage = el("garageOpen") as HTMLButtonElement;
     const available = () =>
       !this.g.driving &&
+      !this.g.seated &&
+      !this.diningSeatActive &&
       this.g.canEnter &&
       !this.ride?.active &&
       !this.trials?.active &&
       !document.querySelector("dialog[open]") &&
       el("viewfinder").hidden;
     if (button.disabled || !available()) return;
-    const model = cars[this.g.carModel].next;
+    const original = this.g.carModel;
     const location = this.g.relocations;
-    button.disabled = true;
-    button.setAttribute("aria-busy", "true");
+    button.disabled = garage.disabled = true;
+    const busy = browse ? garage : button;
+    busy.setAttribute("aria-busy", "true");
+    let panel: HTMLDialogElement | undefined;
     try {
-      await this.prepareCar(model);
-      // A slow download must not replace a car already on the road.
-      if (!available() || this.g.relocations !== location) return;
-      this.g.carModel = model;
+      let model: CarModel | undefined;
+      if (browse) {
+        this.releaseMouse();
+        this.clearInput();
+        panel = document.createElement("dialog");
+        panel.id = "garage";
+        panel.setAttribute("aria-label", "车库");
+        panel.innerHTML =
+          '<div class="buttons"><span role="status">正在打开车库…</span><button>取消</button></div>';
+        panel.querySelector("button")!.onclick = () => panel?.close();
+        document.body.append(panel);
+        panel.showModal();
+        model = await this.browseCars?.(panel, original);
+        if (!model || model === original) return;
+      } else {
+        model = cars[original].next;
+      }
+      await this.selection.prepare(model);
+      // Never apply a stale choice after moving, boarding or changing save.
+      if (!available() || this.g.relocations !== location || this.g.carModel !== original) return;
+      if (!this.g.canPark(model)) {
+        this.notify("车位空间不足，已保留原车");
+        return;
+      }
+      if (!this.selection.select(this.g, model)) {
+        this.notify("车辆未就绪，已保留原车");
+        return;
+      }
       this.refresh(performance.now() / 1000);
     } catch {
       this.notify("换车失败，已保留原车，请刷新重试");
     } finally {
-      button.disabled = false;
-      button.removeAttribute("aria-busy");
+      panel?.close();
+      panel?.remove();
+      button.disabled = garage.disabled = false;
+      busy.removeAttribute("aria-busy");
     }
   };
   private releaseStick() {
@@ -1454,11 +1496,11 @@ export class Input {
       }),
     );
     el("instructions").textContent = this.mobile
-      ? "左手推住摇杆，右手滑动环顾，点摩托或靠近跑车点上车，车旁可点换车。开车时左手转向，右手可在油门和刹车间滑动。摇杆回中，刹停再下车。点腾云起飞，骑摩托时展开飞翼。空中可切换飞行方式和视角。右手在上升和下降之间滑动，松开双手悬停。点降落后用摇杆调整落点，松手自动降落，落地前可点复飞。芙蓉湖岸边点上艇，水面也可腾云。"
+      ? "左手推住摇杆，右手滑动环顾，点摩托或靠近自己的车点上车，车旁点车库选车或点换车快换。开车时左手转向，右手可在油门和刹车间滑动。摇杆回中，刹停再下车。点腾云起飞，骑摩托时展开飞翼。空中可切换飞行方式和视角。右手在上升和下降之间滑动，松开双手悬停。点降落后用摇杆调整落点，松手自动降落，落地前可点复飞。芙蓉湖岸边点上艇，水面也可腾云。"
       : (this.canLock
           ? "单击画面锁定鼠标，移动鼠标环顾。按 Esc 释放，再按一次暂停。"
           : "Esc 暂停。") +
-        "拖动环顾，C 回正。WASD 移动，Shift 加速，M 小地图。F 腾云，再按 F 降落。WASD 或方向键调整落点，松手自动降落，落地前可按 F 复飞。B 骑摩托，空中切换飞翼和个人飞行。空格上升，Q 下降，V 切换人称。芙蓉湖岸边按 E 上艇。在车旁按 X 换车，E 上下车，空格刹车。";
+        "拖动环顾，C 回正。WASD 移动，Shift 加速，M 小地图。F 腾云，再按 F 降落。WASD 或方向键调整落点，松手自动降落，落地前可按 F 复飞。B 骑摩托，空中切换飞翼和个人飞行。空格上升，Q 下降，V 切换人称。芙蓉湖岸边按 E 上艇。车旁按 J 打开车库，X 快换，E 上下车，空格刹车。";
     this.refreshOptions();
     this.menu.showModal();
     afterPlayable(() => {
@@ -1595,7 +1637,8 @@ export class Input {
     };
     el("center").onclick = this.centerView;
     el("enter").onclick = this.interact;
-    el("changeCar").onclick = this.changeCar;
+    el("changeCar").onclick = () => this.changeCar();
+    el("garageOpen").onclick = () => this.changeCar(true);
     const flight = () => {
       if (this.g.indoorRoom) return this.notify(this.g.flightBlockedReason!);
       if (this.g.requestRoofs?.()) return;
@@ -1666,6 +1709,7 @@ export class Input {
       if (e.code === "KeyH" && !el("muralVisit").hidden) return this.openMural?.();
       if (e.code === "KeyP" && !this.trials?.active) return el("albumOpen").click();
       if (e.code === "KeyG") return el("target").click();
+      if (e.code === "KeyJ") return void this.changeCar(true);
       if (e.code === "KeyX") return void this.changeCar();
       if (e.code === "KeyB") return bike();
       if (e.code === "KeyN") return sky();
@@ -1992,9 +2036,9 @@ export function controls(
   game: Game,
   prepareArrival: PrepareArrival,
   district: () => Promise<unknown>,
-  prepareCar: (model: CarModel) => Promise<void>,
+  selection: CarSelection,
 ) {
-  const input = new Input(game, prepareArrival, district, prepareCar);
+  const input = new Input(game, prepareArrival, district, selection);
   return {
     input,
     advance: input.listen(),
