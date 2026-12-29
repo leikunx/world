@@ -6,6 +6,7 @@ export function chunks(): GetManualChunk {
   return (id, graph) => {
     const chunk = engine(id, graph);
     if (id.endsWith("/GLTFLoader.js")) return "gltf";
+    if (id.endsWith("/world-resources/src/part-policy.ts")) return "directory";
     if (/\/(scene\.json|(?:places|resources|regions|preferences|arrival)\.ts)$/.test(id))
       return "directory";
     return chunk;

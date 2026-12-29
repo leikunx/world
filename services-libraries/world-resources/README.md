@@ -20,4 +20,10 @@ Pass the opening map from the HTML loader and remove its property from the page 
 - Models use gzip unless `rawModel(name)` returns true. The caller handles any additional decoding. Use `textureImage(name, needed)` for WebP payloads, including images split across binary parts. Part lengths must be below 100,000 bytes.
 - Use a live `needed` predicate for optional work. A superseded view rejects with the supplied symbol. An interrupted foreground or automatic read may retry a failed part once. Completed parts remain cached.
 
+### Queues with a different cache lifetime
+
+Use `@libraries/world-resources/part-policy` when a host keeps only in-flight transfers. Keep one `PartDemand` object alongside each shared promise, including after it leaves the waiting list. When the player selects that part, call `promotePart(demand, "auto")` or `promotePart(demand, "high")`. A promotion returns true once per increase and replaces the previous view predicate.
+
+On failure, check `retryableInterruption(demand, error)` against the live object. The host limits attempts, handles visibility and connectivity, and uses the new priority for a retry. Keep any original slot accounting until the running transfer settles. `canPrefetchOn(connection)` tests network hints only. Check page visibility, online state, local prefetch settings and available slots before starting optional work.
+
 Run `bun test tests` here and run the owning service's tests and build after reinstalling its local packages. Production code has no external dependencies.

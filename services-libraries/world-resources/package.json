@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/resources.ts",
+    "./part-policy": "./src/part-policy.ts",
     "./tests/page": "./tests/page.ts"
   },
   "files": [

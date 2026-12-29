@@ -1,8 +1,15 @@
-type Link = EventTarget & { saveData?: boolean; effectiveType?: string; downlink?: number };
-type Priority = "high" | "auto" | "low";
-const rank = { high: 2, auto: 1, low: 0 };
+import {
+  canPrefetchOn,
+  promotePart,
+  retryableInterruption,
+  type NetworkHints,
+  type Priority,
+  type PartDemand,
+} from "./part-policy";
+
+type Link = EventTarget & NetworkHints;
 type Part = Uint8Array<ArrayBuffer>[];
-type Job = { run: () => boolean; priority: Priority; needed?: () => boolean; inFlight: number };
+type Job = PartDemand & { run: () => boolean; inFlight: number };
 export type Opening = { response: Promise<Response | null>; controller: AbortController };
 
 type Options = {
@@ -38,9 +45,7 @@ export function createResources({
     new URLSearchParams(location.search).get("prefetch") !== "0" &&
     !document.hidden &&
     navigator.onLine &&
-    !connection?.saveData &&
-    !["slow-2g", "2g", "3g"].includes(connection?.effectiveType ?? "") &&
-    (connection?.downlink ?? 10) >= 1.5;
+    canPrefetchOn(connection);
   const requests = new Map<string, Promise<Part>>();
   let active = 0;
   let urgent = 0;
@@ -84,11 +89,9 @@ export function createResources({
   connection?.addEventListener("change", pump);
   function promote(url: string, priority: Priority, needed?: () => boolean) {
     const job = jobs.get(url);
-    if (job && rank[job.priority] < rank[priority]) {
+    if (job && promotePart(job, priority, needed)) {
       // Count active attempts now. Queued parts reserve their slot only when started.
       if (priority === "high") urgent += job.inFlight;
-      job.priority = priority;
-      job.needed = needed;
       pump();
     }
   }
@@ -170,7 +173,7 @@ export function createResources({
             .then(resolve, (error) => {
               // Only the failed part gets another attempt, shared by all users.
               // A real HTTP error, speculative fetch or second failure is final.
-              if (interrupted || job.priority === "low" || !(error instanceof TypeError)) {
+              if (interrupted || !retryableInterruption(job, error)) {
                 reject(error);
                 return;
               }

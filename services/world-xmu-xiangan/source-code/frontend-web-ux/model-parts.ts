@@ -1,6 +1,14 @@
-type Connection = EventTarget & { saveData?: boolean; effectiveType?: string; downlink?: number };
-const requests = new Map<string, Promise<ArrayBuffer>>();
-const pending = new Map<string, { start: () => void; speculative: boolean }>();
+import {
+  canPrefetchOn,
+  promotePart,
+  retryableInterruption,
+  type NetworkHints,
+  type PartDemand,
+} from "@libraries/world-resources/part-policy";
+
+type Connection = EventTarget & NetworkHints;
+const requests = new Map<string, { demand: PartDemand; result: Promise<ArrayBuffer> }>();
+const pending = new Map<string, { start: () => void; demand: PartDemand }>();
 let active = 0;
 let speculative = 0;
 let watching = false;
@@ -18,9 +26,7 @@ export function allowPrefetch() {
   return (
     !document.hidden &&
     !isOffline() &&
-    !network?.saveData &&
-    !["slow-2g", "2g", "3g"].includes(network?.effectiveType ?? "") &&
-    (network?.downlink ?? 10) >= 1.5 &&
+    canPrefetchOn(network) &&
     new URLSearchParams(location.search).get("prefetch") !== "0"
   );
 }
@@ -28,7 +34,7 @@ export function allowPrefetch() {
 function pump() {
   while (active < 6 && pending.size) {
     const next =
-      [...pending.entries()].find(([, request]) => !request.speculative) ??
+      [...pending.entries()].find(([, request]) => request.demand.priority !== "low") ??
       (speculative < 2 && allowPrefetch() ? pending.entries().next().value : undefined);
     if (!next) return;
     pending.delete(next[0]);
@@ -36,7 +42,7 @@ function pump() {
   }
 }
 
-async function readPart(url: string, background: boolean) {
+async function readPart(url: string, demand: PartDemand) {
   const read = async () => {
     // Unqualified HTML preloads use no-cors and include. Matching both
     // avoids a second base-mesh fetch in WebKit and Chromium. Only generated
@@ -47,7 +53,7 @@ async function readPart(url: string, background: boolean) {
       credentials: baseMesh ? "include" : "same-origin",
       redirect: baseMesh ? "error" : "follow",
       cache: "force-cache",
-      priority: background ? "low" : "auto",
+      priority: demand.priority,
     });
     if (!response.ok) throw Error(url + " (HTTP " + response.status + ")");
     return response.arrayBuffer();
@@ -58,7 +64,7 @@ async function readPart(url: string, background: boolean) {
     // WebKit can interrupt a request on a navigation or a transient network
     // change. Give a still-visible, explicit request one retry. Do not retry
     // HTTP errors, corrupt files, prefetches or offline requests.
-    if (background || !(error instanceof TypeError) || isOffline()) throw error;
+    if (!retryableInterruption(demand, error) || isOffline()) throw error;
     await new Promise<void>((resolve) => setTimeout(resolve, 450));
     if (document.hidden || isOffline()) throw error;
     return read();
@@ -70,22 +76,20 @@ async function readPart(url: string, background: boolean) {
 function piece(url: string, low: boolean) {
   const existing = requests.get(url);
   if (existing) {
-    const waiting = pending.get(url);
-    if (!low && waiting?.speculative) {
-      waiting.speculative = false;
-      pump();
-    }
-    return existing;
+    if (!low && promotePart(existing.demand, "auto") && pending.has(url)) pump();
+    return existing.result;
   }
+  const demand: PartDemand = { priority: low ? "low" : "auto" };
   const result = new Promise<ArrayBuffer>((resolve, reject) => {
     const request = {
-      speculative: low,
+      demand,
       async start() {
-        const background = request.speculative;
+        // Promotions affect retries. The original transfer still occupies its slot.
+        const background = demand.priority === "low";
         active++;
         if (background) speculative++;
         try {
-          resolve(await readPart(url, background));
+          resolve(await readPart(url, demand));
         } catch (error) {
           reject(error);
         } finally {
@@ -98,7 +102,7 @@ function piece(url: string, low: boolean) {
     };
     pending.set(url, request);
   });
-  requests.set(url, result);
+  requests.set(url, { demand, result });
   pump();
   return result;
 }

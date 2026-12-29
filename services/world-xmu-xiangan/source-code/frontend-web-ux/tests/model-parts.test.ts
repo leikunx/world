@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { resourcePage } from "@libraries/world-resources/tests/page";
 import { gzipSync } from "node:zlib";
 import { allowPrefetch, download, prefetch } from "../model-parts";
 
@@ -107,4 +108,27 @@ test("preloaded campus parts match the browser and only interrupted downloads re
     if (nav) Object.defineProperty(globalThis, "navigator", nav);
     else Reflect.deleteProperty(globalThis, "navigator");
   }
+});
+
+test("an explicit read can recover a live prefetch without restarting its other parts", async () => {
+  using page = resourcePage("XA_ASSETS", "opening");
+  Object.assign(page.win, { requestIdleCallback: (run: () => void) => run() });
+  const first = Promise.withResolvers<Response>();
+  const data = gzipSync("dome");
+  const urls = ["roof", "glass"];
+  page.respond.set("roof", () => first.promise);
+  page.respond.set("glass", () => new Response(data.subarray(9)));
+  prefetch(urls);
+  const a = download(urls);
+  const b = download(urls);
+  expect(page.calls.map(({ init }) => init.priority)).toEqual(["low", "low"]);
+  page.respond.set("roof", () => new Response(data.subarray(0, 9)));
+  first.reject(new TypeError("interrupted"));
+  const results = await Promise.all([a, b]);
+  expect(results.map((bytes) => new TextDecoder().decode(bytes))).toEqual(["dome", "dome"]);
+  expect(page.calls.map(({ url, init }) => [url, init.priority, init.cache])).toEqual([
+    ["roof", "low", "force-cache"],
+    ["glass", "low", "force-cache"],
+    ["roof", "auto", "force-cache"],
+  ]);
 });
