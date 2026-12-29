@@ -40,3 +40,23 @@ export function createCityPage(
 
   return { notice, failure, fly };
 }
+
+export function cityContext(
+  canvas: HTMLCanvasElement,
+  loading: Promise<unknown>,
+  unavailable: string,
+) {
+  try {
+    const gl = canvas.getContext("webgl2", {
+      antialias: true,
+      alpha: false,
+      powerPreference: "high-performance",
+    });
+    if (!gl) throw Error(unavailable);
+    return gl;
+  } catch (error) {
+    // The caller cannot reach its await if context creation fails first.
+    void loading.catch(() => {});
+    throw error;
+  }
+}

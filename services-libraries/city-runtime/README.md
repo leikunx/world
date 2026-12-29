@@ -244,6 +244,14 @@ pageElement("aerial").onclick = fly;
 
 Use the `notice`, `waiting` and `aerial` element IDs from the city page styles. A new notice replaces the previous 3.2-second timer. Pass an initial load error to `failure` to log it and offer a page reload. Use `notice` for a failed trip when the current scene is still playable.
 
+To start a scene, import `cityContext` from the same entry. Start loading the scene and its districts first, then request WebGL 2 without waiting for either download. If context creation throws or returns null, the helper observes the pending load and throws the context error immediately. Your page can offer a retry without a second unhandled rejection.
+
+```ts
+const loading = Promise.all([import("./scene"), loadDistricts(pose)]);
+const gl = cityContext(canvas, loading, "WebGL 2 required");
+const [scene, districts] = await loading;
+```
+
 The scene decides whether to switch views. Its `aerial()` result after `toggle()` controls the page state and the button's accessible name, pressed state and V shortcut hint. Bind the same callback to the scene's keyboard action.
 
 ## Schedule resource parts

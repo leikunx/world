@@ -1,5 +1,5 @@
 import { startTelemetry } from "@libraries/telemetry";
-import { createCityPage, pageElement as ui } from "@libraries/city-runtime/page";
+import { cityContext, createCityPage, pageElement as ui } from "@libraries/city-runtime/page";
 import "@libraries/city-runtime/cockpit.css";
 import { begin } from "./views";
 import { findPlace, localName, nearest, poseOf, type Place } from "./geography";
@@ -43,12 +43,7 @@ async function start() {
     // enters this code after the reader chooses a destination.
     const canvas = ui<HTMLCanvasElement>("city");
     const scene = Promise.all([import("./scene"), begin(p)]);
-    const gl = canvas.getContext("webgl2", {
-      antialias: true,
-      alpha: false,
-      powerPreference: "high-performance",
-    });
-    if (!gl) throw Error("需要 WebGL 2");
+    const gl = cityContext(canvas, scene, "需要 WebGL 2");
     const [{ play }] = await scene;
     game = await play(canvas, gl, p, { active, notice, menu: showMap, aerial: fly, locationLabel });
     session.checkLanding();
