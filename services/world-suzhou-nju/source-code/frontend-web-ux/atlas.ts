@@ -32,7 +32,15 @@ import {
   share,
   write,
 } from "./ui";
-import { atlasKey, atlasLayers, placeSearch, readView, viewLink } from "@libraries/campus-ui/atlas";
+import {
+  atlasKey,
+  atlasLayers,
+  bindAtlasPlaces,
+  bindAtlasDrag,
+  placeSearch,
+  readView,
+  viewLink,
+} from "@libraries/campus-ui/atlas";
 import type { World, MapMode } from "./campus";
 
 const view = (x: number, z: number, h = 0) => new T.Vector3(x, h + elevation(x, z), z);
@@ -191,32 +199,20 @@ export function atlas(world: World) {
     angle = 0;
     select(p);
   };
-  options.forEach((p, i) => picker.add(new Option(p.name, String(i))));
-  picker.onchange = () => {
-    if (!picker.value) focus(0);
-    else choose(options[Number(picker.value)]);
-    picker.blur();
-  };
-  el("dismiss").onclick = unselect;
-  el("angle").onclick = () => {
-    if (selected) {
+  bindAtlasPlaces(world, {
+    picker,
+    options,
+    selected: () => selected,
+    mode: () => mode,
+    choose,
+    overview: () => focus(0),
+    unselect,
+    turn(place) {
       angle = (angle + 1) % 4;
-      select(selected);
-    }
-  };
-  el("visit").onclick = () => world.play("fly", selected);
-  el("land").onclick = () => world.play("walk", selected);
-  el("guide").onclick = () => world.play("guide", selected);
-  el("start").onclick = () => world.play("start");
-  el("resume").onclick = el("back").onclick = () => world.play("resume");
-  const toggleMode = (next: MapMode) => {
-    if (mode !== next) {
-      stopTour();
-      world.openMap(next, selected);
-    }
-  };
-  el("whitebox").onclick = () => toggleMode("whitebox");
-  el("sandbox").onclick = () => toggleMode("sandbox");
+      select(place);
+    },
+    stopTour,
+  });
   function search() {
     pause();
     const body = openSheet("查找校园地点");
@@ -239,15 +235,7 @@ export function atlas(world: World) {
     () => mode,
     (trees, relief) => world.layer(trees, relief),
   );
-  function drag(pan: boolean) {
-    controls.mouseButtons.LEFT = pan ? T.MOUSE.PAN : T.MOUSE.ROTATE;
-    controls.mouseButtons.RIGHT = pan ? T.MOUSE.ROTATE : T.MOUSE.PAN;
-    controls.touches.ONE = pan ? T.TOUCH.PAN : T.TOUCH.ROTATE;
-    press("pan", pan);
-    press("rotate", !pan);
-  }
-  el("pan").onclick = () => drag(true);
-  el("rotate").onclick = () => drag(false);
+  bindAtlasDrag(controls, T.MOUSE, T.TOUCH);
   const zoom = (factor: number) => {
     stopTour();
     automatic = false;

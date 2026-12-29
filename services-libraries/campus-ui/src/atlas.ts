@@ -103,8 +103,10 @@ export function atlasKey(
   }
 }
 
+type AtlasMode = "whitebox" | "sandbox";
+
 export function atlasLayers(
-  mode: () => "whitebox" | "sandbox",
+  mode: () => AtlasMode,
   draw: (forest: boolean, relief: boolean) => void,
 ) {
   let labels = true,
@@ -184,4 +186,70 @@ export function viewLink(
   query.set("camera", camera.map((n) => n.toFixed(3)).join(","));
   query.set("layers", layers);
   return url.href;
+}
+
+export function bindAtlasPlaces<Place extends { name: string }>(
+  world: {
+    play(action: "fly" | "walk" | "guide" | "start" | "resume", place?: Place): void;
+    openMap(mode: AtlasMode, place?: Place): void;
+  },
+  map: {
+    picker: HTMLSelectElement;
+    options: readonly Place[];
+    selected(): Place | undefined;
+    mode(): AtlasMode;
+    choose(place: Place): void;
+    overview(): void;
+    unselect(): void;
+    turn(place: Place): void;
+    stopTour(): void;
+  },
+) {
+  const { picker, options } = map;
+  options.forEach((p, i) => picker.add(new Option(p.name, String(i))));
+  picker.onchange = () => {
+    if (!picker.value) map.overview();
+    else map.choose(options[Number(picker.value)]!);
+    picker.blur();
+  };
+  byId("dismiss").onclick = map.unselect;
+  byId("angle").onclick = () => {
+    const place = map.selected();
+    if (place) map.turn(place);
+  };
+  byId("visit").onclick = () => world.play("fly", map.selected());
+  byId("land").onclick = () => world.play("walk", map.selected());
+  byId("guide").onclick = () => world.play("guide", map.selected());
+  byId("start").onclick = () => world.play("start");
+  byId("resume").onclick = byId("back").onclick = () => world.play("resume");
+  function toggleMode(next: AtlasMode) {
+    if (map.mode() !== next) {
+      // Stopping a tour can restore the previously selected place.
+      map.stopTour();
+      world.openMap(next, map.selected());
+    }
+  }
+  byId("whitebox").onclick = () => toggleMode("whitebox");
+  byId("sandbox").onclick = () => toggleMode("sandbox");
+}
+
+type Drag = { PAN: number; ROTATE: number };
+
+export function bindAtlasDrag(
+  controls: {
+    mouseButtons: { LEFT?: number | null; RIGHT?: number | null };
+    touches: { ONE?: number | null };
+  },
+  mouse: Drag,
+  touch: Drag,
+) {
+  function drag(pan: boolean) {
+    controls.mouseButtons.LEFT = pan ? mouse.PAN : mouse.ROTATE;
+    controls.mouseButtons.RIGHT = pan ? mouse.ROTATE : mouse.PAN;
+    controls.touches.ONE = pan ? touch.PAN : touch.ROTATE;
+    byId("pan").setAttribute("aria-pressed", String(pan));
+    byId("rotate").setAttribute("aria-pressed", String(!pan));
+  }
+  byId("pan").onclick = () => drag(true);
+  byId("rotate").onclick = () => drag(false);
 }

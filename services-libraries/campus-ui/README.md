@@ -175,3 +175,27 @@ pad.onlostpointercapture = (event) => {
 Bind once when the touch controls are present. The first pointer owns the pad. The knob follows a circle with a radius of 32% of the pad width. Each axis is zero through 0.14 of that radius. Right turns and forward movement are positive. The service can use `onpointerup` for short taps before capture is lost.
 
 Clear the axes and knob transform in `stopSteering` and in the service's input reset. Call `stick.reset()` on blur, pause or exit to discard the captured ID. A later loss of that capture will return false. Keep saving and frame scheduling in the service.
+
+## Connect the atlas toolbar
+
+Bind the controls once after creating the local picker and OrbitControls. Import `bindAtlasPlaces` and `bindAtlasDrag` from `@libraries/campus-ui/atlas`.
+
+```ts
+bindAtlasPlaces(world, {
+  picker,
+  options,
+  selected: () => selected,
+  mode: () => mode,
+  choose,
+  overview: () => focus(0),
+  unselect,
+  turn(place) {
+    angle = (angle + 1) % 4;
+    select(place);
+  },
+  stopTour,
+});
+bindAtlasDrag(controls, T.MOUSE, T.TOUCH);
+```
+
+Keep the initial empty option for the overview. The binder appends the supplied places in order. Keep their identities, camera angles and search labels local. The travel buttons use the current selection. Clicking the active map mode keeps a tour running. Switching modes stops the tour before reading the restored selection. Supply the mouse and touch constants from the same Three.js instance as the controls. Pan and rotate update the left and right buttons and single-finger gestures, leaving the middle button and two-finger gestures alone.
