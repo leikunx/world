@@ -46,8 +46,10 @@ export function validate(d) {
     if (s.kind === "illustration" && (s.grade !== "D" || !fixture))
       fail("SOURCE_GRADE", s.id, "合成来源仅用于 D 级示例");
     if (s.grade === "S") fail("SOURCE_GRADE", s.id, "无测量基准的版本不能声明实测");
-    if (s.kind === "observation" && s.grade !== "A")
-      fail("SOURCE_GRADE", s.id, "实拍观察限可辨部分");
+    if ((s.kind === "observation") !== (s.grade === "A"))
+      fail("SOURCE_GRADE", s.id, "A 级限于实拍可辨部分");
+    if (s.kind === "inference" && s.grade !== "D")
+      fail("SOURCE_GRADE", s.id, "推算必须单列为 D 级");
     if (s.kind === "code" && s.grade !== "C") fail("SOURCE_GRADE", s.id, "模型代码按 C 级");
   }
   const source = sources.get(rules.source);
@@ -89,6 +91,14 @@ export function validate(d) {
       else if ((fixture && entry.kind !== "illustration") || (isEvidence && entry.kind === "code"))
         fail("BASIS", e.id, "几何依据和实景观察不得混用");
     }
+    if (
+      isEvidence &&
+      !e.basis.some((ref) => {
+        const src = sources.get(ref);
+        return src?.kind === "testimony" || src?.grade === "A" || src?.grade === "B";
+      })
+    )
+      fail("BASIS", e.id, "实景段须有口述、实拍或官方资料支撑");
     const a = nodes.get(e.from),
       b = nodes.get(e.to);
     if (!a || !b || a === b) {

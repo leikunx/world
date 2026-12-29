@@ -27,7 +27,7 @@
 
 [JSON Schema](../data/survey/spatial/route.schema.json)限定字段和版本，[只读校验器](../source-code/terrain/spatial/validate.mjs)再核对来源、层级、接缝、投影及拓扑。当前格式 1.2.0 不接收现场实测成果或开放结论。数据更新另记 `dataVersion`。
 
-- `evidence` 表达次序。口述不设等级，A 为实拍可见，B 为官方资料，C 为模型，D 为估算，E 为未知。每条边的 `basis` 指向可复查资料，节点和边的 `source` 约束米制几何等级。此模式几何一律 E。
+- `evidence` 表达次序。口述不设等级，A 为实拍可见，B 为官方资料，C 为模型，D 为估算，E 为未知。每条边的 `basis` 指向可复查资料，节点和边的 `source` 约束米制几何等级。此模式几何一律 E。每段至少要有口述、实拍或官方资料之一。模型索引和 D 级地图可辅助辨址。推算来源 `inference` 只能记为 D，A 级只用于 `observation`。校验器能查来源类型和引用，是否同址、能否支持具体属性仍需逐条复核。
 - `model` 仅供核算有完整坐标的 C、D 级模型。`fixture` 是独立坐标系内的[合成测试](../source-code/terrain/tests/fixtures/spatial-route.json)，数值无现场对应。
 - `background` 区分地形、楼面、桥面和水面断面，不参与步行连通。节点以 ID 区分，即使 X、Z 同位也不能自动跨层。`edges` 的两端分别引用节点，层号有序。门槛表示同 XZ 两侧的连接，平台与楼面自身平整。
 - `heightChange` 是正向升降，`directions` 为可计算数据中允许的走向。`traversals` 按边编号排列，反向沿原边逆序。证据模式不据此给出可通行结论。

@@ -82,7 +82,12 @@ export function compile(schema) {
       flag("数值越界或非有限");
     if (Array.isArray(v)) {
       if (v.length < s.minItems || v.length > s.maxItems) flag("数组长度错误");
-      if (s.items) v.forEach((x, i) => inspect(x, s.items, p + "/" + i, out));
+      // Array.prototype.forEach skips holes in objects passed directly to validate().
+      if (s.items)
+        for (let i = 0; i < v.length && out.length < 50; i++) {
+          if (!Object.hasOwn(v, i)) flag("缺少数组元素 " + i);
+          else inspect(v[i], s.items, p + "/" + i, out);
+        }
     } else if (hasType(v, "object")) {
       for (const k of s.required ?? []) if (!Object.hasOwn(v, k)) flag("缺字段 " + k);
       for (const k of Object.keys(v)) {

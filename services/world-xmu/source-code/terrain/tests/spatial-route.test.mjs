@@ -61,6 +61,59 @@ test("未支持的 schema 约束与外部引用均报错", () => {
   expect(() => compile({ $defs: {}, $ref: "#/$defs/missing" })).toThrow();
 });
 
+test("实景依据允许口述、实拍及官方说明，估算和图签只能作补充", () => {
+  const d = structuredClone(evidence);
+  const edge = d.edges[3];
+  const map = d.sources.find((s) => s.id === "map");
+  map.kind = "inference";
+  for (const [i, key] of [
+    [0, "order"],
+    [2, "v2"],
+    [3, "site"],
+  ]) {
+    d.edges[i].basis = ["map", key];
+    expect(validate(d).ok).toBe(true);
+  }
+  for (const basis of [["map"], ["frame"], ["unmeasured"], ["map", "frame", "unmeasured"]]) {
+    edge.basis = basis;
+    const r = validate(d);
+    expect(r.errors.map((e) => e.code)).toContain("BASIS");
+    expect(r.planConnected).toBe(false);
+  }
+});
+
+test("来源类型和证据等级不可互换", () => {
+  const d = structuredClone(evidence);
+  const source = d.sources.find((s) => s.id === "map");
+  for (const [kind, grade] of [
+    ["inference", "A"],
+    ["inference", "B"],
+    ["inference", "C"],
+    ["registry", "A"],
+    ["documentation", "A"],
+    ["observation", "D"],
+  ]) {
+    Object.assign(source, { kind, grade });
+    expect(validate(d).errors.map((e) => e.code)).toContain("SOURCE_GRADE");
+  }
+});
+
+test("以对象调用时拒绝稀疏数组，缺坐标和缺节点都在结构检查时报错", () => {
+  for (const omit of [
+    (d) => delete d.nodes[0],
+    (d) => delete d.nodes[0].xyz[0],
+    (d) => delete d.edges[0].centerline[1],
+    (d) => delete d.traversals.inbound[0],
+  ]) {
+    const d = structuredClone(example);
+    omit(d);
+    const r = validate(d);
+    expect(r.ok).toBe(false);
+    expect(r.stage).toBe("schema");
+    expect(r.errors[0].code).toBe("SCHEMA");
+  }
+});
+
 const negative = [
   ["倒置公寓坡向", "HY_DIRECTION", (d) => (d.edges[0].heightChange = "up"), evidence],
   ["面场连续下行", "HY_DIRECTION", (d) => (d.edges[2].heightChange = "down"), evidence],
