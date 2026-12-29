@@ -43,3 +43,18 @@ bun --no-env-file test ./source-code/terrain/tests/spatial-route.test.mjs
 ```
 
 退出码 0 表示当前模式下结构和关联有效，1 表示校验不通过，2 表示输入文件读取或解析失败。`planConnected` 只检查记录的连通关系。现场复测及游戏实走需分别另验。
+
+## 查询已知几何的支撑面
+
+[支撑面查询](../source-code/terrain/spatial/support.mjs)只接收通过校验的合成数据和模型数据。现场证据中没有米制坐标时直接拒绝查询，防止把缺资料误判为空地。
+
+- `supportIndex(data).supportsAt(x, z, level)` 返回该点命中的所有通行面。省略层号时保留不同楼层和同层重叠。零个命中只表示当前模型的带状通行面没有覆盖该点。背景断面不参与。
+- `station(id, distance, offset, reverse)` 的距离从所选行进方向的起点算，正偏移在右侧。返回的 `at` 总是从记录正向起点计量。折线按直段的矩形并集查询，不补拐角圆弧或碰撞体。
+- 梯段自上向下读取各踏面进深，阶鼻共边取较高的踏面，低端平台与第一踏面分别返回。异层段的两个端点沿用节点层号，中途层号为空。门槛只在接驳点返回两侧高度。层号不能代替对实际脚下支撑的判断。
+
+下例以合成路线的交接处为输入，结果含坡面和第一踏面。坐标和高度只用于[回归测试](../source-code/terrain/tests/spatial-support.test.mjs)。连续地形的来源、缺值和块间边界另见[分区采样](spatial-sampling.md)。
+
+```sh
+bun --no-env-file source-code/terrain/spatial/support.mjs source-code/terrain/tests/fixtures/spatial-route.json 4 0
+bun --no-env-file test ./source-code/terrain/tests/spatial-support.test.mjs
+```
