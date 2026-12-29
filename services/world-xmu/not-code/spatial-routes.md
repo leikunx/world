@@ -35,7 +35,11 @@
 
 ## 数据格式
 
-[JSON Schema](../data/survey/spatial/route.schema.json)限定字段和版本，[只读校验器](../source-code/terrain/spatial/validate.mjs)再核对来源、层级、接缝、投影及拓扑。当前格式 1.2.0 不接收现场实测成果或开放结论。数据更新另记 `dataVersion`。
+[JSON Schema](../data/survey/spatial/route.schema.json)限定字段和版本，[只读校验器](../source-code/terrain/spatial/validate.mjs)再核对来源、层级、接缝、投影及拓扑。当前格式 1.3.0 仍不接收现场实测成果或开放结论。数据更新另记 `dataVersion`。
+
+1.3.0 的 `evidence` 模式要求每条来源用 `basisFor` 列出可供引用的通行面编号。编号必须存在且不重复。空数组只允许资料登记，不可列入任一段的 `basis`。例如 `v1-dining` 只能用于 `HY1`，即使上场梯段另有合格实拍，也会拒绝将门阶片段混入 `HY2`。适用范围由资料复核人标明，不能自动证明画面解读正确。
+
+1.2.0 旧数据和合成、模型模式不填写该字段。读取旧证据时仍检查几何空值、来源等级和拓扑，返回 `basisScopeChecked=false`。只有通过全部校验的 1.3.0 实景数据才返回 `true`。迁移时须逐一核实适用路段，不能仅按已有引用自动补表。
 
 - `evidence` 表达次序。口述不设等级，A 为实拍可见，B 为官方资料，C 为模型，D 为估算，E 为未知。每条边的 `basis` 指向可复查资料，节点和边的 `source` 约束米制几何等级。此模式几何一律 E。每段至少要有口述、实拍或官方资料之一。模型索引和 D 级地图可辅助辨址。推算来源 `inference` 只能记为 D，A 级只用于 `observation`。校验器能查来源类型和引用，是否同址、能否支持具体属性仍需逐条复核。
 - `model` 仅供核算有完整坐标的 C、D 级模型。`fixture` 是独立坐标系内的[合成测试](../source-code/terrain/tests/fixtures/spatial-route.json)，数值无现场对应。

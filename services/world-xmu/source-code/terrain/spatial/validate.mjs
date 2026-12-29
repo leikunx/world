@@ -63,6 +63,7 @@ export function validate(d) {
   const context = index(d.background, "background");
   const isEvidence = d.mode === "evidence",
     fixture = d.mode === "fixture";
+  const scoped = isEvidence && d.schemaVersion === "1.3.0";
   const rules = d.requirement;
   if ((fixture ? "SYNTHETIC-1" : "SIM-1") !== d.frame.id)
     fail("FRAME", "frame", "场景与坐标基准不匹配");
@@ -70,6 +71,14 @@ export function validate(d) {
   for (const b of d.background)
     if (edges.has(b.id)) fail("LAYER", b.id, "背景和支撑面不可共用编号");
   for (const s of sources.values()) {
+    if (scoped !== Object.hasOwn(s, "basisFor"))
+      fail("SOURCE_SCOPE", s.id, "仅 1.3.0 实景来源须声明适用路段");
+    if (s.basisFor) {
+      if (new Set(s.basisFor).size !== s.basisFor.length)
+        fail("SOURCE_SCOPE", s.id, "适用路段重复");
+      for (const edge of s.basisFor)
+        if (!edges.has(edge)) fail("SOURCE_SCOPE", s.id, "未知适用路段 " + edge);
+    }
     if ((s.kind === "testimony") !== (s.grade === null)) fail("SOURCE_GRADE", s.id, "口述单列");
     if (s.kind === "illustration" && (s.grade !== "D" || !fixture))
       fail("SOURCE_GRADE", s.id, "合成来源仅用于 D 级示例");
@@ -120,6 +129,8 @@ export function validate(d) {
     for (const ref of e.basis) {
       const entry = sources.get(ref);
       if (!entry) fail("REFERENCE", e.id, ref);
+      else if (scoped && !entry.basisFor?.includes(e.id))
+        fail("SOURCE_SCOPE", e.id, "来源不适用于该段 " + ref);
       else if ((fixture && entry.kind !== "illustration") || (isEvidence && entry.kind === "code"))
         fail("BASIS", e.id, "几何依据和实景观察不得混用");
     }
@@ -267,6 +278,7 @@ export function validate(d) {
     routeId: d.routeId,
     mode: d.mode,
     version: d.dataVersion,
+    basisScopeChecked: scoped && ok,
     stage: "topology",
     errors,
     planConnected: ok,

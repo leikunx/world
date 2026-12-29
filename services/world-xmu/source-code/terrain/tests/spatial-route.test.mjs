@@ -57,6 +57,44 @@ test("实景只支持次序和可见属性，真实几何、开放及实走仍�
   expect(r.gameWalkVerified).toBe(false);
   expect(r.fieldVerified).toBe(false);
 });
+test("每处引用都要命中来源允许的通行面，追加有效依据不能抵消误引", () => {
+  expect(validate(evidence).basisScopeChecked).toBe(true);
+  for (const source of evidence.sources) {
+    for (const [i, edge] of evidence.edges.entries()) {
+      const d = structuredClone(evidence);
+      d.edges[i].basis = [...new Set([...edge.basis, source.id])];
+      const allowed = source.basisFor.includes(edge.id);
+      const r = validate(d);
+      expect(r.ok, source.id + " / " + edge.id).toBe(allowed);
+      expect(r.basisScopeChecked).toBe(allowed);
+      if (!allowed) expect(r.errors.map((e) => e.code)).toContain("SOURCE_SCOPE");
+    }
+  }
+  for (const id of ["dining", "v1-dining", "v2-turn"]) {
+    const d = structuredClone(evidence);
+    d.edges[2].basis = [id];
+    expect(validate(d).errors.map((e) => e.code)).toContain("SOURCE_SCOPE");
+  }
+});
+
+test("1.2 证据按旧结构读取，未声明路段的文件不报告适用范围已核", () => {
+  const legacy = structuredClone(evidence);
+  legacy.schemaVersion = "1.2.0";
+  expect(validate(legacy).ok).toBe(false);
+  for (const source of legacy.sources) delete source.basisFor;
+  expect(validate(legacy).ok).toBe(true);
+  expect(validate(legacy).basisScopeChecked).toBe(false);
+  expect(validate(example).basisScopeChecked).toBe(false);
+  const d = structuredClone(evidence);
+  const source = d.sources.find((s) => s.id === "v1-dining");
+  for (const bad of [[], ["HY1", "HY1"], ["HY1", "missing"], ["HY2"]]) {
+    source.basisFor = bad;
+    expect(validate(d).errors.map((e) => e.code)).toContain("SOURCE_SCOPE");
+  }
+  delete source.basisFor;
+  expect(validate(d).errors.map((e) => e.code)).toContain("SOURCE_SCOPE");
+});
+
 test("合成等步长梯可正反求解", () => {
   const r = validate(example);
   expect(r.ok).toBe(true);
