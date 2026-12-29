@@ -1,4 +1,5 @@
-import { clamp, places, worldBounds, type Place, type Point } from "./geography";
+import { mapViewport } from "@libraries/city-runtime/map-gestures";
+import { clamp, places, worldBounds, type Place } from "./geography";
 
 export const districts = {
   river: { title: "江阁", heading: "湘江东岸", ids: ["jiangge", "gallery", "pavilion"] },
@@ -30,15 +31,7 @@ const bounds: Record<Area, [number, number, number, number]> = {
   all: [-1235, -1270, 410, 118],
 };
 
-export class MapView {
-  width = 0;
-  height = 0;
-  x = 0;
-  z = 0;
-  scale = 1;
-  minScale = 0.1;
-  readonly maxScale = 12;
-
+export class MapView extends mapViewport(worldBounds, 0.1, 12) {
   resize(width: number, height: number) {
     this.width = width;
     this.height = height;
@@ -62,22 +55,6 @@ export class MapView {
     this.x = p.x;
     this.z = p.z;
     this.scale = Math.max(this.minScale, Math.hypot(p.x, p.z) < 100 ? 3 : 1.1);
-  }
-  pixel(x: number, z: number): Point {
-    return [
-      (x - this.x) * this.scale + this.width / 2,
-      (z - this.z) * this.scale + this.height / 2,
-    ];
-  }
-  move(dx: number, dy: number) {
-    this.x = clamp(this.x - dx / this.scale, worldBounds.minX, worldBounds.maxX);
-    this.z = clamp(this.z - dy / this.scale, worldBounds.minZ, worldBounds.maxZ);
-  }
-  zoom(factor: number, x = this.width / 2, y = this.height / 2) {
-    const next = clamp(this.scale * factor, this.minScale, this.maxScale);
-    const delta = next / this.scale - 1;
-    this.scale = next;
-    this.move(-(x - this.width / 2) * delta, -(y - this.height / 2) * delta);
   }
   ruler() {
     const width = this.width < 500 ? 62 : 90;

@@ -1,4 +1,36 @@
-type Point = [number, number];
+import { clamp, type Point } from "./planar";
+
+type Bounds = { minX: number; maxX: number; minZ: number; maxZ: number };
+
+// Share the transform, keeping layout, focus and metre scales in the map module.
+export function mapViewport<Max extends number>(bounds: Bounds, minimum: number, maximum: Max) {
+  return class {
+    width = 0;
+    height = 0;
+    x = 0;
+    z = 0;
+    scale = 1;
+    minScale = minimum;
+    readonly maxScale = maximum;
+
+    pixel(x: number, z: number): Point {
+      return [
+        (x - this.x) * this.scale + this.width / 2,
+        (z - this.z) * this.scale + this.height / 2,
+      ];
+    }
+    move(dx: number, dy: number) {
+      this.x = clamp(this.x - dx / this.scale, bounds.minX, bounds.maxX);
+      this.z = clamp(this.z - dy / this.scale, bounds.minZ, bounds.maxZ);
+    }
+    zoom(factor: number, x = this.width / 2, y = this.height / 2) {
+      const next = clamp(this.scale * factor, this.minScale, this.maxScale);
+      const delta = next / this.scale - 1;
+      this.scale = next;
+      this.move(-(x - this.width / 2) * delta, -(y - this.height / 2) * delta);
+    }
+  };
+}
 
 type MapMotion = {
   move(dx: number, dy: number): void;

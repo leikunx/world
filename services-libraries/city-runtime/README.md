@@ -227,7 +227,9 @@ If your page starts a scene on dialog close, check `dialog.open` first. A reopen
 
 ## Pan and zoom a city map
 
-Call `bindMapGestures` from `@libraries/city-runtime/map-gestures` once per map surface in the lazy map module.
+In the lazy map module, import `mapViewport` and `bindMapGestures` from `@libraries/city-runtime/map-gestures`. Extend `mapViewport(worldBounds, initialMinimum, maximum)` once per map type. Keep the local resize, focus, location and ruler rules in the subclass. Set width and height in CSS pixels, the center in world metres and scale in pixels per metre. The viewport projects east to the right and south down. Zoom uses the current pointer or the map center and clamps the result to the supplied bounds.
+
+Call `bindMapGestures` once per map surface.
 
 ```ts
 const release = bindMapGestures(field, view, redraw);

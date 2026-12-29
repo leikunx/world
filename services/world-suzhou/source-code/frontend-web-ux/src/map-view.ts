@@ -1,4 +1,5 @@
-import { clamp, dongbei, entryWay, places, worldBounds, type Place, type Point } from "./geography";
+import { mapViewport } from "@libraries/city-runtime/map-gestures";
+import { clamp, dongbei, entryWay, places, worldBounds, type Place } from "./geography";
 import { museumBuildings } from "./museum-plan";
 
 export type District = "street" | "park" | "museum";
@@ -32,15 +33,7 @@ export function distanceLabel(p: Position, place: Place) {
 
 // The game uses metres, with positive X pointing east and positive Z south.
 // Use a single pixels/metre scale even on a narrow phone or after rotation.
-export class MapView {
-  x = 0;
-  z = 0;
-  scale = 1;
-  width = 0;
-  height = 0;
-  minScale = 1;
-  readonly maxScale = 12;
-
+export class MapView extends mapViewport(worldBounds, 1, 12) {
   resize(width: number, height: number) {
     this.width = width;
     this.height = height;
@@ -99,22 +92,6 @@ export class MapView {
     }
   }
 
-  pixel(x: number, z: number): Point {
-    return [
-      (x - this.x) * this.scale + this.width / 2,
-      (z - this.z) * this.scale + this.height / 2,
-    ];
-  }
-  move(dx: number, dy: number) {
-    this.x = clamp(this.x - dx / this.scale, worldBounds.minX, worldBounds.maxX);
-    this.z = clamp(this.z - dy / this.scale, worldBounds.minZ, worldBounds.maxZ);
-  }
-  zoom(factor: number, x = this.width / 2, y = this.height / 2) {
-    const scale = clamp(this.scale * factor, this.minScale, this.maxScale);
-    const delta = scale / this.scale - 1;
-    this.scale = scale;
-    this.move(-(x - this.width / 2) * delta, -(y - this.height / 2) * delta);
-  }
   ruler() {
     const metres =
       [200, 100, 50, 25, 20, 10, 5, 2, 1].find(

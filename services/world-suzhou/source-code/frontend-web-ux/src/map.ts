@@ -1,7 +1,7 @@
-import { bindMapGestures } from "@libraries/city-runtime/map-gestures";
 import { mapSelection, observeMap } from "@libraries/city-runtime/map-selection";
 import { inTown } from "./region/stops";
 import { localName, places, type Place, type Point, type Pose } from "./geography";
+import { bindMapGestures } from "@libraries/city-runtime/map-gestures";
 import { survey } from "./map-drawing";
 import {
   currentStop,
