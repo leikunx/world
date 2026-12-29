@@ -122,3 +122,22 @@ focus(camera.position, sceneryChanged, groundHeight);
 ```
 
 Pass a directional light with its target in the scene and a unit vector towards the sun. Create one tracker per light. The camera covers twice the reach in each direction at 1,024 or 2,048 pixels per side. Automatic shadow updates are disabled. A move beyond the step in three dimensions or a forced update snaps the target to a two-unit horizontal grid and rounds the ground height to the nearest unit. The default ground height is zero. Force an update when geometry or the light direction changes. Move the sky with the camera separately on every frame.
+
+## Instance parts from a local model kit
+
+```ts
+import { fixtureDresser, type Mount } from "@libraries/city-runtime/fixtures";
+import { Color, InstancedMesh, Mesh, Object3D } from "three";
+
+type Part = "post" | "cap";
+const mounts: Mount<Part>[] = [
+  { part: "post", p: [1, 0, 3], angle: 0, color: 0x884422, size: 1, flip: false },
+];
+group.userData.fixtures = { mounts };
+const dress = fixtureDresser<Part>({ Color, InstancedMesh, Mesh, Object3D }, kit, materialForPart);
+dress(group);
+```
+
+Create the dresser once per decoded Three.js group. Supply the service's own constructors and material selector. Keep decoding, retries, shaders and the timing of decoration local to the service. Each part name must match a mesh in the kit. Its instances share that mesh's geometry, take their positions in group space, and use a uniform scale and a heading in radians. A flipped part turns half a revolution around local X.
+
+The first occurrence of each part determines draw order. Repeated calls skip groups marked with `userData.trim`. Complete the mounts before dressing. A missing part throws and can leave a partially decorated group marked as trimmed. Rebuild that group before retrying with a corrected kit. Dispose shared geometries and materials only when no group still uses them.

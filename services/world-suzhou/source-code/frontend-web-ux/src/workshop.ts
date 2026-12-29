@@ -1,17 +1,11 @@
 import * as T from "three";
 import type { Vec } from "./geography";
+import type { Mount as FixtureMount } from "@libraries/city-runtime/fixtures";
 import { Batch } from "./mesh";
 import { Wood } from "./finishes";
 
 export type Piece = "pier" | "foot" | "silk" | "brass" | "chi" | "bracket" | "moon";
-export type Mount = {
-  part: Piece;
-  p: Vec;
-  angle: number;
-  color: number;
-  size: number;
-  flip: boolean;
-};
+export type Mount = FixtureMount<Piece>;
 export type Sign = {
   label: string;
   p: Vec;
