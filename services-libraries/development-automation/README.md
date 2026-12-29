@@ -83,3 +83,21 @@ await serveDevelopment(() => createServer(options), () => api.stop(true));
 ```
 
 If creation, listening or URL printing fails, the adapter tries to stop the API, then close any Vite server already returned. It rethrows the startup failure. After a successful start, SIGINT and SIGTERM share a single shutdown. On SIGINT, it lets Vite finish the initial static imports before closing the server. SIGTERM bypasses or interrupts this wait because Vite cancels its idle notification on close. Shutdown closes Vite first, still attempts the API on a close error and preserves the first failure. Existing signal handlers owned by a service or by Vite stay in place. The adapter imports no Vite runtime.
+
+## Serve and emit model pieces
+
+Create one plugin per Vite config. Keep the virtual ID, source files, key validation and model preparation in the service.
+
+```ts
+import { modelAssets } from "@libraries/development-automation/model-assets";
+import { modelParts } from "@libraries/development-automation/asset-parts";
+
+const plugin = modelAssets("campus-models", "virtual:campus-models", modelParts, async (watch) => {
+  watch(sourcePath);
+  return new Map([["gate", await compileGate(sourcePath)]]);
+});
+```
+
+Register the input paths before reading them. The default export of the virtual module maps each key to ordered `[url, byteLength]` pairs. Supply a local splitter instead of `modelParts` when keys need validation or an input uses a different suffix. Keep the returned byte views immutable.
+
+During development, only exact URLs in this plugin's manifest serve bytes. Other requests pass to the next middleware. Production builds emit the same pieces as assets and reject any bundle entry of 100,000 bytes or more. Keep the service's final check for files added after bundling, including compressed copies.

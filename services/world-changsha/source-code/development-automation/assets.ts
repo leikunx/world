@@ -1,3 +1,4 @@
+import { modelAssets } from "@libraries/development-automation/model-assets";
 import { NodeIO } from "@gltf-transform/core";
 import { deepStrictEqual, ok } from "node:assert";
 import { modelParts } from "@libraries/development-automation/asset-parts";
@@ -81,52 +82,13 @@ export async function prepare(root: string) {
 }
 
 export function cityAssets(root: string): Plugin {
-  const files = new Map<string, Uint8Array>();
-  let dev = false;
-  return {
-    name: "changsha-city-assets",
-    configResolved(config) {
-      dev = config.command === "serve";
-    },
-    resolveId(source) {
-      if (source === virtualId) return "\0" + source;
-    },
-    async load(id) {
-      if (id !== "\0" + virtualId) return;
-      this.addWatchFile(kit);
-      this.addWatchFile(resolve(root, "data/survey/west.json"));
-      this.addWatchFile(resolve(root, "models/kenney/Textures/colormap.png"));
-      for (const building of buildings)
-        this.addWatchFile(resolve(root, "models/kenney", building + ".glb"));
-      for (const name of ["streets", "buildings"])
-        this.addWatchFile(resolve(root, "data/survey", name + ".ndjson"));
-      const paths: Record<string, [string, number][]> = {};
-      for (const [name, data] of await prepare(root)) {
-        paths[name] = split(name, data).map(({ filename, chunk }) => {
-          if (dev) files.set("/" + filename, chunk);
-          else this.emitFile({ type: "asset", fileName: filename, source: chunk });
-          return ["/" + filename, chunk.byteLength];
-        });
-      }
-      return "export default " + JSON.stringify(paths);
-    },
-    configureServer(server) {
-      server.middlewares.use((req, res, next) => {
-        const url = req.url ?? "";
-        const bytes = files.get(url);
-        if (!bytes) return next();
-        res.setHeader(
-          "Content-Type",
-          url.endsWith(".glb") ? "model/gltf-binary" : "application/octet-stream",
-        );
-        res.end(Buffer.from(bytes));
-      });
-    },
-    generateBundle(_options, bundle) {
-      for (const file of Object.values(bundle)) {
-        const size = Buffer.byteLength(file.type === "chunk" ? file.code : file.source);
-        if (size >= 100_000) throw Error(file.fileName + " exceeds 100 KB (" + size + ")");
-      }
-    },
-  };
+  return modelAssets("changsha-city-assets", virtualId, split, (watch) => {
+    watch(kit);
+    watch(resolve(root, "data/survey/west.json"));
+    watch(resolve(root, "models/kenney/Textures/colormap.png"));
+    for (const building of buildings) watch(resolve(root, "models/kenney", building + ".glb"));
+    for (const name of ["streets", "buildings"])
+      watch(resolve(root, "data/survey", name + ".ndjson"));
+    return prepare(root);
+  });
 }

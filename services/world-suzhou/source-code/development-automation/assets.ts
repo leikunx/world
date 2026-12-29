@@ -1,3 +1,4 @@
+import { modelAssets } from "@libraries/development-automation/model-assets";
 import { NodeIO } from "@gltf-transform/core";
 import sharp from "sharp";
 import { hexDigest as digest, modelParts } from "@libraries/development-automation/asset-parts";
@@ -51,47 +52,9 @@ export async function prepare(root: string) {
 }
 
 export function cityAssets(root: string): Plugin {
-  const files = new Map<string, Uint8Array>();
-  let dev = false;
-  return {
-    name: "suzhou-architecture",
-    configResolved(config) {
-      dev = config.command === "serve";
-    },
-    resolveId(source) {
-      if (source === "virtual:suzhou-models") return "\0" + source;
-    },
-    async load(id) {
-      if (id !== "\0virtual:suzhou-models") return;
-      this.addWatchFile(kit);
-      this.addWatchFile(ceramics);
-      const paths: Record<string, [string, number][]> = {};
-      for (const [name, data] of await prepare(root)) {
-        paths[name] = split(name, data).map(({ filename, chunk }) => {
-          if (dev) files.set("/" + filename, chunk);
-          else this.emitFile({ type: "asset", fileName: filename, source: chunk });
-          return ["/" + filename, chunk.byteLength];
-        });
-      }
-      return "export default " + JSON.stringify(paths);
-    },
-    configureServer(server) {
-      server.middlewares.use((req, res, next) => {
-        const url = req.url ?? "";
-        const bytes = files.get(url);
-        if (!bytes) return next();
-        res.setHeader(
-          "Content-Type",
-          url.endsWith(".glb") ? "model/gltf-binary" : "application/octet-stream",
-        );
-        res.end(Buffer.from(bytes));
-      });
-    },
-    generateBundle(_options, bundle) {
-      for (const file of Object.values(bundle)) {
-        const size = Buffer.byteLength(file.type === "chunk" ? file.code : file.source);
-        if (size >= 100_000) throw Error(file.fileName + " exceeds 100 KB (" + size + ")");
-      }
-    },
-  };
+  return modelAssets("suzhou-architecture", "virtual:suzhou-models", split, (watch) => {
+    watch(kit);
+    watch(ceramics);
+    return prepare(root);
+  });
 }
