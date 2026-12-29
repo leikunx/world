@@ -1,3 +1,16 @@
+#playElsewhere {
+  width: min(380px, 92vw);
+  padding: 24px;
+}
+#playElsewhere h2 {
+  margin: 0;
+  font-size: 21px;
+}
+#playElsewhere p {
+  margin: 10px 0 0;
+  color: #cae0ea;
+  line-height: 1.65;
+}
 #campusLife {
   --glass: #102f42ed;
   --mint: #a4f7de;
@@ -426,11 +439,22 @@
     justify-content: center;
     padding: 0;
   }
-  body.mobile #hud #onlineOpen span {
+  body.mobile #hud #onlineOpen:not(.has-count) span,
+  body.mobile #hud #onlineOpen span span {
     display: none;
   }
   body.mobile #hud #onlineOpen svg {
     display: block;
+  }
+  /* Keep up to three digits inside the existing 41px touch target. */
+  body.mobile #hud #onlineOpen.has-count {
+    gap: 2px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  body.mobile #hud #onlineOpen.has-count svg {
+    width: 14px;
+    height: 14px;
   }
 }
 @media (max-height: 360px) and (max-width: 399px),

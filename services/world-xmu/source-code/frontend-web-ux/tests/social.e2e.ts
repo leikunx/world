@@ -11,7 +11,8 @@ function history(p: Page) {
     errors: string[] = [];
   p.on("pageerror", (e) => errors.push(e.message));
   p.on("websocket", (ws) => {
-    if (!ws.url().endsWith("/api/campus/live")) return;
+    // Network retries add ?retry=1 but still carry the full live protocol.
+    if (new URL(ws.url()).pathname !== "/api/campus/live") return;
     ws.on("framesent", ({ payload }) => sent.push(JSON.parse(String(payload))));
     ws.on("framereceived", ({ payload }) => received.push(JSON.parse(String(payload))));
   });

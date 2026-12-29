@@ -78,7 +78,7 @@ test("loading first leaves editing in place, no hotkeys, online presence or stam
     if (req.url().includes("/api/campus/")) calls.push(req.url());
   });
   page.on("websocket", (ws) => {
-    if (ws.url().endsWith("/api/campus/live"))
+    if (new URL(ws.url()).pathname === "/api/campus/live")
       ws.on("framereceived", ({ payload }) => messages.push(JSON.parse(String(payload))));
   });
   await page.goto("/?prefetch=0", { waitUntil: "commit" });
