@@ -128,6 +128,46 @@ test("scene node count must match the number of parts", async () => {
   }
 });
 
+test("one valid node cannot stand in for a missing part of the same scene", async () => {
+  const m = model();
+  m.nodes[1] = m.nodes[0]!;
+  await expect(m.compile()).rejects.toThrow("Duplicate GLB node roof");
+  expect(m.events.slice(6)).toEqual(["free"]);
+});
+
+test("invalid solid measurements and counts fail before exporting", async () => {
+  for (const change of [
+    { volume: Infinity },
+    { boundary_edges: NaN },
+    { non_manifold_edges: NaN },
+    { nan_verts: NaN },
+    { degenerate_faces: NaN },
+    ...[0, 1, 2].map((bad) => ({ size: [2, 3, 4].map((n, i) => (i === bad ? NaN : n)) })),
+  ]) {
+    const m = model();
+    Object.assign(m.shape, change);
+    await expect(m.compile()).rejects.toThrow("Invalid architectural solid roof");
+    expect(m.events.slice(4)).toEqual(["free"]);
+  }
+});
+
+test("an incomplete or nonfinite position bound fails on either side of every axis", async () => {
+  for (const side of ["getMin", "getMax"] as const) {
+    for (const index of [0, 1, 2]) {
+      for (const value of [NaN, Infinity, -Infinity, undefined]) {
+        const m = model();
+        const attr = m.nodes[0]!.getMesh()!.listPrimitives()[0]!.getAttribute("POSITION")!;
+        const bound = attr[side]();
+        if (value === undefined) bound.splice(index);
+        else bound[index] = value;
+        attr[side] = () => bound;
+        await expect(m.compile()).rejects.toThrow("Axis or scale mismatch roof");
+        expect(m.events.slice(6)).toEqual(["free"]);
+      }
+    }
+  }
+});
+
 test("nodes need a known name and positions on the first primitive", async () => {
   for (const missing of ["name", "mesh", "primitive", "position"]) {
     const m = model();

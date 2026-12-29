@@ -192,7 +192,7 @@ import { compileSculta } from "@libraries/development-automation/sculta";
 const { bytes, count } = await compileSculta(() => Bun.file(path).text(), loadSculta, NodeIO);
 ```
 
-The compiler reads the source inside a new session, evaluates it in strict mode using metres and rejects approximate booleans or invalid solids. It checks the exported node count, looks up each part by name and compares the first primitive's position bounds with its Z-up dimensions converted to Y-up. The tolerance is 0.00001 metres per axis.
+The compiler reads the source inside a new session, evaluates it in strict mode using metres and rejects approximate booleans or invalid solids. It requires finite dimensions, a finite positive volume and zero reported geometry defects. Each part must have exactly one matching GLB node. The first primitive's position bounds must match the part's Z-up dimensions converted to Y-up within 0.00001 metres per axis. Missing or nonfinite bounds fail the check.
 
 The session is released on success or failure. The returned GLB is a copy. The service decides when to compile, where to write the output and how to check its own geometry and package the bytes for the client.
 

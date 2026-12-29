@@ -54,28 +54,35 @@ export async function compileSculta(
       if (
         !shape.watertight ||
         !shape.consistent_winding ||
-        shape.boundary_edges ||
-        shape.non_manifold_edges ||
-        shape.nan_verts ||
-        shape.degenerate_faces ||
-        !(shape.volume > 0)
+        shape.boundary_edges !== 0 ||
+        shape.non_manifold_edges !== 0 ||
+        shape.nan_verts !== 0 ||
+        shape.degenerate_faces !== 0 ||
+        !Number.isFinite(shape.volume) ||
+        shape.volume <= 0 ||
+        !shape.size.every(Number.isFinite)
       )
         throw new Error("Invalid architectural solid " + id);
     }
     const bytes = session.exportSceneBytes("glb").slice();
     const doc = await new NodeIO().readBinary(bytes);
     const meshes = doc.getRoot().listNodes();
-    if (meshes.length !== Object.keys(result.parts).length) throw new Error("Missing scene parts");
+    const remaining = new Set(Object.keys(result.parts));
+    if (meshes.length !== remaining.size) throw new Error("Missing scene parts");
     for (const node of meshes) {
-      const solid = result.parts[node.getName()];
+      const name = node.getName();
+      const solid = result.parts[name];
       const attr = node.getMesh()?.listPrimitives()[0]?.getAttribute("POSITION");
-      if (!attr || !solid) throw new Error("Missing name or position on GLB node");
+      if (!attr || !solid || !Object.hasOwn(result.parts, name))
+        throw new Error("Missing name or position on GLB node");
+      if (!remaining.delete(name)) throw new Error("Duplicate GLB node " + name);
       const high = attr.getMax([]),
         low = attr.getMin([]);
       const [width, depth, height] = solid.size;
       // Sculta-Pipe is Z-up. Exported glTF is Y-up with the original pivot.
-      if ([width, height, depth].some((v, i) => Math.abs(high[i]! - low[i]! - v) > 0.00001))
-        throw new Error("Axis or scale mismatch " + node.getName());
+      // Require a match on every axis. Missing bounds and NaN cannot satisfy the tolerance.
+      if (![width, height, depth].every((v, i) => Math.abs(high[i]! - low[i]! - v) <= 0.00001))
+        throw new Error("Axis or scale mismatch " + name);
     }
     return { bytes, count: meshes.length };
   } finally {
