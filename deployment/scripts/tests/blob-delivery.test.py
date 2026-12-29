@@ -255,7 +255,7 @@ class Protocol(unittest.TestCase):
             TX["verify_worker"]("exampleaccount")
 
     def test_concurrent_receipt_consumers_on_one_workstation_are_rejected(self):
-        with tempfile.TemporaryDirectory() as folder, patch.object(tempfile, "gettempdir", return_value=folder):
+        with tempfile.TemporaryDirectory() as folder, patch.dict(A["CONTROL"], lock_directory=lambda: Path(folder)):
             with TX["transfer_slot"]():
                 with self.assertRaisesRegex(RuntimeError, "active"), TX["transfer_slot"]():
                     self.fail("overlapping publishers")

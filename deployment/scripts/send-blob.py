@@ -39,7 +39,7 @@ def transfer_slot():
         with A["CONTROL"]["windows_slot"]("-blob"):
             yield
         return
-    path = Path(tempfile.gettempdir()) / f"world-{os.getuid()}-{A['VM']}-blob.lock"
+    path = A["CONTROL"]["lock_directory"]() / f"world-{os.getuid()}-{A['VM']}-blob.lock"
     flags = os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK
     with os.fdopen(os.open(path, flags, 0o600), "r+b") as lock:
         st = os.fstat(lock.fileno())

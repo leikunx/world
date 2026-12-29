@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import runpy
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
@@ -26,7 +27,9 @@ class WorldSSH(unittest.TestCase):
 
     def test_infrastructure_lock_is_shared_and_released_on_interruption(self):
         other = runpy.run_path(str(SCRIPT))
-        with tempfile.TemporaryDirectory() as directory, patch.object(tempfile, "gettempdir", return_value=directory):
+        with (tempfile.TemporaryDirectory() as directory,
+              patch.object(tempfile, "gettempdir", return_value=directory),
+              patch.object(subprocess, "run", return_value=Mock(stdout=directory + "\n"))):
             with self.assertRaises(InterruptedError):
                 with control["command_slot"]():
                     with self.assertRaisesRegex(RuntimeError, "command busy"):
@@ -41,6 +44,16 @@ class WorldSSH(unittest.TestCase):
                         self.fail("Interrupted caller acquired the new owner's lock")
                 files = list(Path(directory).glob("*.lock"))
                 self.assertEqual(len(files), 0 if os.name == "nt" else 1)
+
+    def test_darwin_lock_directory_rejects_missing_or_invalid_system_directory(self):
+        with patch.object(sys, "platform", "darwin"), patch.object(subprocess, "run") as getconf:
+            for value in ("", "relative\n", "/tmp\n/other\n"):
+                getconf.return_value.stdout = value
+                with self.subTest(value=value), self.assertRaises(ValueError):
+                    control["lock_directory"]()
+            getconf.side_effect = subprocess.CalledProcessError(1, "getconf")
+            with self.assertRaises(subprocess.CalledProcessError):
+                control["lock_directory"]()
 
     def test_guest_cpu_guard_stops_at_seventy_percent_or_without_a_fresh_sample(self):
         # Use synthetic /proc/stat deltas for the actual guest shell guard.

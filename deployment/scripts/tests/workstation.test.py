@@ -27,9 +27,15 @@ except RuntimeError:
     raise SystemExit(42)
 """
             cmd = [sys.executable, "-IB", "-c", code]
-            with slot():
-                self.assertEqual(subprocess.run(cmd, timeout=15).returncode, 42)
-            self.assertEqual(subprocess.run(cmd, timeout=15).returncode, 0)
+            with self.subTest(slot=name), tempfile.TemporaryDirectory() as build:
+                environments = [os.environ]
+                if sys.platform == "darwin":
+                    # A build can export a private scratch directory to its children.
+                    environments.append(dict(os.environ, TMPDIR=build, TEMP=build, TMP=build))
+                for env in environments:
+                    with slot():
+                        self.assertEqual(subprocess.run(cmd, timeout=15, env=env).returncode, 42)
+                    self.assertEqual(subprocess.run(cmd, timeout=15, env=env).returncode, 0)
 
     def test_private_journal(self):
         open_fd = control["journal_fd"]

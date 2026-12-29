@@ -7,6 +7,7 @@ from pathlib import Path
 import signal
 import stat
 import subprocess
+import sys
 import tempfile
 
 VM = "vm-world-leikunx"
@@ -127,6 +128,19 @@ def windows_slot(suffix, wait=0):
         close(handle)
 
 
+def lock_directory():
+    """Keep Mac locks in the user's system directory across build-specific TMPDIRs."""
+    if sys.platform != "darwin":
+        return Path(tempfile.gettempdir())
+    # Match existing default Mac locks. Never fall back to a build's private directory.
+    output = subprocess.run(["/usr/bin/getconf", "DARWIN_USER_TEMP_DIR"], check=True,
+                            stdout=subprocess.PIPE, text=True, timeout=5).stdout
+    directory = Path(output.removesuffix("\n"))
+    if not directory.is_absolute() or len(output.splitlines()) != 1 or not directory.is_dir():
+        raise ValueError("Expected the macOS user temporary directory for World locks")
+    return directory
+
+
 @contextmanager
 def command_slot(*, setup_wait=0):
     if os.name == "nt":
@@ -134,7 +148,7 @@ def command_slot(*, setup_wait=0):
             yield
         return
     # Serialize infrastructure changes across workstation checkouts.
-    path = Path(tempfile.gettempdir()) / f"world-{os.getuid()}-{VM}.lock"
+    path = lock_directory() / f"world-{os.getuid()}-{VM}.lock"
     flags = os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK
     with os.fdopen(os.open(path, flags, 0o600), "r+b") as lock:
         info = os.fstat(lock.fileno())

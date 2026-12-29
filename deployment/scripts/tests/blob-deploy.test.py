@@ -202,7 +202,7 @@ class Deployment(unittest.TestCase):
                     raise ValueError("tests failed")
         options = {"gate": gate} if prepared else {}
         with ExitStack() as stack:
-            stack.enter_context(patch.object(tempfile, "gettempdir", return_value=tmp.name))
+            stack.enter_context(patch.dict(M["TX"]["A"]["CONTROL"], lock_directory=lambda: Path(tmp.name)))
             stack.enter_context(patch.dict(M["TX"], run=transfer, environment=lambda: ("account", "region"),
                                           verify_worker=Mock()))
             stack.enter_context(patch.dict(M["STAGE"], import_cached=stage, checked_receipt=lambda *_: "id"))
