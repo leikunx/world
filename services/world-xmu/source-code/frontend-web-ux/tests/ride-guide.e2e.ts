@@ -57,7 +57,12 @@ for (const [id, service, destination, touch] of [
       });
       await page.goto("/?prefetch=0");
       const world = page.locator("#world");
-      await expect(world).toHaveAttribute("data-buildings", "ready", { timeout: 45000 });
+      // A restored district may be ready before the development page
+      // exposes the player. Both must be ready within the same limit.
+      await Promise.all([
+        expect(world).toHaveAttribute("data-buildings", "ready", { timeout: 45000 }),
+        page.waitForFunction(() => !!window.game?.player, undefined, { timeout: 45000 }),
+      ]);
       const before = await read();
       expect(distance(before, track)).toBeLessThan(0.01);
       await act("#pause");
