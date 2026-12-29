@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Route } from "@playwright/test";
 
 async function ready(page: Page) {
   await expect(page.locator("body")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
@@ -254,9 +254,7 @@ test("data saver without network change events still allows explicit map loads",
   expect((await requests(page)).some((r) => aerial.test(r.path))).toBe(true);
 });
 
-test("a failed survey leaves the walk usable and a retry reuses the completed chunks", async ({
-  page,
-}) => {
+async function retrySurvey(page: Page, rejectOnce: (route: Route) => Promise<void>) {
   let attempts = 0;
   let fail!: () => void;
   const release = new Promise<void>((done) => {
@@ -269,7 +267,7 @@ test("a failed survey leaves the walk usable and a retry reuses the completed ch
   await page.route("**/assets/finishes-0-*.bin", async (r) => {
     if (++attempts !== 1) return r.continue();
     await release;
-    await r.fulfill({ status: 503, body: "Offline" });
+    await rejectOnce(r);
   });
   await page.goto("/?prefetch=0");
   await ready(page);
@@ -293,6 +291,26 @@ test("a failed survey leaves the walk usable and a retry reuses the completed ch
   await expect(page.locator("#scene")).toHaveAttribute("data-model", "drawing");
   expect(attempts).toBe(2);
   expect(paths.length - new Set(paths).size).toBe(1);
+}
+
+test("a failed survey leaves the walk usable and a retry reuses the completed chunks", async ({
+  page,
+}) => {
+  await retrySurvey(page, (r) => r.fulfill({ status: 503, body: "Offline" }));
+});
+
+test("an equal-length change to a valid material code retries just the damaged survey part", async ({
+  page,
+}) => {
+  await retrySurvey(page, async (route) => {
+    const response = await route.fetch();
+    expect(response.status()).toBe(200);
+    const body = await response.body();
+    // Keep the nine-byte header and run length, but change the first material.
+    expect(body[8]).toBe(6);
+    body[9] = body[9]! ^ 1;
+    await route.fulfill({ contentType: "application/octet-stream", body });
+  });
 });
 
 test("a saved lakeside visit starts at the pond without fetching sport or map data", async ({

@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/resources.ts",
+    "./part-integrity": "./src/part-integrity.ts",
     "./part-policy": "./src/part-policy.ts",
     "./tests/page": "./tests/page.ts"
   },
@@ -13,6 +14,7 @@
     "tests/page.ts"
   ],
   "scripts": {
-    "test": "bun test tests"
+    "test": "bun test tests",
+    "test:integrity": "bun test tests/part-integrity.test.ts"
   }
 }

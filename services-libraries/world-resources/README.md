@@ -20,6 +20,20 @@ Pass the opening map from the HTML loader and remove its property from the page 
 - Models use gzip unless `rawModel(name)` returns true. The caller handles any additional decoding. Use `textureImage(name, needed)` for WebP payloads, including images split across binary parts. Part lengths must be below 100,000 bytes.
 - Use a live `needed` predicate for optional work. A superseded view rejects with the supplied symbol. An interrupted foreground or automatic read may retry a failed part once. Completed parts remain cached.
 
+### Checking content-addressed downloads
+
+For `splitAsset` URLs with an eight-character base64url SHA-256 prefix, import the standalone subpath. This does not start a queue or attach listeners.
+
+```ts
+import { expectedPartDigest, verifyPartDigest } from "@libraries/world-resources/part-integrity";
+
+const expected = expectedPartDigest(url, declaredSize);
+if (expected) await verifyPartDigest(bytes, expected, "Incorrect digest for " + url);
+signal.throwIfAborted();
+```
+
+Check length first. Use zero for a development URL without a declared size. Do not pass manifests with hexadecimal hashes. Without Web Crypto the host still checks length and decoding. A short filename prefix detects accidental corruption, and does not authenticate the source. Cache only after checking cancellation, and reload the rejected part on retry.
+
 ### Queues with a different cache lifetime
 
 Use `@libraries/world-resources/part-policy` when a host keeps only in-flight transfers. Keep one `PartDemand` object alongside each shared promise, including after it leaves the waiting list. When the player selects that part, call `promotePart(demand, "auto")` or `promotePart(demand, "high")`. A promotion returns true once per increase and replaces the previous view predicate.

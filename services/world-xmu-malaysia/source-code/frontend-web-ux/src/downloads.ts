@@ -1,3 +1,5 @@
+import { expectedPartDigest, verifyPartDigest } from "@libraries/world-resources/part-integrity";
+
 type Part = readonly [url: string, length: number];
 export type Resource = string | { full: Part[]; compact?: Part[] };
 type Job = { request: Promise<ArrayBuffer>; controller: AbortController; background: boolean };
@@ -10,18 +12,6 @@ type Link = EventTarget & {
 type Transfer = (url: string, options: RequestInit) => Promise<Response>;
 type RetryStore = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 const retryKey = "world-xmu-malaysia.v1.failed-assets";
-
-// Only campusAssets emits these names. Dev URLs, JS and CSS use other conventions.
-const digestName = /^\/assets\/[\w-]+-([\w-]{8})\.(?:glb|bin|webp)$/;
-async function verify(data: ArrayBuffer, expected: string, url: string) {
-  const subtle = globalThis.crypto?.subtle;
-  if (!subtle) return; // Non-secure LAN previews still check length and decoding.
-  const digest = await subtle.digest("SHA-256", data);
-  const prefix = btoa(String.fromCharCode(...new Uint8Array(digest, 0, 6)))
-    .replaceAll("+", "-")
-    .replaceAll("/", "_");
-  if (prefix !== expected) throw Error("Incorrect digest for " + url);
-}
 
 function parts(asset: Resource, compact = false): readonly Part[] {
   if (typeof asset === "string") return [[asset, 0]];
@@ -61,7 +51,7 @@ export class Downloads {
   // A malformed immutable 200 may survive restarting the page. Keep only the
   // failed build URLs for this tab and bypass HTTP cache on the next demand.
   private requiresReload([url, size]: Part) {
-    if (!this.restored && size && digestName.test(url)) {
+    if (!this.restored && expectedPartDigest(url, size)) {
       this.restored = true;
       try {
         const saved = this.store().getItem(retryKey);
@@ -161,7 +151,7 @@ export class Downloads {
       if (!background) current.background = false;
       return current.request;
     }
-    const digest = size ? digestName.exec(url)?.[1] : undefined;
+    const digest = expectedPartDigest(url, size);
     const controller = new AbortController();
     const request = this.transfer(url, {
       priority: background ? "low" : "high",
@@ -173,7 +163,8 @@ export class Downloads {
         const data = await response.arrayBuffer();
         if (!data.byteLength || (size && data.byteLength !== size))
           throw Error("Incorrect length for " + url);
-        if (digest && !controller.signal.aborted) await verify(data, digest, url);
+        if (digest && !controller.signal.aborted)
+          await verifyPartDigest(data, digest, "Incorrect digest for " + url);
         if (controller.signal.aborted) throw new DOMException("Cancelled", "AbortError");
         this.mark(url, false);
         this.cache.set(url, data);

@@ -1,5 +1,5 @@
 import { readRuns } from "../src/runs";
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
 import { Resources, type Source } from "../src/resources";
 import { unpack, swatches, finishNames } from "../src/finishes";
 import { decode } from "../src/land";
@@ -204,6 +204,65 @@ test("a retry bypasses the broken cached part and reuses its completed siblings"
     ["d", undefined],
     ["middle", "reload"],
   ]);
+});
+
+test("an equal-length bad part fails before caching and only that part reloads", async () => {
+  const calls: [string, RequestCache | undefined][] = [];
+  const first = "/assets/model-0--44g_C5M.bin";
+  const second = "/assets/model-1-JwQvTm7K.bin";
+  const parts: Source = [
+    [first, 2],
+    [second, 5],
+  ];
+  const queue = new Resources(
+    () => true,
+    async (url, { cache }) => {
+      calls.push([url, cache]);
+      return new Response(url === first ? (cache === "reload" ? "ab" : "zz") : "right");
+    },
+  );
+  await expect(queue.read(parts, true)).rejects.toThrow("资源校验失败 " + first);
+  for (const bytes of await Promise.all([queue.read(parts), queue.read(parts)]))
+    expect(new TextDecoder().decode(bytes)).toBe("abright");
+  expect(calls).toEqual([
+    [first, undefined],
+    [second, undefined],
+    [first, "reload"],
+  ]);
+});
+
+test("a paused digest cannot complete the new foreground request", async () => {
+  const began = Promise.withResolvers<void>();
+  const resume = Promise.withResolvers<void>();
+  const replacement = Promise.withResolvers<Response>();
+  const digest = crypto.subtle.digest.bind(crypto.subtle);
+  const spy = spyOn(crypto.subtle, "digest").mockImplementationOnce(async (algorithm, data) => {
+    const result = await digest(algorithm, data);
+    began.resolve();
+    await resume.promise;
+    return result;
+  });
+  try {
+    let allowed = true;
+    const queue = new Resources(
+      () => allowed,
+      async (_, options) =>
+        options.priority === "low" ? new Response("RIFF") : replacement.promise,
+    );
+    const part: Source = [["/assets/texture-pA_z1ZAP.webp", 4]];
+    const background = queue.read(part, true);
+    await began.promise;
+    allowed = false;
+    queue.pump();
+    const selected = queue.read(part);
+    resume.resolve();
+    await new Promise<void>((done) => setImmediate(done));
+    replacement.resolve(new Response("oops"));
+    await expect(Promise.all([background, selected])).rejects.toThrow("资源校验失败");
+  } finally {
+    resume.resolve();
+    spy.mockRestore();
+  }
 });
 
 test("failed requests and truncated parts are retriable", async () => {
