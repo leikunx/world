@@ -19,6 +19,7 @@ test("the Haiyun verge is independent of the first map or saved area to sample i
     [4.25, 208.54],
     [4.4, 220],
     [4.5, 222],
+    [-7.5, 222],
     [4.2, 230],
     [4, 245],
     [4.2, 257],
@@ -46,7 +47,12 @@ test("the Haiyun verge is independent of the first map or saved area to sample i
       // Each page has its own sampler. The gate atlas can read the verge
       // while the district is absent, but that value must never survive.
       const sample = (x: number, z: number) => gridHeight(x, z);
-      const read = (a: number, b: number) => sportsEdgeHeight(...sportsPoint(a, b), grid, sample);
+      // Both the refined shoulder and ordinary field cells use this same
+      // mutable buffer. Undefined means the coarse triangle owns the point.
+      const read = (a: number, b: number) => {
+        const at = sportsPoint(a, b);
+        return sportsEdgeHeight(...at, grid, sample) ?? sample(...at);
+      };
       const early = read(u, v);
       gridHeights.set(full);
       if (col) expect(early).toBeCloseTo(terrainHeight(...sportsPoint(u, v)), 8);

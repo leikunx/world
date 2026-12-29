@@ -43,8 +43,19 @@ test("the map samples every surface part once along its length, including duplic
       [1, 5],
     ]).at(-1)!.s,
   ).toBe(4);
-  expect(hills).toHaveLength(115);
-  expect(hills.filter((s) => !s.walkOnly)).toHaveLength(99);
+  // The former gentle tail of the apartment street is now a downhill
+  // drive to the survey boundary. Count it separately from the old hills.
+  const track = hills.filter((s) => s.id === 479151598 && s.points.at(-1)!.x === 1310);
+  expect(track).toHaveLength(1);
+  const descent = track[0]!;
+  expect(descent.area).toBe("学生公寓");
+  expect(descent.walkOnly).toBe(false);
+  expect(descent.points.at(-1)!.z).toBe(-514);
+  expect(descent.points[0]!.s).toBeCloseTo(122.13, 2);
+  expect(descent.grades.every((g) => g <= -3)).toBe(true);
+  const existing = hills.filter((s) => s !== descent);
+  expect(existing).toHaveLength(115);
+  expect(existing.filter((s) => !s.walkOnly)).toHaveLength(99);
   expect(new Set(hills.map((s) => s.area)).size).toBe(5);
   expect(sections.filter((s) => s.id === 152570609).at(-1)!.steps).toBe(true);
 });
