@@ -168,6 +168,8 @@ test("nearest seat, actual stereo schedule, change works, toggle sound and stand
     .toBe(true);
   await expect.poll(() => page.evaluate(() => window.musicMeter.length)).toBeGreaterThanOrEqual(3);
   const scheduled = await page.evaluate(() => window.musicMeter.map((r) => [r.at, r.end]));
+  expect(scheduled[0]![1]! - scheduled[0]![0]!).toBeCloseTo(4.8, 5);
+  expect(scheduled[1]![1]! - scheduled[1]![0]!).toBeCloseTo(5.76, 5);
   expect(scheduled[1]![0]).toBeCloseTo(scheduled[0]![1]!, 5);
   expect(scheduled[2]![0]).toBeCloseTo(scheduled[1]![1]!, 5);
   expect([...new Set(tracks)]).toEqual(["beethoven"]);

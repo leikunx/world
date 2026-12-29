@@ -1,5 +1,6 @@
 import type { GameAudio } from "../sound";
 import { download } from "../../../shared/download";
+import { historyFrames, partTime, secondsPerFrame } from "../../../shared/recital-parts";
 import { works } from "../recital-works";
 
 export { works };
@@ -7,8 +8,7 @@ type Work = (typeof works)[number];
 declare const __RECITAL__: Record<Work["id"], { url: string; bytes: number }>;
 type Playback = "loading" | "playing" | "paused" | "muted" | "retry" | "ended";
 type Programme = { parts: string[]; sizes: number[]; seconds: number };
-const length = 200 * 0.024;
-const preroll = 8 * 0.024;
+const preroll = historyFrames * secondsPerFrame;
 
 async function programme(id: Work["id"], signal: AbortSignal) {
   const source = __RECITAL__[id];
@@ -27,7 +27,9 @@ async function programme(id: Work["id"], signal: AbortSignal) {
     !Array.isArray(index.sizes) ||
     index.sizes.length !== index.parts.length ||
     index.sizes.some((n) => !Number.isSafeInteger(n) || n < 1 || n > 98_000) ||
-    index.parts.length !== Math.ceil(index.seconds / length) ||
+    index.parts.length === 0 ||
+    index.seconds <= partTime(index.parts.length - 1) ||
+    index.seconds > partTime(index.parts.length) ||
     index.parts.some(
       (p) =>
         typeof p !== "string" ||
@@ -39,7 +41,7 @@ async function programme(id: Work["id"], signal: AbortSignal) {
   return index;
 }
 
-// Keep at most three 4.8-second buffers, all on the original sound
+// Keep at most three decoded buffers, all on the original sound
 // context. Schedule against its sample clock, never animation frames or
 // a chain of HTML media ended events. No audio request until a selection.
 export class Orchestra {
@@ -137,7 +139,8 @@ export class Orchestra {
     signal.addEventListener("abort", () => level.disconnect(), { once: true });
     this.duration = index.seconds;
     if (this.offset >= this.duration - 0.015) this.offset = 0;
-    let next = Math.floor(this.offset / length);
+    let next = 0;
+    while (partTime(next + 1) <= this.offset) next++;
     let busy = false;
     const fill = async () => {
       if (busy || signal.aborted) return;
@@ -156,9 +159,9 @@ export class Orchestra {
           if (signal.aborted) return;
           const data = await ctx.decodeAudioData(target.buffer);
           if (signal.aborted) return;
-          const start = i * length;
+          const start = partTime(i);
           const seek = Math.max(0, this.offset - start);
-          const duration = Math.min(length, this.duration - start) - seek;
+          const duration = Math.min(partTime(i + 1), this.duration) - start - seek;
           const skip = (i ? preroll : 0) + seek;
           if (data.numberOfChannels < 1 || data.duration + 0.002 < skip + duration)
             throw Error("Incomplete recording");

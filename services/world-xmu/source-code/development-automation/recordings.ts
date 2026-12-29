@@ -3,6 +3,11 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Plugin } from "vite";
 import { fileURLToPath } from "node:url";
+import {
+  historyFrames,
+  partFrame,
+  secondsPerFrame,
+} from "../frontend-web-ux/src/shared/recital-parts";
 
 export const works = ["beethoven", "brahms", "dvorak"] as const;
 const name = (data: Buffer) => createHash("sha256").update(data).digest("hex").slice(0, 16);
@@ -11,8 +16,6 @@ const folder = fileURLToPath(new URL("../frontend-web-ux/recordings/", import.me
 // 48 kHz MPEG-1 layer III. With variable bitrate, duration is a count
 // of 1,152-sample frames and cannot be inferred from the file size.
 const kbps = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 0];
-const block = 200;
-const history = 8;
 const partLimit = 98_000;
 export function splitRecording(id: string, source: Buffer) {
   if (!source.length) throw Error("Empty recording: " + id);
@@ -33,9 +36,10 @@ export function splitRecording(id: string, source: Buffer) {
   const sizes: number[] = [];
   const prerollBytes: number[] = [];
   const prefix = "assets/rec-" + id + "-";
-  for (let i = 0; i < frames; i += block) {
-    const from = offsets[Math.max(0, i - history)]!;
-    const bytes = source.subarray(from, offsets[Math.min(frames, i + block)]!);
+  for (let part = 0; partFrame(part) < frames; part++) {
+    const i = partFrame(part);
+    const from = offsets[Math.max(0, i - historyFrames)]!;
+    const bytes = source.subarray(from, offsets[Math.min(frames, partFrame(part + 1))]!);
     if (bytes.length > partLimit) throw Error("Oversized recording part: " + id);
     const path = prefix + name(bytes) + ".part";
     files.set(path, bytes);
@@ -43,7 +47,7 @@ export function splitRecording(id: string, source: Buffer) {
     sizes.push(bytes.length);
     prerollBytes.push(offsets[i]! - from);
   }
-  const index = Buffer.from(JSON.stringify({ parts, sizes, seconds: frames * 0.024 }));
+  const index = Buffer.from(JSON.stringify({ parts, sizes, seconds: frames * secondsPerFrame }));
   const manifest = prefix + name(index) + ".part";
   files.set(manifest, index);
   if (index.length > partLimit) throw Error("Oversized programme: " + id);

@@ -196,6 +196,7 @@ test("concert parts and playback order must match the reviewed recording", () =>
   const { files, manifest, parts } = splitRecording("beethoven", recording);
   const first = client + parts[0]!.slice(1);
   const index = JSON.parse(files.get(manifest)!.toString());
+  expect(index.parts).toHaveLength(2);
   index.parts.reverse();
   put(client + manifest, JSON.stringify(index));
   expect(contents).toThrow("Incorrect recording part");

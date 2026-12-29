@@ -208,7 +208,7 @@ server {
         try_files $uri =404;
     }
     # An already open page can request a lazy chunk after a release.
-    # Only hashed scripts and styles may fall back by their exact names.
+    # Only exact hashed script, style and recital names may fall back.
     location ~ "^/assets/[A-Za-z0-9_-]+-[A-Za-z0-9_-]{8}\.js$" {
         types { }
         default_type application/javascript;
@@ -230,6 +230,18 @@ server {
         types { }
         default_type text/css;
         try_files $uri$xmu_suffix $uri =404;
+    }
+    # A player may still have the previous recording's playlist open.
+    location ~ "^/assets/rec-(beethoven|brahms|dvorak)-[a-f0-9]{16}\.part$" {
+        types { }
+        default_type application/octet-stream;
+        try_files $uri @prior_recording;
+    }
+    location @prior_recording {
+        root /srv/world/services/world-xmu-previous/dist/client;
+        types { }
+        default_type application/octet-stream;
+        try_files $uri =404;
     }
     # Each model or image piece is already compressed and content-addressed.
     location ~ ^/assets/(materials/)?[\w-]+\.(bin|part)$ {

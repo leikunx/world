@@ -232,7 +232,8 @@ test("an open game and board can finish loading a previous hashed script or styl
   expect(secure).toHaveLength(2);
   for (const server of secure) {
     const prior = "root /srv/world/services/world-xmu-previous/dist/client;";
-    expect(server.split(prior)).toHaveLength(3);
+    const game = server.includes("server_name world-xmu.leikunx.com;");
+    expect(server.split(prior)).toHaveLength(game ? 4 : 3);
     for (const [ext, mime] of [
       ["js", "application/javascript"],
       ["css", "text/css"],
@@ -260,6 +261,39 @@ test("an open game and board can finish loading a previous hashed script or styl
       expect(block).not.toContain("proxy_pass");
     }
   }
+});
+
+test("an open recital can finish its prior playlist only on the game host", async () => {
+  const [service] = buildPlan("world-xmu");
+  const source = await Bun.file(
+    join(root, "nginx-routing/nginx/sites-available", service!.hostname),
+  ).text();
+  const [game, board] = source.split(/server \{\s+listen 443 ssl http2;/).slice(1);
+  expect(game).toContain("server_name world-xmu.leikunx.com;");
+  expect(board).not.toContain("@prior_recording");
+  const rule = game!.split("try_files $uri @prior_recording;");
+  expect(rule).toHaveLength(2);
+  const header = rule[0]!.split('location ~ "').at(-1)!;
+  const matches = new RegExp(header.split('"')[0]!);
+  expect(header).toContain("default_type application/octet-stream;");
+  expect(rule[1]).toContain("location ~ ^/assets/(materials/)?");
+  for (const name of ["beethoven", "brahms", "dvorak"]) {
+    expect(matches.test("/assets/rec-" + name + "-0123456789abcdef.part")).toBe(true);
+  }
+  for (const path of [
+    "/assets/rec-beethoven.part",
+    "/assets/rec-brahms-0123456789abcdef.part.br",
+    "/assets/rec-dvorak-0123456789abcdeg.part",
+    "/assets/rec-other-0123456789abcdef.part",
+    "/assets/materials/rec-dvorak-0123456789abcdef.part",
+    "/api/rec-dvorak-0123456789abcdef.part",
+  ])
+    expect(matches.test(path)).toBe(false);
+  const fallback = game!.split("location @prior_recording {")[1]!.split("\n    }")[0]!;
+  expect(fallback).toContain("root /srv/world/services/world-xmu-previous/dist/client;");
+  expect(fallback).toContain("default_type application/octet-stream;");
+  expect(fallback).toContain("try_files $uri =404;");
+  expect(fallback).not.toContain("proxy_pass");
 });
 
 test("pages and icons negotiate sidecars and only content-addressed model URLs are immutable", async () => {
