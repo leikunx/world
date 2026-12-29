@@ -3,3 +3,15 @@
 `compressAssets(directory)` writes gzip and Brotli versions of the top-level JS, CSS, HTML, SVG, GLB and binary assets. The original files remain available to browsers without compression support. Run `bun test tests` here to check both encodings.
 
 The package is a service development dependency. After editing it, run `bun install --frozen-lockfile` in the consumer to refresh Bun's local copy.
+
+## Split Three.js source modules
+
+Use one `threeChunks()` instance per Rollup build. Point the service's Three.js alias at `three/src/Three.js`, keep `onlyExplicitManualChunks: true` and keep all other route names and preload rules in the service.
+
+```ts
+import { threeChunks } from "@libraries/development-automation/three-chunks";
+
+const output = { manualChunks: threeChunks(), onlyExplicitManualChunks: true };
+```
+
+For custom groups, call the returned function with Rollup's `(id, graph)` and override its result in the service. It follows included static imports under `node_modules/three/src/`, keeps cycles together and assigns `engine-1`, `engine-2`, etc. All other modules return `undefined`. The 91,000-byte target includes 90 bytes per module on top of the estimated JS size. It does not split an individual cycle. Keep the service's independent final check for every emitted file, including compressed variants, strictly below 100,000 bytes.
