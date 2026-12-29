@@ -280,13 +280,19 @@ test("a hidden handshake keeps one real seat and a queued close cannot lock both
   };
   let releaseClose: (() => void) | undefined, releaseHello: (() => void) | undefined;
   const closes: number[] = [];
-  // Both connections use the real server. Only the delivery of two browser
-  // events is deferred so the foreground change falls between them.
+  let releaseOldView: (() => void) | undefined;
+  // Use the real server, delaying only delivery of an older acknowledgment,
+  // an incoming hello and the close that belongs to the first connection.
   let first = true;
   await page.routeWebSocket("**/api/campus/live*", (client) => {
     const upstream = client.connectToServer();
     if (!first) return;
     first = false;
+    upstream.onMessage((frame) => {
+      if (JSON.parse(String(frame)).type === "foreground")
+        releaseOldView = () => client.send(frame);
+      else client.send(frame);
+    });
     upstream.onClose((code, reason) => {
       if (code === 4002) releaseClose = () => void client.close({ code, reason });
       else void client.close({ code, reason });
@@ -314,6 +320,9 @@ test("a hidden handshake keeps one real seat and a queued close cannot lock both
     await page.keyboard.press("e");
     await expect.poll(async () => (await stored(page))?.state?.driving).toBe(true);
     await visible(page, false);
+    await visible(page, true);
+    await expect.poll(() => !!releaseOldView).toBe(true);
+    await visible(page, false);
     await play(other);
     await expect.poll(() => !!releaseHello && !!releaseClose, { timeout: 20000 }).toBe(true);
     await visible(other, false);
@@ -325,6 +334,10 @@ test("a hidden handshake keeps one real seat and a queued close cannot lock both
     expect(closes).toEqual([]);
     await expect(active(visitor)).toHaveText("2 在线");
     await visible(page, true);
+    // The old acknowledgment must not cancel the newer return. Hold the
+    // actual close beyond the former time-based recovery window.
+    releaseOldView!();
+    await page.waitForTimeout(2100);
     releaseClose!();
     await expect(paused(other)).toBeVisible();
     await expect(active(page)).toHaveText("2 在线");

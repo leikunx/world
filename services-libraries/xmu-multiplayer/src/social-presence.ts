@@ -16,6 +16,8 @@ export class Guest {
   pose?: Motion;
   cell?: number;
   seat = 0;
+  // A same-player handover or return can supersede an unfinished join.
+  foreground = 0;
   wire = "";
   revision = 0;
   neighbours: Guest[] = [];

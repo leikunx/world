@@ -128,6 +128,30 @@ test("a new Siming login uses the same seat, retries and other campuses cannot t
       expect(room.active.size).toBe(2);
       expect(before.pose).toEqual(pose);
       expect(before.lastChat).toBeFinite();
+      // Confirm only this return on this admitted connection. Do not echo
+      // invalid view numbers or notify the spectator about a focus change.
+      const held = await fetch(t.endpoint + "session", {
+        method: "POST",
+        headers: { host, origin: "https://" + host, cookie, Prefer: "return=minimal" },
+      });
+      expect(held.status).toBe(204);
+      const priorView = held.headers.get("X-Campus-View");
+      expect(priorView).toBe(String(before.foreground));
+      next.send({ type: "foreground", view: 0 });
+      next.send({ type: "foreground", view: 2.5 });
+      next.send({ type: "foreground", view: 3 });
+      expect(await next.wait("foreground")).toEqual({ type: "foreground", view: 3 });
+      expect(viewer.frames.some((m) => m.type === "foreground")).toBe(false);
+      expect(before.foreground).toBe(Number(priorView) + 1);
+      // The earlier request reaches the socket upgrade *after* the foreground
+      // check. It must not replace the freshly confirmed connection.
+      const delayed = new WebSocket(t.endpoint.replace(/^http/, "ws") + "live?view=" + priorView, {
+        headers: { host, origin: "https://" + host, cookie },
+      });
+      expect(await closed(delayed)).toBe(4002);
+      expect(next.socket.readyState).toBe(WebSocket.OPEN);
+      expect(room.active.size).toBe(2);
+      expect(room.active.get(id)).toBe(before);
       await next.wait("peers", (m) => m.actors.some((p) => p.id === viewer.profile.id));
       next.send({ type: "move", pose: { ...pose, x: pose.x + 1 } });
       await viewer.wait("steps", (m) => m.updates.some(([, x]) => x === pose.x + 1));

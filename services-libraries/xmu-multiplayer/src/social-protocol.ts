@@ -70,6 +70,7 @@ export type Invitation = {
 };
 export type SceneShot = { token: string; site: string; people: Peer[]; at: number };
 export type Up =
+  | { type: "foreground"; view: number }
   | { type: "move"; pose: Motion }
   | {
       type: "choose";
@@ -91,6 +92,7 @@ export type Up =
 // WebSocket delivery is ordered and reconnects always begin with a snapshot.
 export type Step = [slot: number, x: number, y: number, z: number, yaw: number, speed: number];
 export type Down =
+  | { type: "foreground"; view: number }
   | ChatLine
   | { type: "audience"; ids: string[]; direct?: string[]; world?: boolean }
   | { type: "receipt"; id: string; state: ReceiptState }

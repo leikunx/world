@@ -216,7 +216,21 @@ export class CampusLink {
   private inactive = false;
   private background?: number;
   private show?: () => void;
-  private returnedAt = -Infinity;
+  private nextView = 0;
+  private awaitingView = 0;
+  private confirmView(socket: WebSocket) {
+    if (this.awaitingView && socket === this.socket && socket.readyState === WebSocket.OPEN) {
+      const message: Up = { type: "foreground", view: this.awaitingView };
+      socket.send(JSON.stringify(message));
+    }
+  }
+  private pausePage() {
+    this.inactive = !!this.play;
+    this.canStore = !this.inactive;
+    this.disconnect();
+    this.watch("另一页在线");
+    this.play?.pause();
+  }
   private play?: Play;
   start(initialName?: string, play?: Play) {
     this.initialName = initialName;
@@ -274,9 +288,18 @@ export class CampusLink {
       window.addEventListener("keydown", interact, true);
     }
     document.addEventListener("visibilitychange", () => {
-      // An old socket may look live on return while its close is queued.
-      // Keep this *one* foreground action tied to that exact socket.
-      this.returnedAt = play && this.socket && !document.hidden ? performance.now() : -Infinity;
+      this.awaitingView = 0;
+      if (play && this.socket && !document.hidden && !this.gone && navigator.onLine) {
+        // A close event may still be queued even though the browser already
+        // knows this connection has ended. Invalidate its handlers now.
+        if (this.socket.readyState >= WebSocket.CLOSING) this.pausePage();
+        else {
+          // Only the admitted connection can acknowledge this particular
+          // return. Its replacement may already have happened on the server.
+          this.awaitingView = ++this.nextView;
+          this.confirmView(this.socket);
+        }
+      }
       foreground();
       refresh();
     });
@@ -309,7 +332,7 @@ export class CampusLink {
     this.clearReceipts();
     this.cancelMove();
     this.round++;
-    this.returnedAt = -Infinity;
+    this.awaitingView = 0;
     this.show?.();
     this.show = undefined;
     this.joining = false;
@@ -373,6 +396,7 @@ export class CampusLink {
       if (session.body) void session.arrayBuffer().catch(() => {});
       if (ticket !== this.round) return;
       this.joining = false;
+      if (this.play && document.hidden) return;
       if (!session.ok) {
         const seconds = Number(session.headers.get("Retry-After"));
         const wait = seconds >= 8 && seconds <= 30 ? seconds * 1000 : 30000;
@@ -381,12 +405,18 @@ export class CampusLink {
       url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
       const live = new URL("live", url);
       if (this.play && retry) live.searchParams.set("retry", "1");
+      const view = session.headers.get("X-Campus-View");
+      if (this.play && view !== null) live.searchParams.set("view", view);
       const socket = (this.socket = new WebSocket(live));
       this.retry = window.setTimeout(() => this.again(ticket), 12000);
+      socket.onopen = () => this.confirmView(socket);
       socket.onmessage = async ({ data }) => {
         if (ticket !== this.round) return;
         const msg: Down = JSON.parse(data);
         switch (msg.type) {
+          case "foreground":
+            if (msg.view === this.awaitingView) this.awaitingView = 0;
+            return;
           case "hello":
             this.world = false;
             this.initialName = undefined;
@@ -490,16 +520,8 @@ export class CampusLink {
       socket.onclose = (e) => {
         if (ticket !== this.round) return;
         if (e.code === 4002) {
-          const returning =
-            this.play &&
-            !document.hidden &&
-            document.hasFocus() &&
-            performance.now() - this.returnedAt < 1500;
-          this.inactive = !!this.play;
-          this.canStore = !this.inactive;
-          this.disconnect();
-          this.watch("另一页在线");
-          this.play?.pause();
+          const returning = this.awaitingView && !document.hidden && document.hasFocus();
+          this.pausePage();
           if (returning) {
             this.inactive = false;
             void this.reconnect();

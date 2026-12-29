@@ -92,6 +92,7 @@ export class Campus {
     // Keep the same slot, pose, visibility, invitations and rate limits.
     // Only the new receiver needs a fresh baseline for movement deltas.
     const close = current.close;
+    current.foreground++;
     current.output = g.output;
     current.close = g.close;
     current.delivered = [];
@@ -303,6 +304,15 @@ export class Campus {
       return;
     }
     if (!m || typeof m !== "object" || typeof m.type !== "string") return;
+    if (m.type === "foreground") {
+      // An evicted socket has no guest. Acknowledge this view only on the
+      // currently admitted connection, with no move, database or fan-out.
+      if (Number.isSafeInteger(m.view) && m.view > 0) {
+        g.foreground++;
+        g.tell({ type: "foreground", view: m.view });
+      }
+      return;
+    }
     if (m.type === "move") {
       const { pose } = m;
       if (!validMotion(pose, this.allowCharacter)) return;

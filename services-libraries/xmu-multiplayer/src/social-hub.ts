@@ -90,7 +90,13 @@ export function startHub(options: HubOptions) {
   };
   measure();
   const monitor = sample ? setInterval(measure, 1000) : undefined;
-  const server = Bun.serve<{ me: Person; room: Campus; play: boolean; guest?: Guest }>({
+  const server = Bun.serve<{
+    me: Person;
+    room: Campus;
+    play: boolean;
+    view: string | null;
+    guest?: Guest;
+  }>({
     port: options.port,
     hostname: options.local?.hostname ?? "127.0.0.1",
     maxRequestBodySize: options.local?.maxBody ?? 512,
@@ -153,6 +159,10 @@ export function startHub(options: HubOptions) {
           );
         if (req.headers.get("prefer") === "return=minimal") {
           headers.set("Preference-Applied", "return=minimal");
+          // A local, non-authenticating sequence for this player's seat.
+          // A newly confirmed foreground invalidates older, unfinished joins.
+          if (id === "siming")
+            headers.set("X-Campus-View", String(room.active.get(me.id)?.foreground ?? 0));
           return new Response(null, { status: 204, headers });
         }
         return reply(me);
@@ -164,7 +174,8 @@ export function startHub(options: HubOptions) {
         // A normal Siming login owns the player. Background retries are
         // allowed to reconnect only if the seat is still free.
         const play = id === "siming" && !url.searchParams.has("retry");
-        if (srv.upgrade(req, { data: { me, room, play } })) return;
+        const view = url.searchParams.get("view");
+        if (srv.upgrade(req, { data: { me, room, play, view } })) return;
         return reply({ error: "upgrade" }, 426);
       }
       return reply({ error: "unknown" }, 404);
@@ -195,7 +206,12 @@ export function startHub(options: HubOptions) {
           },
         );
         try {
-          ws.data.guest = ws.data.room.arrive(g, Date.now(), ws.data.play);
+          const { room, me, play, view } = ws.data;
+          const previous = room.active.get(me.id);
+          // Compare at open, after any intervening foreground confirmations.
+          // Legacy clients do not send a view number.
+          const fresh = !previous || view === null || view === String(previous.foreground);
+          ws.data.guest = room.arrive(g, Date.now(), play && fresh);
           if (!frames) tick();
         } catch {
           ws.close(1011, "Unavailable");
