@@ -308,7 +308,23 @@ export function adjacent(s: Spec, n: Spec, e: Edge) {
   return x === a && z === b && (v ? s.d === n.d : s.w === n.w);
 }
 
-// 两侧按同一平面位置取样。1e-9 仅用于抵消浮点尾差，相同缺值不能当成通过。
+// 以两侧较密网格的 q 为共同分母，返回厘米分子。避免把已知的整格里程
+// 加上大坐标再相减。整点只读一个端点，不让零权重的空码影响结果。
+function edgeNumerator(t: Tile, edge: Edge, i: number, q: number) {
+  const { spec: s, raw } = t;
+  const stride = s.w * s.q + 1;
+  const vertical = edge === "east" || edge === "west";
+  const start = edge === "east" ? stride - 1 : edge === "south" ? s.d * s.q * stride : 0;
+  const step = vertical ? stride : 1;
+  const k = start + step * Math.floor((i * s.q) / q);
+  const r = (i * s.q) % q;
+  const a = raw[k]!;
+  if (a === missing) return null;
+  if (!r) return q * a;
+  const b = raw[k + step]!;
+  return b === missing ? null : (q - r) * a + r * b;
+}
+
 export function compareSeam(a: Tile, b: Tile, edge: Edge) {
   verifyTile(a);
   verifyTile(b);
@@ -322,9 +338,8 @@ export function compareSeam(a: Tile, b: Tile, edge: Edge) {
     different = 0;
   let maxDifferenceM: number | null = null;
   for (let i = 0; i < samples; i++) {
-    const [x, z] = edgePoint(a.spec, edge, i / q);
-    const left = interpolate(a, x, z),
-      right = interpolate(b, x, z);
+    const left = edgeNumerator(a, edge, i, q),
+      right = edgeNumerator(b, opposite[edge], i, q);
     if (left === null || right === null) {
       if (left === right) missingBoth++;
       else missingOne++;
@@ -332,8 +347,8 @@ export function compareSeam(a: Tile, b: Tile, edge: Edge) {
     }
     compared++;
     const delta = Math.abs(left - right);
-    maxDifferenceM = Math.max(maxDifferenceM ?? 0, delta);
-    if (delta > 1e-9) different++;
+    maxDifferenceM = Math.max(maxDifferenceM ?? 0, delta / (cmPerM * q));
+    if (delta !== 0) different++;
   }
   return {
     samples,

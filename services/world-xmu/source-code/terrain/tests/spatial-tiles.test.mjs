@@ -274,6 +274,40 @@ test("四个方向的共边可逆，细块对粗块按同一坐标取样", () =>
   }
 });
 
+test("混合分辨率的共边精确比较厘米分子，合法远偏移不放大尾差", () => {
+  // 极值合成压力用例，不对应场景坡度。粗边每 0.2 米恰升 12000 个厘米码。
+  for (const offset of [-999990, 0, 999990])
+    for (const e of edges) {
+      const a = { x: offset, z: offset, w: 1, d: 1, q: 1 };
+      const b = { ...a, q: 5 };
+      if (e === "east") b.x++;
+      if (e === "west") b.x--;
+      if (e === "south") b.z++;
+      if (e === "north") b.z--;
+      const y = (x, z) => 600 * ((e === "east" || e === "west" ? z : x) - offset) - 300;
+      const first = make(a, y),
+        second = make(b, y);
+      const result = compareSeam(first, second, e);
+      expect(result).toMatchObject({ status: "match", samples: 6, compared: 6, maxDifferenceM: 0 });
+      expect(compareSeam(second, first, opposite[e])).toEqual(result);
+    }
+});
+
+test("粗块在细分点的有理数高度不能先取整，空端点仅影响有权重的区间", () => {
+  const a = make({ x: 0, z: 0, w: 1, d: 1, q: 1 }, (x, z) => z / 100);
+  const b = make({ x: 1, z: 0, w: 1, d: 1, q: 5 }, (x, z) => z / 100);
+  expect(compareSeam(a, b, "east")).toMatchObject({
+    status: "mismatch",
+    different: 4,
+    compared: 6,
+    maxDifferenceM: 0.004,
+  });
+  a.raw[1] = missing;
+  const check = compareSeam(a, b, "east");
+  expect(check).toMatchObject({ missingOne: 5, compared: 1, maxDifferenceM: 0, different: 0 });
+  expect(compareSeam(b, a, "west")).toEqual(check);
+});
+
 test("两端相同仍须检查中间缺值、实际高度差和两侧都缺测", () => {
   const a = make({ x: 0, z: 0, w: 1, d: 1, q: 1 }, () => null);
   const b = make({ x: 1, z: 0, w: 1, d: 1, q: 5 }, () => null);
