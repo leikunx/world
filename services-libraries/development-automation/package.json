@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./asset-parts": "./src/asset-parts.ts",
     "./three-chunks": "./src/three-chunks.ts"
   },
   "files": [

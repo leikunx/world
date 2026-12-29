@@ -1,14 +1,17 @@
 import { groundTransport } from "./terrain-rows";
 import { walkPreload } from "./walk-preload";
-import { createHash } from "node:crypto";
-import { basename, dirname, extname, resolve } from "node:path";
+import {
+  digest,
+  partSize as blockSize,
+  splitAsset,
+} from "@libraries/development-automation/asset-parts";
+import { basename, dirname, resolve } from "node:path";
 import { readFile, writeFile } from "node:fs/promises";
 import type { Plugin } from "vite";
 import sharp from "sharp";
 
-export const ceiling = 100000,
-  blockSize = 96000;
-export const digest = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("base64url");
+export const ceiling = 100000;
+export { blockSize, digest, splitAsset as split };
 export type RecordOfAsset = {
   source: string;
   preview: false | "first" | "lite";
@@ -29,21 +32,6 @@ export async function previewTexture(bytes: Buffer, tier: "first" | "lite", sour
     if (image.byteLength <= blockSize) return image;
   }
   throw new Error("Texture preview cannot fit a block");
-}
-
-export function split(bytes: Buffer, name: string) {
-  const suffix = extname(name);
-  const stem = basename(name, suffix);
-  const list: { url: string; data: Buffer }[] = [];
-  for (let at = 0; at < bytes.byteLength; at += blockSize) {
-    const data = bytes.subarray(at, at + blockSize);
-    const part = bytes.byteLength > blockSize;
-    const tag = part ? stem + "-" + at / blockSize : stem;
-    const url = "assets/" + tag + "-" + digest(data).slice(0, 8) + (part ? ".bin" : suffix);
-    list.push({ url, data });
-  }
-  if (!list.length) throw new Error("Empty asset " + name);
-  return list;
 }
 
 export function partsPlugin(root: string): Plugin[] {
@@ -71,7 +59,10 @@ export function partsPlugin(root: string): Plugin[] {
         : name === "land.bin"
           ? groundTransport(original)
           : original;
-      const items = split(bytes, preview ? name.replace(".webp", "-" + preview + ".webp") : name);
+      const items = splitAsset(
+        bytes,
+        preview ? name.replace(".webp", "-" + preview + ".webp") : name,
+      );
       for (const item of items)
         this.emitFile({ type: "asset", fileName: item.url, source: item.data });
       inventory.push({

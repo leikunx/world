@@ -1,27 +1,14 @@
 import { NodeIO } from "@gltf-transform/core";
 import sharp from "sharp";
-import { createHash } from "node:crypto";
+import { hexDigest as digest, modelParts } from "@libraries/development-automation/asset-parts";
 import { resolve } from "node:path";
 import type { Plugin } from "vite";
 import { compile, kit, ceramics } from "../sculta/compile";
 
-const partBytes = 96_000;
-export const digest = (data: Uint8Array) => createHash("sha256").update(data).digest("hex");
+export { digest };
 export function split(key: string, data: Uint8Array) {
   if (!/^[a-z][a-z_]+$/.test(key) || !data.length) throw Error("Invalid model " + key);
-  const result = [];
-  for (let i = 0; i < data.length; i += partBytes) {
-    const chunk = data.subarray(i, i + partBytes);
-    const filename =
-      "assets/" +
-      key +
-      (data.length > partBytes ? "-" + i / partBytes : "") +
-      "-" +
-      digest(chunk).slice(0, 8) +
-      (data.length > partBytes ? ".bin" : ".glb");
-    result.push({ filename, chunk });
-  }
-  return result;
+  return modelParts(key, data);
 }
 
 // Keep the original glTF, its textures and all normals in models/. Retain real UVs

@@ -1,12 +1,11 @@
 import { NodeIO } from "@gltf-transform/core";
 import { deepStrictEqual, ok } from "node:assert";
-import { createHash } from "node:crypto";
+import { modelParts } from "@libraries/development-automation/asset-parts";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import type { Plugin } from "vite";
 import { compile, kit } from "../sculta/compile";
 
-const partBytes = 96_000;
 const buildings = ["building-d", "building-k", "building-skyscraper-a", "building-skyscraper-c"];
 const virtualId = "virtual:changsha-models";
 export const isSurvey = (key: string) =>
@@ -14,16 +13,7 @@ export const isSurvey = (key: string) =>
 
 export function split(key: string, data: Uint8Array) {
   if (!/^[a-z][a-z_0-9]*$/.test(key) || !data.length) throw Error("Invalid resource " + key);
-  const result = [];
-  const multi = data.length > partBytes;
-  const extension = multi || isSurvey(key) ? ".bin" : ".glb";
-  for (let i = 0; i < data.length; i += partBytes) {
-    const chunk = data.subarray(i, i + partBytes);
-    const hash = createHash("sha256").update(chunk).digest("hex").slice(0, 8);
-    const filename = "assets/" + key + (multi ? "-" + i / partBytes : "") + "-" + hash + extension;
-    result.push({ filename, chunk });
-  }
-  return result;
+  return modelParts(key, data, isSurvey(key) ? ".bin" : ".glb");
 }
 
 // Use the first surveyed vertex, including for polygons crossing a band edge.

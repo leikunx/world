@@ -19,3 +19,22 @@ For custom groups, call the returned function with Rollup's `(id, graph)` and ov
 To preserve an existing layout, pass the service's estimates and filename prefix to the same factory. For instance, `threeChunks({ targetBytes: 97_500, moduleOverhead: 65, prefix: "three-", cacheEmpty: true })` starts at `three-1`. Use `cacheEmpty` only when the first graph is final even if no included Three.js sources are present. The default retries an empty graph on the next request.
 
 Use `exclude(id)` for optional Three.js sources that must stay outside the static graph and its byte estimate, for example a geometry constructor used only on a lazy route. Excluded modules have no group unless your service assigns one. If a source must still count towards packing but needs a different final name, override the result after calling the factory instead.
+
+## Split binary assets
+
+Validate names and encode each resource in the service before calling the splitter. The outputs are ordered views of the original bytes. Keep them immutable until emission. Names are relative to the client root and include eight characters of each part’s SHA-256.
+
+```ts
+import { splitAsset } from "@libraries/development-automation/asset-parts";
+
+for (const { url, data } of splitAsset(bytes, "kit.glb")) {
+  this.emitFile({ type: "asset", fileName: url, source: data });
+}
+```
+
+- `splitAsset(bytes, name)` keeps the original extension through 96,000 bytes. Larger inputs become numbered `.bin` files starting at zero. Empty inputs throw.
+- `indexedParts(name, bytes, files?)` numbers every part, including a singleton, and preserves the extension. With a shared Map, `parts` is that Map and `urls` lists only this input. An empty input adds no URLs.
+- `new Map(namedParts(stem, suffix, bytes))` keeps the supplied stem and suffix (including the dot), numbering multipart inputs. Use it for custom preview names.
+- `modelParts(key, data, suffix?)` accepts Uint8Array data and returns `{ filename, chunk }` records. It uses hexadecimal hashes. A singleton uses `.glb` or the supplied `.bin` suffix. Larger files use numbered `.bin` parts.
+
+The first three use base64url. Preserve the service’s policy for input validation, complete-file hashes, compression and preloads. Check final client sizes independently, including compression sidecars.

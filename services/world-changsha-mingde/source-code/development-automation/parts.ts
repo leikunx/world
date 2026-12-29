@@ -1,12 +1,13 @@
-import { createHash } from "node:crypto";
-import { basename, dirname, extname, resolve } from "node:path";
+import { digest, partSize, splitAsset } from "@libraries/development-automation/asset-parts";
+import { basename, dirname, resolve } from "node:path";
 import { readFile, writeFile } from "node:fs/promises";
 import type { Plugin } from "vite";
 import { packGeometry } from "@libraries/xmu-traveler/geometry-transfer";
 import { skyPreload } from "./sky-preload";
-export const limit = 100000,
-  partSize = 96000;
-export const digest = (b: Uint8Array) => createHash("sha256").update(b).digest("base64url");
+
+export const limit = 100000;
+export { digest, partSize };
+
 // Fingerprint the original export in parts.json. Only the network representation
 // uses Siming's lossless geometry transform and a single Zstandard frame.
 export function split(original: Buffer, name: string) {
@@ -18,18 +19,7 @@ export function split(original: Buffer, name: string) {
           }),
         )
       : original;
-  if (!data.length) throw Error("Empty asset " + name);
-  const ext = extname(name),
-    base = basename(name, ext);
-  const parts: { file: string; data: Buffer }[] = [];
-  for (let i = 0; i < data.byteLength; i += partSize) {
-    const slice = data.subarray(i, i + partSize);
-    const chunk = data.byteLength > partSize;
-    const stem = chunk ? base + "-" + parts.length : base;
-    const file = "assets/" + stem + "-" + digest(slice).slice(0, 8) + (chunk ? ".bin" : ext);
-    parts.push({ file, data: slice });
-  }
-  return parts;
+  return splitAsset(data, name).map(({ url, data }) => ({ file: url, data }));
 }
 export type Asset = { source: string; length: number; sha256: string; files: string[] };
 export function partsPlugin(web: string): Plugin {

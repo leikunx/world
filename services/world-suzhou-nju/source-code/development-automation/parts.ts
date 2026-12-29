@@ -1,11 +1,11 @@
 import { gunzipSync } from "node:zlib";
 import { heightFile, meshFile, packMeshes, packHeights } from "./mesh-pack";
 import { arrangeActor } from "../frontend-web-ux/actor-layout";
-import { createHash } from "node:crypto";
+import { digest, indexedParts, partSize } from "@libraries/development-automation/asset-parts";
 import { readdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-export const digest = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("base64url");
-export const partSize = 96000;
+
+export { digest, partSize };
 
 export async function resources(dir: string) {
   const entries: { name: string; preview: boolean; hash: string; urls: string[] }[] = [];
@@ -25,15 +25,7 @@ export async function resources(dir: string) {
     const data = plain ? Buffer.from(Bun.gzipSync(plain, { level: 9 })) : source;
     if (plain) data[9] = 3;
     if (name.endsWith(".webp") && data.length > partSize) throw Error("Split image " + name);
-    const urls: string[] = [];
-    const [stem, ext] = name.split(".");
-    for (let i = 0; i < data.length; i += partSize) {
-      const part = data.subarray(i, i + partSize);
-      const path =
-        "assets/" + stem + "-" + urls.length + "-" + digest(part).slice(0, 8) + "." + ext;
-      files.set(path, part);
-      urls.push(path);
-    }
+    const { urls } = indexedParts(name, data, files);
     entries.push({ name, preview: false, hash: digest(data), urls });
   }
   return { entries, files };

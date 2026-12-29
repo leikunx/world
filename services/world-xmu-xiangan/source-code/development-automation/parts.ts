@@ -1,26 +1,24 @@
 import { packedModels } from "../frontend-web-ux/landmark-models";
-import { createHash } from "node:crypto";
+import {
+  digest as hash,
+  namedParts,
+  partSize as block,
+} from "@libraries/development-automation/asset-parts";
 import { readFile, readdir } from "node:fs/promises";
 import { gzipSync } from "node:zlib";
 import { resolve } from "node:path";
 import sharp from "sharp";
 
-export const hash = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("base64url");
+export { block, hash };
 export type Resource = { name: string; hash: string; preview: boolean; urls: string[] };
-export const block = 96_000;
 
 // The core GLB has many repeated mesh buffers. Compress it as a whole so
 // each HTTP request carries a useful amount of data, then cut ordered parts.
 export function split(name: string, bytes: Buffer, preview = false) {
   if (!bytes.length) throw Error("Empty resource " + name);
-  const parts = new Map<string, Buffer>();
   const suffix = name.endsWith(".webp") ? ".webp" : name === "bench.glb" ? ".glb" : ".bin";
   const stem = name.split(".")[0] + (preview ? "-preview" : "");
-  for (let offset = 0; offset < bytes.length; offset += block) {
-    const data = bytes.subarray(offset, offset + block);
-    const part = bytes.length > block ? "-" + parts.size : "";
-    parts.set("assets/" + stem + part + "-" + hash(data).slice(0, 8) + suffix, data);
-  }
+  const parts = new Map(namedParts(stem, suffix, bytes));
   const entry: Resource = { name, preview, hash: hash(bytes), urls: [...parts.keys()] };
   return { entry, parts };
 }

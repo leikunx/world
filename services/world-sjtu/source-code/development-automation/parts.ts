@@ -1,25 +1,19 @@
 import { packGeometry } from "@libraries/xmu-traveler/geometry-transfer";
 import { decodeRig } from "../frontend-web-ux/rig-transfer";
-import { createHash } from "node:crypto";
+import {
+  digest,
+  indexedParts,
+  partSize as limit,
+} from "@libraries/development-automation/asset-parts";
 import { readdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
-export const digest = (data: Uint8Array) => createHash("sha256").update(data).digest("base64url");
-export const limit = 96_000;
+export { digest, limit };
 
 export function partition(name: string, data: Buffer) {
-  const urls: string[] = [];
-  const parts = new Map<string, Buffer>();
   if (!/^[\w-]+\.(?:webp|bin|glb)$/.test(name) || !data.length)
     throw Error("Invalid source " + name);
-  const [key, ext] = name.split(".");
-  for (let start = 0; start < data.length; start += limit) {
-    const piece = data.subarray(start, start + limit);
-    const url = `assets/${key}-${urls.length}-${digest(piece).slice(0, 8)}.${ext}`;
-    urls.push(url);
-    parts.set(url, piece);
-  }
-  return { urls, parts };
+  return indexedParts(name, data);
 }
 export async function resources(dir: string) {
   const entries: { name: string; preview: boolean; hash: string; urls: string[] }[] = [];
