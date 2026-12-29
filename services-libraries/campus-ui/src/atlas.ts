@@ -1,5 +1,5 @@
 import type { PlaceEntry } from "./places";
-import { add, button, byId } from "./overlay";
+import { add, button, byId, write } from "./overlay";
 
 type Search<Place> = {
   placeholder: string;
@@ -260,6 +260,54 @@ export function bindAtlasPlaces<Place extends { name: string }>(
   }
   byId("whitebox").onclick = () => toggleMode("whitebox");
   byId("sandbox").onclick = () => toggleMode("sandbox");
+}
+
+// Keep the same button for as long as a place stays on screen. Reassigning
+// every later label when one is occluded can redirect keyboard activation.
+export function atlasLabels<Place extends object>(
+  root: HTMLElement,
+  text: (place: Place) => string,
+  activate: (place: Place, event: MouseEvent) => void,
+) {
+  const displayed = new Map<Place, HTMLButtonElement>();
+  const assigned = new WeakMap<HTMLButtonElement, Place>();
+  const capacity = 18;
+  function create() {
+    const b = add(root, "button");
+    b.hidden = true;
+    b.onclick = (event) => {
+      const place = assigned.get(b);
+      if (place) activate(place, event);
+    };
+    return b;
+  }
+  const spare = Array.from({ length: capacity }, create).reverse();
+  return {
+    capacity,
+    placeFor: (button: HTMLButtonElement) => assigned.get(button),
+    draw(projected: ReadonlyMap<Place, string>, selected: Place | undefined) {
+      for (const [place, node] of displayed) {
+        if (projected.has(place)) continue;
+        displayed.delete(place);
+        assigned.delete(node);
+        if (document.activeElement === node) node.blur();
+        spare.push(node);
+      }
+      for (const [place, transform] of projected) {
+        let node = displayed.get(place);
+        if (!node) {
+          node = spare.pop() ?? create();
+          displayed.set(place, node);
+          assigned.set(node, place);
+          write(node, text(place));
+          if (node.hidden) node.hidden = false;
+        }
+        node.style.transform = transform;
+        node.classList.toggle("active", place === selected);
+      }
+      for (const node of spare) if (!node.hidden) node.hidden = true;
+    },
+  };
 }
 
 type OrbitVector<V> = {

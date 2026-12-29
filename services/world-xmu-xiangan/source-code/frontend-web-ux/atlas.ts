@@ -36,6 +36,7 @@ import {
 } from "./ui";
 import {
   atlasKey,
+  atlasLabels,
   atlasLayers,
   atlasRequest,
   bindAtlasPlaces,
@@ -446,11 +447,9 @@ export function atlas(world: World) {
   me.id = "me";
   me.setAttribute("aria-label", "回到我的位置");
   icon(add(me, "i"), "arrow");
-  const pool = Array.from({ length: 18 }, () => {
-    const b = button(markerRoot, "", () => {});
-    b.hidden = true;
-    return b;
-  });
+  const projected = new Map<Place, string>();
+  const labels = atlasLabels<Place>(markerRoot, (p) => shortName(p.name), choose);
+
   // Project the actual remaining turns from the walking planner. No path is
   // inferred from a straight bearing, and standalone maps load no pathfinder.
   const line = el<SVGPathElement>("courseLine");
@@ -537,7 +536,7 @@ export function atlas(world: World) {
         "transform:rotate(" + (location.yaw + azimuth) + "rad)",
       );
     }
-    let used = 0;
+    projected.clear();
     const order =
       innerWidth < 620 && dist > 1050
         ? [landmarks[2], landmarks[8], landmarks[13], landmarks[12], landmarks[10], ...landmarks]
@@ -553,15 +552,10 @@ export function atlas(world: World) {
             innerWidth < 620 ? 22 : 28,
           );
         if (!transform) continue;
-        const b = pool[used++];
-        b.hidden = false;
-        write(b, name);
-        b.style.transform = transform;
-        b.classList.toggle("active", p === selected);
-        b.onclick = () => choose(p);
-        if (used >= (innerWidth < 620 ? 8 : pool.length)) break;
+        projected.set(p, transform);
+        if (projected.size >= (innerWidth < 620 ? 8 : labels.capacity)) break;
       }
-    for (let i = used; i < pool.length; i++) pool[i].hidden = true;
+    labels.draw(projected, selected);
   }
   function custom(x: number, z: number) {
     return {

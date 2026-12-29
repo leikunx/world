@@ -257,6 +257,8 @@ Use `bindAtlasMotion(controls, () => active, onChange)` to ignore tiny interacti
 
 For pointer selection, call `bindAtlasGestures(surface, controls, motion, () => active, onTap)` once on the element connected to OrbitControls. The returned function cancels an interrupted gesture. Call it on blur, scene suspension and exit. Capture loss is already handled. The map receives the end event and the original press for a single primary tap within five CSS pixels. Check tour and overlay state before using either event for a hit test.
 
+Create `atlasLabels<Place>(root, label, activate)` once for a map. Reuse a `Map<Place, string>` of visible places and their CSS transforms. Clear and refill it from the local projection before each `labels.draw(projected, selected)`, even when all labels are hidden. Keep place objects stable. The initial pool has `labels.capacity` buttons. Use `labels.placeFor(button)` when handling pointer releases separately, and let `activate(place, event)` handle only the remaining inputs. The host owns placement, occlusion, text and compact limits.
+
 ## Postcard images
 
 Import the helpers in the service's lazy photo module. Capture the frame in the host before encoding it. The host owns storage, validation, captions, downloads and any progress updates.

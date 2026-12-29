@@ -34,6 +34,7 @@ import {
 } from "./ui";
 import {
   atlasKey,
+  atlasLabels,
   atlasLayers,
   atlasRequest,
   bindAtlasPlaces,
@@ -298,19 +299,14 @@ export function atlas(world: World) {
   me.id = "me";
   me.setAttribute("aria-label", "回到我的位置");
   icon(add(me, "i"), "arrow");
-  const maxLabels = 18;
   const projected = new Map<Place, string>();
-  const displayed = new Map<Place, HTMLButtonElement>();
-  const assigned = new WeakMap<HTMLButtonElement, Place>();
-  const spare = Array.from({ length: maxLabels }, () => {
-    const b = add(markerRoot, "button");
-    b.hidden = true;
-    b.onclick = (event) => {
-      const place = assigned.get(b);
-      if (!event.detail && place) choose(place);
-    };
-    return b;
-  }).reverse();
+  const labels = atlasLabels<Place>(
+    markerRoot,
+    (p) => shortName(p.name),
+    (p, event) => {
+      if (!event.detail) choose(p);
+    },
+  );
 
   // Project the actual remaining turns from the walking planner. No path is
   // inferred from a straight bearing, and standalone maps load no pathfinder.
@@ -440,31 +436,9 @@ export function atlas(world: World) {
           );
         if (!transform) continue;
         projected.set(p, transform);
-        if (projected.size >= (compact ? 8 : maxLabels)) break;
+        if (projected.size >= (compact ? 8 : labels.capacity)) break;
       }
-    // Only recycle a label when its own point leaves the view. Renumbering
-    // every later button on a single occlusion repaints unrelated labels
-    // and can change the destination under keyboard focus.
-    for (const [place, node] of displayed) {
-      if (projected.has(place)) continue;
-      displayed.delete(place);
-      assigned.delete(node);
-      if (document.activeElement === node) node.blur();
-      spare.push(node);
-    }
-    for (const [place, transform] of projected) {
-      let b = displayed.get(place);
-      if (!b) {
-        b = spare.pop()!;
-        displayed.set(place, b);
-        assigned.set(b, place);
-        write(b, shortName(place.name));
-        if (b.hidden) b.hidden = false;
-      }
-      b.style.transform = transform;
-      b.classList.toggle("active", place === selected);
-    }
-    for (const b of spare) if (!b.hidden) b.hidden = true;
+    labels.draw(projected, selected);
   }
   function custom(x: number, z: number) {
     return {
@@ -497,7 +471,7 @@ export function atlas(world: World) {
     if (label) {
       if (label === me) locate();
       else {
-        const place = assigned.get(label);
+        const place = labels.placeFor(label);
         if (place) choose(place);
       }
       return;
