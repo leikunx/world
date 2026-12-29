@@ -2,27 +2,23 @@ import {
   canPrefetch,
   dispatchParts,
   joinParts,
+  PartCache,
   startPart,
   validateParts,
+  type CachedPart,
   type Source,
 } from "@libraries/city-runtime/resource-parts";
 
 export { canPrefetch, type Source };
 
 type Network = Navigator & { connection?: EventTarget };
-type Job = {
-  url: string;
-  size: number;
+type Demand = {
   background: boolean;
-  phase: "queued" | "loading" | "done";
-  controller?: AbortController;
-  promise: Promise<ArrayBuffer>;
-  resolve: (bytes: ArrayBuffer) => void;
-  reject: (error: unknown) => void;
 };
+type Job = CachedPart & Demand;
 
 export class Resources {
-  private jobs = new Map<string, Job>();
+  private cache = new PartCache<Demand>();
   private listening = false;
   constructor(
     private allowed = canPrefetch,
@@ -30,16 +26,7 @@ export class Resources {
       fetch(url, options),
   ) {}
   private request(url: string, size: number, background: boolean) {
-    let job = this.jobs.get(url);
-    if (!job) {
-      let resolve!: (b: ArrayBuffer) => void, reject!: (e: unknown) => void;
-      const promise = new Promise<ArrayBuffer>((ok, no) => {
-        resolve = ok;
-        reject = no;
-      });
-      job = { url, size, background, phase: "queued", promise, resolve, reject };
-      this.jobs.set(url, job);
-    }
+    const job = this.cache.request(url, size, { background });
     if (!background) job.background = false;
     return job.promise;
   }
@@ -48,6 +35,7 @@ export class Resources {
     try {
       const res = await this.get(job.url, {
         signal: controller.signal,
+        cache: job.cache,
         priority: job.background ? "low" : "high",
       } as RequestInit);
       controller.signal.throwIfAborted();
@@ -56,12 +44,10 @@ export class Resources {
       controller.signal.throwIfAborted();
       if (!bytes.byteLength || (job.size !== 0 && bytes.byteLength !== job.size))
         throw Error("资源不完整 " + job.url);
-      job.phase = "done";
-      job.resolve(bytes);
+      this.cache.complete(job, bytes);
     } catch (e) {
       if (!controller.signal.aborted) {
-        this.jobs.delete(job.url);
-        job.reject(e);
+        this.cache.fail(job, e);
       }
     } finally {
       finish();
@@ -69,7 +55,7 @@ export class Resources {
   }
   readonly pump = () => {
     dispatchParts(
-      this.jobs,
+      this.cache.jobs,
       () => this.allowed(),
       (job) => (job.background ? "low" : "high"),
       (job) => void this.run(job),
@@ -83,7 +69,7 @@ export class Resources {
       window.addEventListener("offline", this.pump);
       (navigator as Network).connection?.addEventListener("change", this.pump);
     }
-    const parts = validateParts(source, this.jobs);
+    const parts = validateParts(source, this.cache.jobs);
     const tasks = parts.map(([url, size]) => this.request(url, size, background));
     this.pump();
     const buffers = await Promise.all(tasks);

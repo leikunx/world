@@ -3,6 +3,7 @@ import {
   canPrefetch,
   dispatchParts,
   joinParts,
+  PartCache,
   startPart,
   validateParts,
 } from "../src/resource-parts";
@@ -37,6 +38,32 @@ function fixture() {
   }
   return { add, pump };
 }
+
+test("a part cache owns retries independently of priority and other queues", async () => {
+  const cache = new PartCache<{ visits: number }>();
+  const other = new PartCache<{ visits: number }>();
+  const a = cache.request("part", 1, { visits: 1 });
+  const b = other.request("part", 1, { visits: 2 });
+  expect(cache.request("part", 1, { visits: 0 })).toBe(a);
+  expect(a.visits).toBe(1);
+  const error = Error("partial response");
+  cache.fail(a, error);
+  await expect(a.promise).rejects.toBe(error);
+  expect(cache.jobs.has("part")).toBeFalse();
+  expect(other.jobs.get("part")).toBe(b);
+  expect(b.cache).toBeUndefined();
+  const fresh = cache.request("part", 1, { visits: 3 });
+  expect(fresh.cache).toBe("reload");
+  cache.fail(a, Error("stale"));
+  expect(cache.jobs.get("part")).toBe(fresh);
+  const bytes = Uint8Array.of(9).buffer;
+  cache.complete(fresh, bytes);
+  expect(fresh.phase).toBe("done");
+  expect(await fresh.promise).toBe(bytes);
+  expect(cache.request("part", 1, { visits: 0 })).toBe(fresh);
+  cache.jobs.delete("part");
+  expect(cache.request("part", 1, { visits: 0 }).cache).toBeUndefined();
+});
 
 test("validate the full list without changing its order or the existing jobs", () => {
   const jobs = new Map([

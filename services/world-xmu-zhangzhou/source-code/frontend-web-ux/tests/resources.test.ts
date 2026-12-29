@@ -180,6 +180,32 @@ test("a repeated part cannot duplicate bytes in a texture", async () => {
   expect((await queue.read([["texture", 1]])).byteLength).toBe(1);
 });
 
+test("a retry bypasses the broken cached part and reuses its completed siblings", async () => {
+  const calls: [string, RequestCache | undefined][] = [];
+  const queue = new Resources(
+    () => true,
+    async (url, options) => {
+      calls.push([url, options.cache]);
+      if (url === "middle" && options.cache !== "reload") return new Response("b");
+      return new Response(url === "middle" ? "bc" : url);
+    },
+  );
+  const parts: Source = [
+    ["a", 1],
+    ["middle", 2],
+    ["d", 1],
+  ];
+  await expect(queue.read(parts, true)).rejects.toThrow("资源不完整 middle");
+  for (const bytes of await Promise.all([queue.read(parts), queue.read(parts)]))
+    expect(new TextDecoder().decode(bytes)).toBe("abcd");
+  expect(calls).toEqual([
+    ["a", undefined],
+    ["middle", undefined],
+    ["d", undefined],
+    ["middle", "reload"],
+  ]);
+});
+
 test("failed requests and truncated parts are retriable", async () => {
   let attempts = 0;
   const queue = new Resources(

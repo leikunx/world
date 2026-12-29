@@ -41,6 +41,58 @@ type Part = {
   controller?: AbortController;
 };
 
+export type CachedPart = Part & {
+  url: string;
+  size: number;
+  cache: "reload" | undefined;
+  promise: Promise<ArrayBuffer>;
+  resolve: (bytes: ArrayBuffer) => void;
+  reject: (error: unknown) => void;
+};
+
+// Each loader owns its cache and supplies the priority state for a new job.
+export class PartCache<State extends object> {
+  readonly jobs = new Map<string, CachedPart & State>();
+  private retry = new Set<string>();
+
+  request(url: string, size: number, state: State) {
+    const existing = this.jobs.get(url);
+    if (existing) return existing;
+    let resolve!: (b: ArrayBuffer) => void, reject!: (e: unknown) => void;
+    const promise = new Promise<ArrayBuffer>((ok, no) => {
+      resolve = ok;
+      reject = no;
+    });
+    const job: CachedPart & State = {
+      ...state,
+      url,
+      size,
+      phase: "queued",
+      cache: this.retry.has(url) ? "reload" : undefined,
+      promise,
+      resolve,
+      reject,
+    };
+    this.jobs.set(url, job);
+    return job;
+  }
+
+  complete(job: CachedPart & State, bytes: ArrayBuffer) {
+    if (this.jobs.get(job.url) === job) this.retry.delete(job.url);
+    job.phase = "done";
+    job.resolve(bytes);
+  }
+
+  fail(job: CachedPart & State, error: unknown) {
+    // A broken immutable response can survive a new fetch of the same URL.
+    if (this.jobs.get(job.url) === job) {
+      this.jobs.delete(job.url);
+      this.retry.add(job.url);
+    }
+    job.reject(error);
+  }
+}
+
 // A paused transport may ignore abort. Release its slot after this dispatch,
 // and let only the owner of the current attempt update the queue.
 export function startPart(job: Part, pump: () => void) {

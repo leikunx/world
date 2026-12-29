@@ -2,8 +2,10 @@ import {
   canPrefetch,
   dispatchParts,
   joinParts,
+  PartCache,
   startPart,
   validateParts,
+  type CachedPart,
   type Source,
 } from "./resource-parts";
 
@@ -11,28 +13,21 @@ export { canPrefetch, type Source };
 
 type Network = Navigator & { connection?: Partial<EventTarget> };
 type Priority = "high" | "low" | "paused";
-type Job = {
-  url: string;
-  size: number;
+type Demand = {
   // A map choice temporarily promotes a chunk without taking ownership
   // away from the walker, a second visit or an existing background read.
   priority?: Priority;
   visits: number;
-  phase: "queued" | "loading" | "done";
-  controller?: AbortController;
-  promise: Promise<ArrayBuffer>;
-  resolve: (bytes: ArrayBuffer) => void;
-  reject: (error: unknown) => void;
 };
+type Job = CachedPart & Demand;
 const priorityOf = (job: Job) => (job.visits ? "high" : job.priority);
 const urlsOf = (source: Source) =>
   typeof source === "string" ? [source] : source.map(([url]) => url);
 
 export class Resources {
-  private jobs = new Map<string, Job>();
+  private cache = new PartCache<Demand>();
   private nearby?: Set<string>;
   private listening = false;
-  private retry = new Set<string>();
   constructor(
     private allowed = canPrefetch,
     private get: (url: string, options: RequestInit) => Promise<Response> = (url, options) =>
@@ -40,24 +35,7 @@ export class Resources {
     private idleMs = 30_000,
   ) {}
   private request(url: string, size: number, background: boolean, visit: boolean) {
-    let job = this.jobs.get(url);
-    if (!job) {
-      let resolve!: (b: ArrayBuffer) => void, reject!: (e: unknown) => void;
-      const promise = new Promise<ArrayBuffer>((ok, no) => {
-        resolve = ok;
-        reject = no;
-      });
-      job = {
-        url,
-        size,
-        visits: 0,
-        phase: "queued",
-        promise,
-        resolve,
-        reject,
-      };
-      this.jobs.set(url, job);
-    }
+    const job = this.cache.request(url, size, { visits: 0 });
     if (visit) job.visits++;
     else if (!background) job.priority = "high";
     else job.priority ??= "low";
@@ -71,16 +49,11 @@ export class Resources {
       clearTimeout(timer);
       void reader?.cancel().catch(() => {});
     };
-    const fail = (error: unknown) => {
-      this.jobs.delete(job.url);
-      this.retry.add(job.url);
-      job.reject(error);
-    };
     // Pause retains the job. An idle transfer instead releases its slot
     // and rejects every reader, even if the transport ignores abort.
     const expire = () => {
       controller.abort();
-      fail(Error("资源载入超时 " + job.url));
+      this.cache.fail(job, Error("资源载入超时 " + job.url));
       this.pump();
     };
     const progress = () => {
@@ -92,7 +65,7 @@ export class Resources {
     try {
       const res = await this.get(job.url, {
         signal: controller.signal,
-        cache: this.retry.has(job.url) ? "reload" : undefined,
+        cache: job.cache,
         priority: priorityOf(job),
       } as RequestInit);
       controller.signal.throwIfAborted();
@@ -126,13 +99,11 @@ export class Resources {
           throw Error("资源校验失败 " + job.url);
       }
       controller.signal.throwIfAborted();
-      this.retry.delete(job.url);
-      job.phase = "done";
-      job.resolve(bytes);
+      this.cache.complete(job, bytes);
     } catch (e) {
       if (!controller.signal.aborted) {
         stop();
-        fail(e);
+        this.cache.fail(job, e);
       }
     } finally {
       clearTimeout(timer);
@@ -155,7 +126,7 @@ export class Resources {
     let changed = false;
     for (const source of sources) {
       for (const url of urlsOf(source)) {
-        const job = this.jobs.get(url);
+        const job = this.cache.jobs.get(url);
         if (!job || job.phase === "done" || job.priority === priority) continue;
         job.priority = priority;
         changed = true;
@@ -165,7 +136,7 @@ export class Resources {
   }
   readonly pump = () => {
     dispatchParts(
-      this.jobs,
+      this.cache.jobs,
       () => this.allowed(),
       (job) => {
         const level = priorityOf(job);
@@ -187,9 +158,14 @@ export class Resources {
       signal.removeEventListener("abort", cancel);
       for (const job of jobs) {
         job.visits--;
-        if (job.visits || job.priority || job.phase === "done" || this.jobs.get(job.url) !== job)
+        if (
+          job.visits ||
+          job.priority ||
+          job.phase === "done" ||
+          this.cache.jobs.get(job.url) !== job
+        )
           continue;
-        this.jobs.delete(job.url);
+        this.cache.jobs.delete(job.url);
         job.controller?.abort();
       }
       this.pump();
@@ -204,7 +180,7 @@ export class Resources {
       window.addEventListener("offline", this.pump);
       (navigator as Network).connection?.addEventListener?.("change", this.pump);
     }
-    const parts = validateParts(source, this.jobs);
+    const parts = validateParts(source, this.cache.jobs);
     const jobs = parts.map(([url, size]) => this.request(url, size, background, !!signal));
     const ready = Promise.all(jobs.map((job) => job.promise));
     if (!signal) this.pump();
