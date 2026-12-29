@@ -15,11 +15,13 @@
     "./sculta": "./src/sculta.ts",
     "./vite": "./src/vite.ts",
     "./verify-client-files": "./src/verify-client-files.ts",
+    "./tests/sculta-history": "./tests/sculta-history.ts",
     "./tests/preview-assets": "./tests/preview-assets.ts"
   },
   "files": [
     "src",
-    "tests/preview-assets.ts"
+    "tests/preview-assets.ts",
+    "tests/sculta-history.ts"
   ],
   "scripts": {
     "test": "bun test tests"

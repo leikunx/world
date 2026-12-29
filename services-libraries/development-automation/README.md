@@ -181,6 +181,21 @@ The compiler reads the source inside a new session, evaluates it in strict mode 
 
 The session is released on success or failure. The returned GLB is a copy. The service decides when to compile, where to write the output and how to check its own geometry and package the bytes for the client.
 
+### Check scene history over local stdio
+
+In a service's `test:mcp` script, read the fixture before calling the helper. Supply the path to that service's installed Sculta executable and a simple temporary directory prefix.
+
+```ts
+import { verifyScultaHistory } from "@libraries/development-automation/tests/sculta-history";
+
+await verifyScultaHistory(
+  { bin, prefix: "model-check-", client, code, tag, inspect: { lint: true }, expected: /0 findings/ },
+  async (file) => checkNodes(await new NodeIO().readBinary(file)),
+);
+```
+
+The helper runs the local Node process with a 15-second timeout, checks the tool list and each response, and requires byte-identical exports before and after rollback. For a named part, pass `inspect: { part: name }` and the expected report pattern. Keep fixture selection, node assertions and any reference file comparison in the service. The temporary scene is removed after success or failure.
+
 ## Configure Vite for Three.js pages
 
 ```ts
