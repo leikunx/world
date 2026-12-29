@@ -73,6 +73,28 @@ test("multiple invalidations share a frame and only the latest step runs before 
   });
 });
 
+test("a step can wait for a frame after the input timestamp without painting twice", () => {
+  for (const reset of [true, false]) {
+    run(reset, ({ queue, calls, tick, frames }) => {
+      const start = 100;
+      function update(now: number) {
+        calls.push(String(now));
+        if (now <= start) queue.animate(update, 60);
+        else queue.draw();
+      }
+      queue.request();
+      queue.animate(update, 60);
+      tick(98);
+      expect(calls).toEqual(["98", "paint"]);
+      expect(frames.size).toBe(1);
+      tick(106);
+      tick(115);
+      expect(calls).toEqual(["98", "paint", "115", "paint"]);
+      expect(frames.size).toBe(0);
+    });
+  }
+});
+
 test("a direct paint consumes a queued redraw, keeping or resetting the previous deadline", () => {
   for (const reset of [true, false])
     run(reset, ({ queue, calls, tick, frames }) => {

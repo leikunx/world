@@ -393,7 +393,7 @@ export function setupPlay(
     }
     if (!turn && !moved && !needsDraw && !anim && !aligning && !assist?.cruise) {
       save();
-      if (!dt && throttle) frames.animate(tick, rate());
+      if (!dt && (throttle || lift)) frames.animate(tick, rate());
       return;
     }
     if (moved || turn) {

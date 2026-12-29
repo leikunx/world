@@ -112,6 +112,8 @@ frames.animate(update, 30);
 
 Supply a local timing function `next(now, due, rate)`. Return the next deadline in milliseconds to accept a frame, or `undefined` to wait for another callback. Each animation step runs once. Call `animate` again from the step to continue, and `request` whenever the view needs painting. Multiple requests coalesce. A direct `draw()` consumes the pending repaint and preserves a scheduled step. Set `resetAfterDirectDraw` to false to keep the current cadence when that draw replaces a queued repaint.
 
+The first frame timestamp can be at or before the input that woke the controller. Use zero elapsed time for that step. If a held input still needs time to move, call `animate` again even when the position stayed the same. Stop once the input ends and motion settles, or when a positive time step confirms a movement limit.
+
 `cancel()` clears motion and timing while preserving a requested repaint. A hidden page cancels its callback and a returning page requests a fresh draw. Keep context loss, motion quality and input handling local to the renderer.
 
 ## Search the local map and choose an arrival

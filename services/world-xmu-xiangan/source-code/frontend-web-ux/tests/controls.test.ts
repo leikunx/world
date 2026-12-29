@@ -103,11 +103,11 @@ function harness(install: (name: string, value: unknown) => void) {
     writes: () => writes,
     draws: () => draws,
     pending: () => frame !== undefined,
-    tick: (elapsed = 50) => {
+    tick: (elapsed = 50, offset = 0) => {
       const callback = frame;
       frame = undefined;
       time += elapsed;
-      callback?.(time);
+      callback?.(time + offset);
     },
     pointer: (type: string, pointerId: number, clientX: number) =>
       canvas.dispatchEvent(Object.assign(new Event(type), { pointerId, clientX, clientY: 100 })),
@@ -214,6 +214,34 @@ test("blocked movement sleeps and the next turn starts it again", () => {
     expect(camera.position.z).toBeLessThan(350);
     expect(draws()).toBe(2);
   });
+});
+
+test("vertical flight survives an early first frame and sleeps at either height limit", () => {
+  for (const [code, limit] of [
+    ["KeyQ", 8],
+    ["Space", 220],
+  ] as const) {
+    for (const offset of [-2, 0]) {
+      withControls(({ load, tick, win, camera, pending, draws }) => {
+        load("fly", -50, 350);
+        const before = camera.position.y;
+        const paints = draws();
+        win.dispatchEvent(Object.assign(new Event("keydown"), { code }));
+        tick(0, offset);
+        expect(pending()).toBe(true);
+        expect(draws()).toBe(paints);
+        expect(camera.position.y).toBe(before);
+        tick(50);
+        expect(Math.abs(camera.position.y - limit)).toBeLessThan(Math.abs(before - limit));
+        for (let i = 0; i < 160; i++) tick(50);
+        expect(camera.position.y).toBe(limit);
+        expect(pending()).toBe(false);
+        win.dispatchEvent(Object.assign(new Event("keyup"), { code }));
+        tick(50);
+        expect(pending()).toBe(false);
+      });
+    }
+  }
 });
 
 test("hiding cancels flight easing and a pending texture repaint until return", () => {
