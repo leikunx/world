@@ -109,6 +109,25 @@ Require `qualified: true` and confirm the worker digest, account, service and re
 | `tailSeconds` | Final manifest acknowledgment to verified receipt, at most one second in `pipeline` mode |
 | `totalSeconds` | Upload start to verified receipt on one monotonic clock, at most 10 seconds for 10 MiB |
 
+## Check one Siming change on a moving main
+
+`--service world-xmu` selects the site and its issue board. The [packager](../scripts/package-release.ts) includes the client, generated data, shared multiplayer modules and deployment controls. Reviewing only the last commit can miss earlier changes to those inputs.
+
+For a single reviewed commit, start in a clean candidate checkout with the canonical GitHub `origin`. Set `PREVIOUS` from the matching public and installed receipts and `REVIEWED` from the independent review. Use full commit IDs and verify the handoff patch digest separately. Refresh the tracking ref first. The [comparison](../scripts/siming-scope.py) itself reads only local Git data.
+
+```bash
+git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main &&
+  python3 -IB deployment/scripts/siming-scope.py --live "$PREVIOUS" --reviewed "$REVIEWED"
+```
+
+The report compares `REVIEWED^` to `REVIEWED` against `PREVIOUS` to `HEAD` across the entire repository. `extra` and `missing` list paths. `different` means a common path has a different starting or ending object or file mode. Renames appear as a deletion and an addition.
+
+- Exit 0 means the deltas match, `HEAD` is the reviewed commit, the live revision is an ancestor and the local main relationship fits one of the two paths below. Confirm the actual GitHub and live pins again. Scope comparison alone grants no approval.
+- Exit 1 requires review. Check every difference against the actual build inputs and replayed package, including dependencies and generated assets. Keep unrelated product changes out of the release. Obtain fresh scope confirmation, independent review and checks for any revised candidate, even if its patch is identical.
+- Exit 2 means the comparison could not be completed. Check the clean checkout, complete local history, tracking ref and single nonempty reviewed commit.
+
+Use the [standalone procedure](#deploy-a-reviewed-release) for `at-main`. Only use the [parallel procedure](#parallel-siming-release) for `direct-child` when both publication and activation are authorized and all its prerequisites hold. An older commit contained in main still fails the exact revision check, even with `--release-checkout`. If a pin moves before approval, stop and reconcile. If a switch may already have been requested, [inspect its status](#status-cleanup-and-recovery) before any further action.
+
 ## Parallel Siming release
 
 For a single authorized **push and deployment**, prepare the Siming candidate under the guest lock before GitHub publication. Keep the old game tab open and complete the SSH, worker, baseline, public health, metrics and qualification checks above. Use the same clean checkout for tools and application. Match `PREVIOUS_SERVICE` to the live receipt, including all files named by its manifest. Use an installed local Chrome and Node for the browser checks. The preview uses an isolated data directory and loopback ports.
