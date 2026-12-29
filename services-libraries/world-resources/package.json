@@ -1,0 +1,17 @@
+{
+  "name": "@libraries/world-resources",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/resources.ts",
+    "./tests/page": "./tests/page.ts"
+  },
+  "files": [
+    "src",
+    "tests/page.ts"
+  ],
+  "scripts": {
+    "test": "bun test tests"
+  }
+}

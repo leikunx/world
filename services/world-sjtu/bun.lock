@@ -7,6 +7,7 @@
       "dependencies": {
         "@libraries/telemetry": "file:../../services-libraries/telemetry",
         "@libraries/world-performance": "file:../../services-libraries/world-performance",
+        "@libraries/world-resources": "file:../../services-libraries/world-resources",
         "@libraries/xmu-traveler": "file:../../services-libraries/xmu-traveler",
         "fzstd": "0.1.1",
         "three": "0.187.0",
@@ -83,6 +84,8 @@
     "@libraries/telemetry": ["@libraries/telemetry@file:../../services-libraries/telemetry", {}],
 
     "@libraries/world-performance": ["@libraries/world-performance@file:../../services-libraries/world-performance", {}],
+
+    "@libraries/world-resources": ["@libraries/world-resources@file:../../services-libraries/world-resources", {}],
 
     "@libraries/xmu-traveler": ["@libraries/xmu-traveler@file:../../services-libraries/xmu-traveler", { "peerDependencies": { "three": "0.187.0" } }],
 
