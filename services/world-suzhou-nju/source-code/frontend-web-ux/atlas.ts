@@ -35,6 +35,7 @@ import {
 import {
   atlasKey,
   atlasLabels,
+  atlasLayout,
   atlasLayers,
   atlasRequest,
   bindAtlasPlaces,
@@ -312,51 +313,11 @@ export function atlas(world: World) {
   // inferred from a straight bearing, and standalone maps load no pathfinder.
   const line = el<SVGPathElement>("courseLine");
   let routePoints: T.Vector3[] = [];
-  let viewportWidth = 0,
-    viewportHeight = 0;
-  function trail() {
-    if (!routePoints.length) return;
-    const screen = new T.Vector3();
-    let d = "",
-      connected = false;
-    for (const pt of routePoints) {
-      screen.copy(pt).project(camera);
-      if (screen.z < -1 || screen.z > 1) {
-        connected = false;
-        continue;
-      }
-      d +=
-        (connected ? "L" : "M") +
-        Math.round(((screen.x + 1) * viewportWidth) / 2) +
-        " " +
-        Math.round(((1 - screen.y) * viewportHeight) / 2);
-      connected = true;
-    }
-    if (line.getAttribute("d") !== d) line.setAttribute("d", d);
-  }
   const point = new T.Vector3();
-  const boxes: number[][] = [];
-  function project(p: Point, height: number, w: number, h: number, important = false) {
+  const layout = atlasLayout(line, (p: T.Vector3) => point.copy(p).project(camera));
+  function project(p: Point, height: number, w: number, h: number) {
     point.set(p.x, elevation(p.x, p.z) + height, p.z).project(camera);
-    const x = Math.round((point.x + 1) * 0.5 * viewportWidth),
-      y = Math.round((1 - point.y) * 0.5 * viewportHeight);
-    if (
-      point.z > 1 ||
-      point.z < -1 ||
-      x < w / 2 + 5 ||
-      x > viewportWidth - w / 2 - 5 ||
-      y < 58 ||
-      y > viewportHeight - 56
-    )
-      return;
-    const r = [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
-    if (
-      !important &&
-      boxes.some((b) => r[0] < b[2] + 8 && r[2] > b[0] - 8 && r[1] < b[3] + 6 && r[3] > b[1] - 6)
-    )
-      return;
-    boxes.push(r);
-    return "translate(" + x + "px," + y + "px) translate(-50%,-50%)";
+    return layout.label(point, w, h);
   }
   const panels = [
     el("finder"),
@@ -366,7 +327,7 @@ export function atlas(world: World) {
     document.querySelector("header")!,
     document.querySelector("footer")!,
   ];
-  let bounds: number[][] | undefined;
+  let bounds: DOMRect[] | undefined;
   // Moving labels must not trigger a fresh layout of the controls each frame.
   const observer = new ResizeObserver(() => {
     bounds = undefined;
@@ -389,17 +350,11 @@ export function atlas(world: World) {
     motion.rendered();
     // Reading viewport dimensions between label writes forces synchronous
     // style updates on mobile. Use the same snapshot for the entire frame.
-    viewportWidth = innerWidth;
-    viewportHeight = innerHeight;
-    bounds ??= panels
-      .filter((n) => !n.hidden)
-      .map((node) => {
-        const r = node.getBoundingClientRect();
-        return [r.left, r.top, r.right, r.bottom];
-      });
-    boxes.length = 0;
-    boxes.push(...bounds);
-    trail();
+    const viewportWidth = innerWidth;
+    const viewportHeight = innerHeight;
+    bounds ??= panels.filter((n) => !n.hidden).map((node) => node.getBoundingClientRect());
+    layout.begin(viewportWidth, viewportHeight, routePoints);
+    for (const box of bounds) layout.avoid(box);
     const azimuth = controls.getAzimuthalAngle();
     el("north").style.transform = "rotate(" + azimuth + "rad)";
     write(el("top"), controls.getPolarAngle() < 0.05 ? "3D" : "2D");

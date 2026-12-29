@@ -37,6 +37,7 @@ import {
 import {
   atlasKey,
   atlasLabels,
+  atlasLayout,
   atlasLayers,
   atlasRequest,
   bindAtlasPlaces,
@@ -200,7 +201,6 @@ export function atlas(world: World) {
     touring: "idle" | "running" | "paused" = "idle";
   const originalLabel = tour.innerHTML;
   const press = (id: string, on: boolean) => el(id).setAttribute("aria-pressed", String(on));
-  const orbit = () => camera.position.clone().sub(target);
   const update = () => {
     controls.update();
     frames.request();
@@ -454,67 +454,31 @@ export function atlas(world: World) {
   // inferred from a straight bearing, and standalone maps load no pathfinder.
   const line = el<SVGPathElement>("courseLine");
   let routePoints: T.Vector3[] = [];
-  function trail() {
-    if (!routePoints.length) return;
-    const screen = new T.Vector3();
-    let d = "",
-      connected = false;
-    for (const pt of routePoints) {
-      screen.copy(pt).project(camera);
-      if (screen.z < -1 || screen.z > 1) {
-        connected = false;
-        continue;
-      }
-      d +=
-        (connected ? "L" : "M") +
-        Math.round(((screen.x + 1) * innerWidth) / 2) +
-        " " +
-        Math.round(((1 - screen.y) * innerHeight) / 2);
-      connected = true;
-    }
-    line.setAttribute("d", d);
-  }
   const point = new T.Vector3();
-  const boxes: number[][] = [];
-  function project(p: Point, height: number, w: number, h: number, important = false) {
+  const layout = atlasLayout(line, (p: T.Vector3) => point.copy(p).project(camera));
+  function project(p: Point, height: number, w: number, h: number) {
     point.set(p.x, elevation(p.x, p.z) + height, p.z).project(camera);
-    const x = Math.round((point.x + 1) * 0.5 * innerWidth),
-      y = Math.round((1 - point.y) * 0.5 * innerHeight);
-    if (
-      point.z > 1 ||
-      point.z < -1 ||
-      x < w / 2 + 5 ||
-      x > innerWidth - w / 2 - 5 ||
-      y < 58 ||
-      y > innerHeight - 56
-    )
-      return;
-    const r = [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
-    if (
-      !important &&
-      boxes.some((b) => r[0] < b[2] + 8 && r[2] > b[0] - 8 && r[1] < b[3] + 6 && r[3] > b[1] - 6)
-    )
-      return;
-    boxes.push(r);
-    return "translate(" + x + "px," + y + "px) translate(-50%,-50%)";
+    return layout.label(point, w, h);
   }
   function afterFrame() {
     if (!active || touring !== "idle") return;
     motion.rendered();
     if (document.body.dataset.atrium) return;
-    trail();
+    const viewportWidth = innerWidth;
+    const viewportHeight = innerHeight;
+    const compact = viewportWidth < 620;
+    layout.begin(viewportWidth, viewportHeight, routePoints);
     const azimuth = controls.getAzimuthalAngle();
     el("north").style.transform = "rotate(" + azimuth + "rad)";
     write(el("top"), controls.getPolarAngle() < 0.05 ? "3D" : "2D");
-    const dist = orbit().length(),
-      meters = (2 * dist * Math.tan((camera.fov * Math.PI) / 360)) / innerHeight;
+    const dist = controls.getDistance(),
+      meters = (2 * dist * Math.tan((camera.fov * Math.PI) / 360)) / viewportHeight;
     const scale =
       [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000]
-        .filter((s) => s / meters < (innerWidth < 620 ? 60 : 96))
+        .filter((s) => s / meters < (compact ? 60 : 96))
         .at(-1) ?? 1;
     el("scale").style.width = scale / meters + "px";
     write(el("scale"), formatDistance(scale));
-    boxes.length = 0;
     for (const node of [
       el("finder"),
       el("card"),
@@ -524,8 +488,7 @@ export function atlas(world: World) {
       document.querySelector("footer")!,
     ]) {
       if (node.hidden) continue;
-      const r = node.getBoundingClientRect();
-      boxes.push([r.left, r.top, r.right, r.bottom]);
+      layout.avoid(node.getBoundingClientRect());
     }
     const spot = project(location, 3, 36, 36);
     me.hidden = !spot;
@@ -538,7 +501,7 @@ export function atlas(world: World) {
     }
     projected.clear();
     const order =
-      innerWidth < 620 && dist > 1050
+      compact && dist > 1050
         ? [landmarks[2], landmarks[8], landmarks[13], landmarks[12], landmarks[10], ...landmarks]
         : places;
     if (layers.labels)
@@ -548,12 +511,12 @@ export function atlas(world: World) {
           transform = project(
             p,
             p.category === "校门与风景" ? 4 : 24,
-            name.length * (innerWidth < 620 ? 11 : 13) + (innerWidth < 620 ? 22 : 28),
-            innerWidth < 620 ? 22 : 28,
+            name.length * (compact ? 11 : 13) + (compact ? 22 : 28),
+            compact ? 22 : 28,
           );
         if (!transform) continue;
         projected.set(p, transform);
-        if (projected.size >= (innerWidth < 620 ? 8 : labels.capacity)) break;
+        if (projected.size >= (compact ? 8 : labels.capacity)) break;
       }
     labels.draw(projected, selected);
   }

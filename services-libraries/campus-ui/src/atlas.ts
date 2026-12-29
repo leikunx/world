@@ -262,6 +262,70 @@ export function bindAtlasPlaces<Place extends { name: string }>(
   byId("sandbox").onclick = () => toggleMode("sandbox");
 }
 
+type ScreenPoint = { x: number; y: number; z: number };
+type ScreenBox = Pick<DOMRect, "left" | "top" | "right" | "bottom">;
+
+// Project the route and its labels against one viewport snapshot per frame.
+// The map supplies its own camera projection, elevations and panel bounds.
+export function atlasLayout<P>(
+  line: Pick<SVGPathElement, "getAttribute" | "setAttribute">,
+  project: (point: P) => ScreenPoint,
+) {
+  const boxes: ScreenBox[] = [];
+  let width = 0;
+  let height = 0;
+  return {
+    begin(w: number, h: number, route: readonly P[]) {
+      width = w;
+      height = h;
+      boxes.length = 0;
+      if (!route.length) return;
+      let d = "";
+      let connected = false;
+      for (const point of route) {
+        const p = project(point);
+        if (p.z < -1 || p.z > 1) {
+          connected = false;
+          continue;
+        }
+        d +=
+          (connected ? "L" : "M") +
+          Math.round(((p.x + 1) * width) / 2) +
+          " " +
+          Math.round(((1 - p.y) * height) / 2);
+        connected = true;
+      }
+      if (line.getAttribute("d") !== d) line.setAttribute("d", d);
+    },
+    avoid(box: ScreenBox) {
+      boxes.push(box);
+    },
+    label(point: ScreenPoint, w: number, h: number) {
+      const x = Math.round((point.x + 1) * 0.5 * width);
+      const y = Math.round((1 - point.y) * 0.5 * height);
+      if (
+        point.z > 1 ||
+        point.z < -1 ||
+        x < w / 2 + 5 ||
+        x > width - w / 2 - 5 ||
+        y < 58 ||
+        y > height - 56
+      )
+        return;
+      const left = x - w / 2;
+      const right = x + w / 2;
+      const top = y - h / 2;
+      const bottom = y + h / 2;
+      for (const b of boxes) {
+        if (left < b.right + 8 && right > b.left - 8 && top < b.bottom + 6 && bottom > b.top - 6)
+          return;
+      }
+      boxes.push({ left, top, right, bottom });
+      return "translate(" + x + "px," + y + "px) translate(-50%,-50%)";
+    },
+  };
+}
+
 // Keep the same button for as long as a place stays on screen. Reassigning
 // every later label when one is occluded can redirect keyboard activation.
 export function atlasLabels<Place extends object>(
