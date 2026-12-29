@@ -1,5 +1,5 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "frame": "SIM-1",
   "role": "mapReference",
   "source": {
@@ -150,5 +150,35 @@
       }
     ],
     "joinGapM": 40.02
+  },
+  "aerialCheck": {
+    "sourceId": "A1",
+    "page": "https://www.bilibili.com/video/BV1dU4y1y7M9/",
+    "published": "2022-06-01",
+    "frameSeconds": [3.246, 11.513, 21.813, 22.946],
+    "excludedPlazaSeconds": 23.513,
+    "cameraPose": null,
+    "grade": "D",
+    "axisWay": 479151598,
+    "basketball": 1486219856,
+    "infield": 1486219855,
+    "outer": 1486219853,
+    "directions": [
+      {
+        "towardHousing": [4723005357, 4723005358],
+        "courtMinusInfieldM": 25.375,
+        "courtMinusOuterM": 0.553
+      },
+      {
+        "towardHousing": [4723005358, 4723005490],
+        "courtMinusInfieldM": 14.714,
+        "courtMinusOuterM": -6.468
+      },
+      {
+        "towardHousing": [4723005490, 4723005359],
+        "courtMinusInfieldM": 14.717,
+        "courtMinusOuterM": -6.466
+      }
+    ]
   }
 }

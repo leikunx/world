@@ -184,6 +184,48 @@ def compare_approaches(snapshot, game_view):
     }
 
 
+def transverse_range(a, b, points):
+    """Signed offset from the infinite oriented line. Positive is right in SIM-1."""
+    length = math.dist(a, b)
+    if not length or not points:
+        raise ValueError("missing comparison axis or shape")
+    values = [cross(a, b, p) / length for p in points]
+    return min(values), max(values)
+
+
+def aerial_comparison(snapshot):
+    # Axis directions are the reversed segments of an existing map way.
+    # No aerial camera pose, horizon or position is estimated.
+    index = read(ROOT / "not-code/思明坡梯实景/海韵来源.json")
+    film, = [item for item in index["来源"] if item["编号"] == "A1"]
+    check("aerial sites", film["地点"], ["321", "319"])
+    frames = [3.246, 11.513, 21.813, 22.946]
+    excluded = 23.513
+    available = {r["画面秒"] for r in film["时点"]}
+    check("aerial frame times", set(frames + [excluded]).issubset(available), True)
+    outer = track_rings(snapshot)[TRACK]["outer"]
+    toward = snapshot.ways[APPROACH][::-1]
+    check("reverse origin", toward[0], JOIN)
+    rows = []
+    for first, last in zip(toward, toward[1:]):
+        def extent(way):
+            return transverse_range(snapshot.xz[first], snapshot.xz[last],
+                                    [snapshot.xz[n] for n in snapshot.ways[way]])
+
+        left = extent(BASKETBALL)[0]
+        rows.append({
+            "towardHousing": [first, last],
+            "courtMinusInfieldM": round(left - extent(SOCCER)[1], 3),
+            "courtMinusOuterM": round(left - extent(outer)[1], 3),
+        })
+    return {
+        "sourceId": film["编号"], "page": film["原页"], "published": film["发布日期"],
+        "frameSeconds": frames, "excludedPlazaSeconds": excluded,
+        "cameraPose": None, "grade": "D", "axisWay": APPROACH,
+        "basketball": BASKETBALL, "infield": SOCCER, "outer": outer, "directions": rows,
+    }
+
+
 def check_places(snapshot, inventory):
     match, = [item for item in inventory["tracks"] if item["relation"] == TRACK]
     areas = [HOUSING, SITE, match["outer"], match["inner"], SOCCER, BASKETBALL, NEIGHBOUR]
@@ -210,7 +252,7 @@ def check_places(snapshot, inventory):
 def verify(data):
     snapshot = Snapshot(data["source"])
     check("map reference", (data["version"], data["frame"], data["role"]),
-          ("1.1.0", "SIM-1", "mapReference"))
+          ("1.2.0", "SIM-1", "mapReference"))
     check("unmeasured", data["field"], {
         "surveyed": False, "footOfRamp": None, "footOfStairs": None,
         "platformElevationM": None, "totalRisers": None,
@@ -220,6 +262,7 @@ def verify(data):
     check("sports inventory", data["inventory"], inventory)
     check("road layers", data["junction"], roads(snapshot))
     check("approach sides", data["sideCheck"], compare_approaches(snapshot, data["gameView"]))
+    check("aerial comparison", data["aerialCheck"], aerial_comparison(snapshot))
     check_places(snapshot, inventory)
     return {
         "relation": TRACK, "tracks": len(inventory["tracks"]),

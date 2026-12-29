@@ -36,6 +36,35 @@ test("田径场原件索引单独存放，局部可见层数不能填成实测",
   expect(inventory.outerOutside.map((p) => p.node).sort()).toEqual([13624447833, 13624447834]);
 });
 
+test("从场边朝公寓回看，篮球场相对内场的侧别稳定，外圈的投影会重叠", () => {
+  const r = context.aerialCheck;
+  expect(r.cameraPose).toBeNull();
+  expect(r.grade).toBe("D");
+  const ids = junction.ways[0].rawNodes.toReversed();
+  const toward = path(full, r.axisWay).toReversed();
+  const court = recreation.pitch["w" + r.basketball].outer[0];
+  const soccer = recreation.pitch["w" + r.infield].outer[0];
+  const outer = recreation.track["r" + inventory.selectedRelation].outer[0];
+  expect(r.directions).toHaveLength(toward.length - 1);
+  for (const [i, row] of r.directions.entries()) {
+    expect(row.towardHousing).toEqual(ids.slice(i, i + 2));
+    const a = toward[i],
+      b = toward[i + 1];
+    const axis = (p) => side(a, b, p) / Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const edge = Math.min(...court.map(axis));
+    for (const [line, raw] of [
+      [soccer, row.courtMinusInfieldM],
+      [outer, row.courtMinusOuterM],
+    ]) {
+      const gap = edge - Math.max(...line.map(axis));
+      expect(Math.sign(gap)).toBe(Math.sign(raw));
+      expect(Math.abs(gap - raw)).toBeLessThan(0.13);
+    }
+    expect(row.courtMinusInfieldM).toBeGreaterThan(0);
+    expect(row.courtMinusOuterM > 0).toBe(i === 0);
+  }
+});
+
 test("两条原件道路共用路口，游戏裁口的最短平距不代表连接长度", () => {
   const { ways, fullXZ, gameGapM } = junction;
   const [approach, edge] = ways.map((w) => path(map, w.way));

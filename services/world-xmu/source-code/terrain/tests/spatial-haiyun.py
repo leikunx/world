@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "spatial"))
-from haiyun_context import SURVEY, locate, read, signed_distance, verify
+from haiyun_context import SURVEY, locate, read, signed_distance, transverse_range, verify
 
 
 class HaiyunTests(unittest.TestCase):
@@ -31,6 +31,17 @@ class HaiyunTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "ambiguous"):
                 signed_distance((1, 1), points)
 
+    def test_transverse_extents_are_directional_projections(self):
+        a, b = (0, 0), (2, 0)
+        points = [(-10, -2), (3, 4), (9, 1)]
+        self.assertEqual(transverse_range(a, b, points), (-2, 4))
+        self.assertEqual(transverse_range(b, a, points), (-4, 2))
+        self.assertEqual(transverse_range((4, 0), (12, 0), points), (-2, 4))
+        self.assertEqual(transverse_range(a, (0, -2), points), (-10, 9))
+        for args in [(a, a, points), (a, b, [])]:
+            with self.assertRaisesRegex(ValueError, "missing comparison"):
+                transverse_range(*args)
+
     def test_single_match(self):
         data = read(SURVEY / "haiyun-context.json")
         self.assertEqual(verify(data), {
@@ -50,6 +61,10 @@ class HaiyunTests(unittest.TestCase):
             (("junction", "gameGapM"), 0, "road layers"),
             (("sideCheck", "approaches", 1, "join"), 4723005357, "approach sides"),
             (("sideCheck", "approaches", 0, "signedDistanceM", 5), -47.70, "approach sides"),
+            (("aerialCheck", "grade"), "A", "aerial comparison"),
+            (("aerialCheck", "cameraPose"), [0, 0, 0], "aerial comparison"),
+            (("aerialCheck", "frameSeconds", 3), 23.513, "aerial comparison"),
+            (("aerialCheck", "directions", 1, "courtMinusOuterM"), 6.468, "aerial comparison"),
         ]:
             with self.subTest(keys=keys):
                 data = copy.deepcopy(original)
