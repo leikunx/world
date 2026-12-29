@@ -84,7 +84,9 @@ test("从公寓方向看，两种中线都能分开宿舍和餐厅，回看左�
   const wings = surroundings.可见环境.find((p) => p.属性 === "关联住宅及围墙").值;
   expect(wings.map((w) => w.id)).toEqual(["S09A", "S09B"]);
   const left = [...wings.map((w) => [w.x, w.z]), walk(dorm)];
-  const right = [xz(hall), walk(hall), view.walkXZ];
+  // Use the door for the whole-road side check. The extension of the far
+  // bend crosses behind the lookup point, outside that finite road segment.
+  const right = [xz(hall), walk(hall), view.lookXZ];
   for (const table of [full, map]) {
     const p = path(table, junction.ways[0].way);
     for (let j = 1; j < p.length; j++) {
@@ -96,7 +98,7 @@ test("从公寓方向看，两种中线都能分开宿舍和餐厅，回看左�
   }
 });
 
-test("到餐厅起点最近的另一条路把两组参照都放在左边", () => {
+test("旧南门反例中，最近的另一条路把两组参照都放在左边", () => {
   const { approaches, marks } = context.sideCheck;
   const wings = surroundings.可见环境.find((p) => p.属性 === "关联住宅及围墙").值;
   const points = {
@@ -105,7 +107,7 @@ test("到餐厅起点最近的另一条路把两组参照都放在左边", () =>
     dormWalk: walk(dorm),
     hallLabel: xz(hall),
     hallWalk: walk(hall),
-    hallStart: view.walkXZ,
+    rejectedSouthWalk: context.sideCheck.rejectedSouthWalkXZ,
   };
   expect(marks).toEqual(Object.keys(points));
   expect(approaches.map((a) => a.join)).toEqual([junction.node, 4723005352]);
@@ -127,8 +129,9 @@ test("到餐厅起点最近的另一条路把两组参照都放在左边", () =>
       }
     }
   }
-  expect(Math.abs(approaches[1].signedDistanceM[marks.indexOf("hallStart")])).toBeLessThan(
-    Math.abs(approaches[0].signedDistanceM[marks.indexOf("hallStart")]),
+  const rejected = marks.indexOf("rejectedSouthWalk");
+  expect(Math.abs(approaches[1].signedDistanceM[rejected])).toBeLessThan(
+    Math.abs(approaches[0].signedDistanceM[rejected]),
   );
 });
 
@@ -139,7 +142,12 @@ test("面对第二餐厅和面对运动场是两种视向，不能按图签设�
   expect(view.walkXZ).toEqual([target.x, target.z]);
   expect(view.lookXZ).toEqual([target.entrance.x, target.entrance.z]);
   expect(view.testWalkXZ).toEqual(walk(hall));
-  expect(view.walkXZ[1] - view.testWalkXZ[1]).toBeCloseTo(2.91, 8);
+  // Resolve the retained lookup offset against the mapped frontage, in SIM-1.
+  const [a, b] = path(map, junction.ways[0].way);
+  const dx = b[0] - a[0],
+    dz = b[1] - a[1];
+  const lookupZ = xz(hall)[1] - (20.91 * dx) / Math.hypot(dx, dz);
+  expect(view.walkXZ[1] - view.testWalkXZ[1]).toBeCloseTo(lookupZ - walk(hall)[1], 8);
   function angle([x, z]) {
     const [ax, az] = view.walkXZ,
       [bx, bz] = view.lookXZ;
@@ -151,7 +159,10 @@ test("面对第二餐厅和面对运动场是两种视向，不能按图签设�
   const rings = recreation.track[`r${inventory.selectedRelation}`];
   for (const key of ["outer", "inner"]) {
     const angles = rings[key][0].map(angle);
-    expect(angles.every((v) => v > 0 && v < 90)).toBe(true);
+    // The rings remain northeast of the lookup point, but the camera
+    // now faces the roadside door rather than looking due north.
+    const [ax, az] = view.walkXZ;
+    expect(rings[key][0].every(([x, z]) => x > ax && z < az)).toBe(true);
     expect([Math.min(...angles), Math.max(...angles)].map((v) => +v.toFixed(2))).toEqual(
       view[key + "RightDeg"],
     );

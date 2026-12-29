@@ -14,8 +14,8 @@
   },
   "source": {
     "path": "data/survey/terrain/ground.json",
-    "sha256": "01adfbaa9ff962996e532235a801c5e9baad77035a88cc37c6e974fe87813eba",
-    "bytes": 582689,
+    "sha256": "8bcd5c4e6432eda9acb79d5f69fd83937af4b9f85f4493b37153a50fb35852cf",
+    "bytes": 582845,
     "grade": "C",
     "grid": {
       "x": -2352,
@@ -28,6 +28,16 @@
     "quantizationM": 0.01,
     "rangeM": [0, 205.51],
     "scope": "网页用拟合网格，未含运行时局部整平或地面查询修正。"
+  },
+  "derivation": {
+    "baseRevision": "84bf8f57c8a53c7d89b0872f2960c4c02916533f",
+    "baseSHA256": "01adfbaa9ff962996e532235a801c5e9baad77035a88cc37c6e974fe87813eba",
+    "baseBytes": 582689,
+    "artifact": "preview-v1.json",
+    "capturedAt": "2026-12-29T22:27+08:00",
+    "importRevision": "1488434890be86f83061b0aeaacfe35b11a841cf",
+    "scope": "在原拟合结果上，以栅格融合层为参考，对海韵运动地块 w1587334089 与场边道路 w479151597 周边作离线局部拟合，随后由 pack.py 编码。实际路宽、高程和误差未知。",
+    "reproduction": "可从入库原件核对文件和解码厘米序列。22:34 的局部求解脚本及中间数组已迭代，未封存 22:27 的精确参数，不能只凭现有生成链逐字重建本件。"
   },
   "upstream": {
     "record": "not-code/terrain.md",
@@ -55,7 +65,7 @@
         "terms": "https://creativecommons.org/licenses/by/4.0/"
       }
     ],
-    "scope": "上游高程产品按项目记录列出。裁切、偏移、融合和拟合见脚本。未重新获取或分发栅格，许可和完整署名见来源页。"
+    "scope": "列出原基础地形使用的产品和处理脚本，布局以 baseRevision 为准。另有 derivation 所记局部处理。许可和完整署名见来源页。"
   },
   "stages": [
     {
@@ -85,7 +95,7 @@
   ],
   "decoded": {
     "format": "Int16LE cm",
-    "sha256": "fce17ea33e59ee8261ba54656e52d6045d92712c14772984c53ee4c6d2bb382e",
+    "sha256": "ef5f8b4ff0915f7237e375438b03ef283e3dbc46a1d7b59760a73afa4b22babe",
     "zeroCount": 128105
   }
 }

@@ -46,7 +46,12 @@
     "residentialRuns": 147,
     "residentialLengthM": 3788.207,
     "gardenRuns": 24,
-    "eastPlanSHA256": "b623ddf1bdd0b729bb3bd9d57d19f0495edf05b7763849c7ddbc19f925822407",
+    "eastPlanSHA256": "ea712632356e4afa1ea844f7b44aa5a22ca7a06827eb0b48cac052ee04ff53bf",
+    "eastPlanUpdate": {
+      "dateUTC": "2026-12-29",
+      "previousEastPlanSHA256": "b623ddf1bdd0b729bb3bd9d57d19f0495edf05b7763849c7ddbc19f925822407",
+      "reason": "148843489 将第二餐厅的楼心与原位置移入 haiyun-dining-plan.ts 的 secondHall。住宅楼翼、连廊与墙线登记沿用原依据。"
+    },
     "residenceRoofsSHA256": "2532e7b1a14060b8c501a55d162602ccd6eb531ec7ee204ede365ec476ddc678",
     "apartmentArea": "OSM 1587334090，北侧接运动场 1587334089，东侧临曾厝垵北路 127162568",
     "northHousingArea": "OSM 1587393253、曾厝垵北二路 127162237 及南侧二期。2026-12-25 核对住宅 N01 至 N13，补录东口背后七组屋脊。楼高与临街退距估绘。",

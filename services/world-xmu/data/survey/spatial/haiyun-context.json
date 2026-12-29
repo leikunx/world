@@ -122,17 +122,19 @@
   "gameView": {
     "place": "099",
     "target": "b390043",
-    "walkXZ": [1271, -435.09],
-    "lookXZ": [1271, -444],
+    "walkXZ": [1260.3923008809875, -474.0195676807326],
+    "lookXZ": [1264.912367793967, -466.3412153117547],
+    "basis": "模型平面。由 099 楼心沿 w479151598 临街直段法向外移 20.91 和 12 游戏米，分别为查楼落点和门心。两点都不代表现场实测。",
     "testWalkXZ": [1271, -438],
     "viewedPlace": "321",
-    "walkRightDeg": 12.24,
-    "labelRightDeg": 23.98,
-    "outerRightDeg": [1.07, 45.98],
-    "innerRightDeg": [7.59, 43.25]
+    "walkRightDeg": -129.46,
+    "labelRightDeg": -115.9,
+    "outerRightDeg": [-144.23, -89.86],
+    "innerRightDeg": [-136.33, -92.98]
   },
   "sideCheck": {
-    "marks": ["S09A", "S09B", "dormWalk", "hallLabel", "hallWalk", "hallStart"],
+    "rejectedSouthWalkXZ": [1271, -435.09],
+    "marks": ["S09A", "S09B", "dormWalk", "hallLabel", "hallWalk", "rejectedSouthWalk"],
     "approaches": [
       {
         "way": 479151598,

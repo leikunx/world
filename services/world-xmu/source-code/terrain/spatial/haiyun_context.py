@@ -151,7 +151,7 @@ def signed_distance(point, line):
     return math.copysign(line_distance(point, line), sides[0])
 
 
-def compare_approaches(snapshot, game_view):
+def compare_approaches(snapshot, rejected_south_walk):
     edge = set(snapshot.ways[EDGE])
     incident = {
         w: sorted(edge.intersection(ids)) for w, ids in snapshot.ways.items()
@@ -166,7 +166,7 @@ def compare_approaches(snapshot, game_view):
     dorm, hall = place("306"), place("099")
     marks = {w["id"]: [w["x"], w["z"]] for w in wings}
     marks.update(dormWalk=dorm["目录入口"][0]["步行入口"], hallLabel=hall["位置"][::2],
-                 hallWalk=hall["目录入口"][0]["步行入口"], hallStart=game_view["walkXZ"])
+                 hallWalk=hall["目录入口"][0]["步行入口"], rejectedSouthWalk=rejected_south_walk)
     approaches = []
     for way, end in ((APPROACH, JOIN), (other, second)):
         ids = snapshot.ways[way]
@@ -179,7 +179,7 @@ def compare_approaches(snapshot, game_view):
             "signedDistanceM": [round(d, 2) for d in distances],
         })
     return {
-        "marks": list(marks), "approaches": approaches,
+        "rejectedSouthWalkXZ": rejected_south_walk, "marks": list(marks), "approaches": approaches,
         "joinGapM": round(math.dist(snapshot.xz[JOIN], snapshot.xz[second]), 2),
     }
 
@@ -261,7 +261,7 @@ def verify(data):
     inventory = site_inventory(snapshot)
     check("sports inventory", data["inventory"], inventory)
     check("road layers", data["junction"], roads(snapshot))
-    check("approach sides", data["sideCheck"], compare_approaches(snapshot, data["gameView"]))
+    check("approach sides", data["sideCheck"], compare_approaches(snapshot, [1271, -435.09]))
     check("aerial comparison", data["aerialCheck"], aerial_comparison(snapshot))
     check_places(snapshot, inventory)
     return {

@@ -8,7 +8,7 @@ import osm from "../../../data/osm/siming.json";
 import context from "../../../data/survey/spatial/haiyun-context.json";
 import { sportsPoint, sportsLocal } from "../../frontend-web-ux/src/pages/home/sports-coordinates";
 import { terrainHeight } from "../../frontend-web-ux/src/pages/home/relief";
-import { trackSteps } from "../../frontend-web-ux/src/pages/home/track-approach";
+import { campusGame } from "../../frontend-web-ux/tests/campus-fixture";
 
 const distance = ([x, z], [a, b]) => Math.hypot(x - a, z - b);
 
@@ -113,7 +113,8 @@ test("五机位与 321 测试记录同向，眼高从脚下平面起算", () => 
     expect(c.fov).toBe(spec.取景.垂直视野度);
     expect(c.xz).toEqual(sportsPoint(...item.站位));
     expect(c.lookXZ).toEqual(sportsPoint(...item.看向));
-    const support = i === 4 ? trackSteps.top : terrainHeight(...c.xz);
+    // The fifth camera stands on the landing deck above the underlying terrain.
+    const support = i === 4 ? campusGame(false).walks.sample(...c.xz).y : terrainHeight(...c.xz);
     expect(c.eyeY - support).toBeCloseTo(spec.取景.眼高米, 8);
   }
   expect(list[0].uv).toEqual(spec.起点);
