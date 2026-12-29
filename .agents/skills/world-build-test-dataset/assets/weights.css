@@ -1,0 +1,30 @@
+.weights { background:white;border:1px solid var(--line);border-radius:14px;margin:0 0 14px;padding:13px 20px;color:var(--muted);font-size:13px }
+.weight-head,.score-keys { display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px }
+.weight-head { margin-bottom:9px }
+.weight-head h3 { color:var(--ink) }
+.weight-head strong { font-size:23px;line-height:1.2;color:var(--green) }
+.weight-head span:last-child { margin-left:auto }
+.point-bar { display:flex;height:8px;border-radius:6px;overflow:hidden }
+.point-bar span { flex-basis:0;background:var(--point-color) }
+.weights .points-earned,.score-row .points-earned { --point-color:#167554 }
+.weights .points-missing,.score-row .points-missing { --point-color:#9caea9 }
+.weights .points-pending,.score-row .points-pending { --point-color:#d09842 }
+.weights .points-failed,.score-row .points-failed { --point-color:#b64e38 }
+.score-keys { margin:6px 0 9px }
+.score-keys>* { display:inline-flex;align-items:center;gap:6px;padding-block:3px }
+.score-keys button { text-decoration:underline;text-decoration-color:#b9ccc0;text-underline-offset:4px }
+.score-keys button[aria-pressed=true] { color:var(--green);font-weight:600 }
+.score-keys>*::before,.score-row strong::before { content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--point-color) }
+.weights details { margin-left:auto }
+.weights details[open] { flex-basis:100%;margin-top:4px }
+.weights summary,.weight-detail summary { color:var(--green);font-weight:550 }
+.weights p,.weight-detail p { margin-top:6px }
+.weight-detail { background:#f4f8f5;border-radius:9px;padding:9px 12px;margin-top:9px;font-size:13px }
+.score-row { display:grid;grid-template-columns:145px 1fr;margin-top:8px;border-top:1px solid var(--line);padding-top:8px }
+.score-row strong::before { margin-right:5px }
+@media (max-width:650px) {
+  .weights { padding:12px }
+  .weight-head,.score-keys { gap:5px 10px }
+  .weights details,.weight-head span:last-child { margin-left:0 }
+  .score-row { grid-template-columns:1fr;gap:3px }
+}

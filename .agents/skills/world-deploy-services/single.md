@@ -16,7 +16,7 @@ bun run services:status --public --service "$SERVICE"
 
 Take one selected service, the shared revision, its expected live revision, the current Siming revision and this site's approval, guide and rollback target. During preparation return its packaging requirements, verified baseline if available, and any blockers. Once the coordinator supplies the archive and SHA-256, match them to this service and revision, verify local replay and the required tests. Skip repeat builds, publication and previously confirmed actions.
 
-Before each authorized transfer or switch apply [the SSH and CPU checks](#promote-through-ssh) and the Blob receipt checks below. Return the observed commit, links, receipt, route and saved-state checks, delayed CPU and outcome to the coordinator. On any uncertain result, stop and [reconcile this site](#verify-or-recover). Only the coordinator chooses the next owner.
+Before each authorized transfer or switch apply [the SSH and CPU checks](#promote-through-ssh) and the Blob receipt checks below. After [public verification](#verify-or-recover), return the observed commit, links, receipt, route and saved-state checks, delayed CPU and outcome to the coordinator. On any uncertain result, stop and [reconcile this site](#verify-or-recover). Only the coordinator chooses the next owner.
 
 ## Select the release procedure
 
@@ -131,6 +131,8 @@ Only for an authorized replacement, compare shared libraries, build inputs, rece
 For Siming, record the pre-release campus sync rate and follow the [activation checks](../../../nginx-routing/README.md#siming-activation-checks). Expect 17 host requests on a clean application-only switch. Keep both complete Nginx rounds on reload and rollback. Review the reported rates and confirm recovery across all four campuses before cleanup. Exercise both explicit sky modes in the browser even when they share the same HTML.
 
 Confirm the public commit, installed receipt, active links and health. Follow the public checks for the selected site. Only on a new service's first production launch, follow the [Analytics dashboard check](../../../nginx-routing/README.md#page-view-collection). For an existing service, skip the dashboard and any Analytics login request, including during a coordinated release. For Siming, check the game, campus, training base, isolated save/reload, read-only feedback board and feedback editor in both tabs. Confirm that other sites remain healthy and their versions have not changed unexpectedly. Exercise the changed feature with real inputs. Keep test submissions local. Report the live URL, full revision, verified outcomes and any remaining limits.
+
+For each newly activated world version with [activity routes](../world-build-test-dataset/references/incremental.md#地点增补与版本发布), replay those routes against the verified public revision from the workstation. Use an isolated test session. Check for a crash, a blank screen, a hang or lost input throughout each route. Record the platform, route ID, last responsive location and any untested segments. A health check alone cannot establish that the app stayed responsive. Dataset updates and status requests do not trigger this replay.
 
 If activation fails, verify the automatic rollback of both links and configuration. For an authorized rollback to a compatible installed version, follow the runbook with the exact active and previous IDs and check health and routes again. Preserve both releases, user data, certificates and domain proofs. Clean only the current transfer's verified temporary files.
 

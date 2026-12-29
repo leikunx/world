@@ -1,6 +1,6 @@
 # Work with Sculta assets and lightweight whiteboxes
 
-Use [Sculta](https://github.com/wrong-nebula/sculta/tree/v0.4.7) for existing Sculta assets or when a workstation cannot handle the Blender whitebox. Follow [$world-create-blender-model](../../world-create-blender-model/SKILL.md) for building models and return to Blender for detail work. Keep the original tools and source models. Pin `sculta-3d` only in services that use it. Leave the root package and global user settings unchanged. For Zhangzhou examples under `services/world-xmu-zhangzhou/`, see `models/campus.sculta`, `source-code/sculta/compile.ts`, and `source-code/sculta/tests/mcp.ts`.
+Use [Sculta](https://github.com/wrong-nebula/sculta/tree/v0.4.7) for photo-derived whiteboxes in every World service. Verify [all five directions against independent photos](../../world-create-blender-model/references/reality.md) before acceptance. Follow [$world-create-blender-model](../../world-create-blender-model/SKILL.md) for building models and return to Blender for detail work. Keep the original tools and source models. Pin `sculta-3d` only in services that use it. Leave the root package and global user settings unchanged. For Zhangzhou examples under `services/world-xmu-zhangzhou/`, see `models/campus.sculta`, `source-code/sculta/compile.ts`, and `source-code/sculta/tests/mcp.ts`.
 
 ## Rebuild and check the model
 

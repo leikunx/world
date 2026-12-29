@@ -56,3 +56,7 @@ A new campus exposed an installation dependency on the VM's list of sites. The [
 ## Concurrent GitHub publication during Siming review
 
 Independent main pushes can add unrelated gameplay after selection. The [single-site rule](../single.md#published-siming-application) fixes the application before testing. [History regressions](../../../../deployment/scripts/tests/siming-review.test.py) exercise second-parent merges, a newer tool checkout, divergence and stale evidence. Keep the exact main rule for other sites and the pre-push phase. If forward history cannot be established, withhold approval and reconcile the original release.
+
+## Activity checks at release
+
+The owner requested a playback check for application crashes at each release. The [per-site verification step](../single.md#verify-or-recover) applies to both single and coordinated world releases with registered activities. Local dataset audits check references without playing routes. Verify the handoff in both procedures and run the offline scope tests. Live stability remains unverified until an authorized release. Revisit the step if a service changes its activity registry or release verification procedure.

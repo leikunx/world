@@ -22,8 +22,9 @@
 <main class="wrap">
   <noscript>请启用本地 JavaScript 查看离线报告。</noscript>
   <section id="metrics" aria-label="正式地点总览"></section>
-  <div id="categories" class="pills" aria-label="按辅助资料筛选"></div>
+  <div id="categories" class="pills" role="group" aria-label="按辅助资料筛选"></div>
   <div id="issues"></div>
+  <div id="reviews"></div>
   <div id="workspace">
     <aside>
       <div class="tools">
@@ -46,21 +47,25 @@
   <details class="guide">
     <summary>统计口径与使用说明</summary>
     <p>一个正式地点计一次。仅计能辨认该地点、已存入本地并可解码的地面实拍、航拍及其视频关键帧。卫星图、地图、公告等另列。透视渲染、白模、AI 设计稿不计作实景。数量以报告生成时间为准。</p>
-    <p>独立视角按同一地点内去重后的视角组计算。同机位连拍、重复图片、同图裁切不增加视角。未分组的实拍可查看，不增加视角数。五个视角是采集目标，可以继续增补。即梦五视图表示同组已登记五个方向，仍需检查图中细节。</p>
-    <p>点击总览或列表筛选地点，点击图片放大。方向按从正面看向主体时的左右划分。AI 判读是对画面的解释，实际角度以标定结果为准。保留服务内原图目录，更新数据后重新生成并刷新本页。</p>
+    <p>每个地点最多选 10 张实景。先核实主体，再合并同一机位的连拍、裁切和重复画面。各方位先各选一张，有新信息再轮流补充。缺方向时保留空缺。虚线按钮表示该方向实景为零，仍可查看图板和模型。</p>
+    <p>精选原图按图片内容在全服务去重。同一张航拍中可辨认的多个地点可分别使用。独立视角按各地点入选的机位组相加，未分组的照片不增加视角。已知方位按各地点入选的拍摄方向去重。例如在校门正面分别拍全景和近景，若站位不同，计两个机位、一个方位。方位待核的照片不增加方位数。</p>
+    <p>即梦已生成按有本地原板的地点统计。五格表示同组已登记五个方向，含局部和判退版本。只有一整版的五向独立实景验收均通过，才计为合格。白模最低方向须达到 99%，即梦图板须达到 98%，关键结构错误可直接判退。缺方向、缺标尺或没有独立实景时显示待核。破折号表示没有有效实测分数。</p>
+    <p>逐向核对轮廓、开口或构件、关键点，取三项中的最低分。不同版本和方向不拼接、不求平均。白模网格检查与实景分数分别记录。实景方位随地点类型而定，湖岸、道路或室内的拍摄方位可能与即梦图板的五个方向不同。</p>
+    <p>点击总览或列表筛选地点。标有“查看原图”的预览突出主体，点击打开完整照片，可隐藏标框。方向按从正面看向主体时的左右划分。AI 判读是对画面的解释，实际角度以标定结果为准。保留服务内原图目录，更新数据后重新生成并刷新本页。</p>
   </details>
 </main>
 <dialog id="viewer" aria-labelledby="viewer-title">
   <div class="viewer-tools">
     <strong id="viewer-title"></strong>
     <button id="prev" aria-label="上一张">←</button>
-    <span id="position"></span>
+    <span id="position" role="status" aria-atomic="true"></span>
     <button id="next" aria-label="下一张">→</button>
+    <button id="mark" hidden>隐藏标框</button>
     <button id="zoom">原尺寸</button>
     <button id="close" aria-label="关闭大图">关闭</button>
   </div>
-  <div id="canvas"><img id="large" alt=""></div>
-  <div id="caption"></div>
+  <div id="canvas" tabindex="0" role="region" aria-label="图片，原尺寸时可用方向键平移"><div id="original"><img id="large" alt=""><span id="region" hidden aria-hidden="true"></span></div></div>
+  <div id="caption" tabindex="0" role="region" aria-label="图片说明"></div>
 </dialog>
 <script type="application/json" id="catalog">/* DATA */</script>
 <script>/* SCRIPT */</script>

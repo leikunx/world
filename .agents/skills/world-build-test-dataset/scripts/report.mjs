@@ -7,8 +7,8 @@ const asset = name => readFileSync(new URL("../assets/" + name, import.meta.url)
 export function renderReport(report) {
   const data = JSON.stringify(report).replaceAll("<", "\\u003c");
   return asset("status.html")
-    .replace("/* STYLE */", () => asset("status.css"))
-    .replace("/* SCRIPT */", () => asset("status.js"))
+    .replace("/* STYLE */", () => asset("status.css") + "\n" + asset("stairs.css") + "\n" + asset("reality.css") + "\n" + asset("weights.css"))
+    .replace("/* SCRIPT */", () => asset("stairs.js") + "\n" + asset("reality.js") + "\n" + asset("weights.js") + "\n" + asset("status.js"))
     .replace("/* DATA */", () => data);
 }
 
@@ -45,6 +45,7 @@ if (import.meta.main) {
   const { places, indexed, errors, totals, unlisted } = report;
   console.log(JSON.stringify({
     服务: report.service, 报告: output, 已建立索引: indexed, 汇总: totals,
+    地点权重: report.weights, 楼梯: report.stairs?.totals, 待核影像组: report.pending.length,
     未登记目录: unlisted, 未关联图板: report.unassigned, 索引问题: errors,
     地点问题: places.filter(p => p.errors.length).map(p => ({ 地点: p.id, 问题: p.errors })),
   }, null, 2));

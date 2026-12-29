@@ -2,6 +2,8 @@ import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from "n
 import { basename, join, resolve } from "node:path";
 import { check } from "../../world-build-test-dataset/scripts/check.mjs";
 import { withAdditions } from "../../world-build-test-dataset/scripts/registry.mjs";
+import { localFiles } from "../../world-build-test-dataset/scripts/local-images.mjs";
+import { placeWeights } from "../../world-build-test-dataset/scripts/weights.mjs";
 
 const text = x => typeof x === "string" && x.trim().length > 0;
 
@@ -102,7 +104,12 @@ export function audit(service) {
     if (!text(row?.交通方式) || !row?.动作?.length || !row?.判据?.length) gaps.push("路线待补充 " + key);
   }
   if (routes.length < 5) gaps.push("首版建议逐步扩展至 5–10 条路线");
-  return {登记地点:ids.size, 机位检查:views, 资料总数:files.size, 未登记原件:unused,
+  const root = realpathSync(service);
+  const plan = placeWeights(root, index, localFiles(root), errors);
+  if (plan?.draft) gaps.push("地点权重待复核定版");
+  const 地点权重 = plan && {版本:plan.version, 草案:plan.draft, 总权重:plan.total,
+    核心地点:plan.places.filter(p => p.tier === "核心").length, 权重摘要:plan.digest};
+  return {登记地点:ids.size, 地点权重, 机位检查:views, 资料总数:files.size, 未登记原件:unused,
     候选线索:candidates, 路线数:routes.length, 错误:errors, 待补:gaps};
 }
 

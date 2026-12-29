@@ -1,0 +1,27 @@
+#reviews:not(:empty) { display:flex;align-items:start;flex-wrap:wrap;gap:8px;margin:0 0 16px }
+#reviews>details,#stairs,.pending { background:#fff;border:1px solid var(--line);border-radius:10px;font-size:14px;padding:10px 14px }
+#reviews>details[open] { flex:1 0 100% }
+#reviews summary,#stairs summary,.pending summary { color:var(--green);font-weight:600 }
+#stairs { background:#f6f9f7;scroll-margin:14px;margin-bottom:14px }
+.building-list,.pending-images { display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:10px;margin:7px 0 }
+.building { border:1px solid var(--line);padding:10px 12px;display:flex;gap:8px;align-items:center;justify-content:space-between;text-align:left }
+.building:hover { background:var(--mint) }
+.building span { font-size:12px;flex:none }
+.stair-columns { display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0 }
+.step-card { display:grid;align-content:start;gap:6px;border:1px solid var(--line);border-radius:10px;background:white;padding:14px }
+.step-card.site-check { background:#fffaf1;border-color:#efdfc4 }
+.run { display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:5px }
+#stairs dl { display:grid;grid-template-columns:auto 1fr;gap:5px 14px }
+.stair-plan { display:grid;justify-items:center;background:white;padding:10px 5px;border-radius:10px;border:1px solid var(--line) }
+.stair-plan svg { width:min(100%,570px);max-height:172px }
+.stair-key { display:flex;justify-content:center;flex-wrap:wrap;gap:3px 13px;font-size:12px;margin:6px 0 }
+.stair-key span::before { content:"";display:inline-block;background:var(--dot);border-radius:50%;width:9px;height:9px;margin-right:4px }
+.scale-label { font-size:13px;text-align:center }
+.pending { margin:12px 0 0 }
+.pending-images article { font-size:13px;display:grid;align-content:start;gap:7px }
+.pending-images .frame { aspect-ratio:16/10 }
+@media(max-width:680px) {
+  .stair-columns { grid-template-columns:1fr }
+  #reviews>details { width:100% }
+  #stairs { padding:10px }
+}

@@ -161,8 +161,8 @@ test("仓库根和服务子目录用同一份配置，异常输入、坏库和�
     const nested = join(base, "services", "school");
     mkdirSync(nested, { recursive: true });
     expect(Bun.spawnSync(["git","init","-q"], { cwd: base }).exitCode).toBe(0);
-    function run(e, cwd = nested, broken = false) {
-      const hooks = settings.hooks[e.hook_event_name].flatMap(group => group.hooks)
+    function run(e, cwd = nested, broken = false, source = e.hook_event_name) {
+      const hooks = settings.hooks[source].flatMap(group => group.hooks)
         .filter(h => h.command.includes("world-review-turn"));
       expect(hooks).toHaveLength(1);
       const result = Bun.spawnSync(["/bin/sh", "-c", hooks[0].command], {
@@ -176,10 +176,14 @@ test("仓库根和服务子目录用同一份配置，异常输入、坏库和�
     expect(run(start, nested, true)).toBe("");
     const ticket = code(run(start));
     expect(ticket).toHaveLength(24);
-    expect(run(tool("foo"))).toBe("");
-    expect(run(post("foo"), base)).toBe("");
+    // An already-open client may still execute the old tool registrations.
+    // They pointed at the same review command as the prompt hook.
+    expect(run(tool("foo"), nested, false, "UserPromptSubmit")).toBe("");
+    expect(run(post("foo"), base, false, "UserPromptSubmit")).toBe("");
     const check = Bun.spawnSync(["bun", "--no-env-file", folder + "/scripts/review.mjs", ...finish(ticket)], { cwd: base });
-    expect(JSON.parse(check.stdout.toString()).data.calls).toBe(1);
+    expect(JSON.parse(check.stdout.toString()).data).toMatchObject({
+      inputs: 1, calls: 0, observedToolMs: null,
+    });
     expect(JSON.parse(run(stop))).toEqual({});
     run(start, base);
     run({ ...stop, hook_event_name: "Interrupt" }, nested);
@@ -192,3 +196,23 @@ test("仓库根和服务子目录用同一份配置，异常输入、坏库和�
     expect(JSON.parse(run(stop))).toEqual({});
     expect(readdirSync(nested)).toEqual([]);
   }));
+
+// A busy host can take almost eight seconds to start a command. Codex
+// caps Interrupt at three seconds so a cancelled turn ends promptly.
+// https://learn.chatgpt.com/docs/hooks#interrupt
+test("项目钩子给繁忙主机留出启动时间，且不超过 Codex 的中断时限", () => {
+  const settings = JSON.parse(readFileSync(join(root, ".codex/hooks.json"), "utf8"));
+  for (const event of ["UserPromptSubmit", "Interrupt", "Stop"]) {
+    const commands = settings.hooks[event].flatMap(group => group.hooks);
+    expect(commands.length).toBeGreaterThan(0);
+    for (const { timeout } of commands) {
+      expect(timeout).toBe(event === "Interrupt" ? 3 : 10);
+    }
+  }
+});
+
+test("项目不再为每次工具调用启动前后两个复盘进程", () => {
+  const { hooks } = JSON.parse(readFileSync(join(root, ".codex/hooks.json"), "utf8"));
+  expect(hooks.PreToolUse).toBeUndefined();
+  expect(hooks.PostToolUse).toBeUndefined();
+});

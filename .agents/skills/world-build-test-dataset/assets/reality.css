@@ -1,0 +1,70 @@
+.audit-overview { margin-bottom:13px }
+.goal-line,.review-strip,.review-heading { display:flex;align-items:center;flex-wrap:wrap;gap:6px 13px }
+.goal-line { padding:11px 15px;margin-bottom:9px;border-radius:10px;font-size:14px;background:#e2ede4 }
+.rule { color:#476359;margin-left:auto;font-size:13px }
+.deficit { color:#804619 }
+.board-cell { display:grid;justify-items:center;gap:3px;font-size:12px }
+.review-strip { font-size:13px;margin-bottom:12px;gap:5px 8px }
+.review-strip .text-action { margin-left:auto }
+.review-state { display:inline-block;background:#eef0ed;color:#485e58;border-radius:5px;font-size:12px;line-height:1.5;padding:2px 7px;width:max-content }
+.review-state[data-state="合格"],.review-state[data-state="通过"] { background:#d4eee1;color:#115b3d }
+.review-state[data-state="待核"] { background:#fff2cf;color:#774a09 }
+.review-state[data-state="判退"] { background:#f9e4da;color:#943921 }
+.view-switch { color:var(--green);background:var(--mint);font-size:12px;padding:3px 7px;white-space:nowrap }
+.models .deck-title { flex-wrap:wrap }
+.reality-panel { display:grid;gap:10px;font-size:14px }
+#reality-label { scroll-margin-top:14px;font-size:17px }
+.gap-line,.revision { border-left:3px solid #cc9d61;background:#fffaef;padding:8px 11px;color:#72490e }
+.review-version { display:grid;gap:9px;border:1px solid var(--line);border-radius:12px;padding:14px }
+.review-heading strong { font-size:15px }
+.review-heading .muted,.face,.review-version details { font-size:13px }
+.camera-evidence { min-width:0;background:#f2f6f2;border-radius:8px;padding:9px 12px }
+.camera-evidence summary { cursor:pointer;font-weight:600;color:#245245 }
+.camera-evidence p,.camera-links { margin:7px 0 0 }
+.camera-links { display:grid;gap:5px;justify-items:start }
+.camera-links .text-action { max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left }
+.reality-panel select { min-width:0;max-width:100%;width:100%;background:white;border:1px solid var(--line);padding:9px 11px }
+.reality-panel summary { color:var(--green);font-weight:500 }
+.rejection { color:var(--warn) }
+.revision { background:#f1f7f3;border-color:#539983;color:var(--ink) }
+.face { display:grid;grid-template-columns:34px 44px 60px 1fr;align-items:start;gap:8px;padding:9px 4px;border-top:1px solid var(--line) }
+.face-score { color:var(--muted);white-space:nowrap }
+.face details { margin-top:5px }
+.white-views { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px }
+.white-views figure { margin:0;min-width:0;text-align:center;font-size:13px }
+.white-views figcaption { padding-top:6px }
+.white-views .frame { aspect-ratio:1 }
+.white-views .expand { display:none }
+.spot-check { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:12px 0;border-top:1px solid var(--line) }
+.spot-check figure { margin:0;min-width:0 }
+.spot-check .frame { aspect-ratio:1.8 }
+.spot-check figcaption { text-align:center;font-weight:600;padding-top:7px }
+.spot-check p { margin:5px 0;line-height:1.65 }
+.spot-check .rejection { color:#993c2b }
+.text-action { color:var(--green);text-align:left;text-decoration:underline;text-underline-offset:3px;font-size:13px;justify-self:start }
+.text-action:hover { color:#25443c }
+.prepared-prompt { background:#f4f7f4;border-radius:8px;padding:12px;margin-top:9px;white-space:pre-wrap;user-select:all }
+.measured-pair { display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px }
+.measure-chart { aspect-ratio:1.35;display:grid;place-items:center;background:var(--paper) }
+.measure-chart canvas { width:100%;height:100%;object-fit:contain;min-width:0 }
+@media(max-width:1100px) { .rule { margin-left:0 } }
+@media(max-width:680px) {
+  .goal-line { gap:6px 9px;padding:9px 12px;font-size:13px }
+  .goal-line strong { flex-basis:100% }
+  .reality-panel { font-size:13px }
+  .review-version { padding:10px }
+  .white-views { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .face { grid-template-columns:40px 50px 1fr;gap:6px }
+  .face>div { grid-column:1/-1 }
+  .measured-pair { grid-template-columns:1fr }
+  .spot-check { grid-template-columns:1fr;gap:8px }
+}
+.local-marks { border:1px solid var(--line);border-radius:10px;padding:11px 14px;font-size:13px;min-width:0 }
+.local-marks p { margin:7px 0;line-height:1.6 }
+.mark-strip { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin:12px 0 6px }
+.mark-strip figure { margin:0;min-width:0;text-align:center;font-weight:500 }
+.mark-strip figcaption { padding-top:5px }
+.mark-strip .muted { font-weight:400;font-size:12px;margin:2px 0 }
+.mark-chart { width:100%;display:block;cursor:zoom-in;background:#eff3f1;padding:0;overflow:hidden;border-radius:8px }
+.mark-chart canvas { display:block;width:100%;height:auto }
+.mark-chart:focus-visible { outline:2px solid var(--green) }

@@ -1,6 +1,6 @@
 interface:
   display_name: "world-build-test-dataset"
-  short_description: "逐地点保存实景图片、判读机位，建立测试用例并生成含即梦五视图的离线建库报告。"
-  default_prompt: "使用 $world-build-test-dataset，按地点收集本地证据图片、判读拍摄方位和角度，更新测试集与离线 HTML 进度报告，列明实景和即梦五视图缺口。"
+  short_description: "按重要性分配地点权重、保存实景图片，建立测试用例并生成含即梦五视图的离线建库报告。"
+  default_prompt: "使用 $world-build-test-dataset，先估用时和收益，为所有正式地点按重要性分配 100 分并核对理由，按地点收集本地证据图片、判读拍摄方位和角度，每处按方位均衡精选最多 10 张实景，更新测试集与离线 HTML 进度报告，列明实景和即梦五视图缺口。"
 policy:
   allow_implicit_invocation: false

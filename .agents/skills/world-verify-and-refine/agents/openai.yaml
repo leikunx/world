@@ -1,6 +1,6 @@
 interface:
   display_name: "world-verify-and-refine"
   short_description: "逐地点复现视角和交互，报告差异与覆盖率，在授权范围内修复并复测。"
-  default_prompt: "使用 $world-verify-and-refine，逐地点复现视角和交互，报告差异与覆盖率，在授权范围内修复并复测。"
+  default_prompt: "使用 $world-verify-and-refine，按地点权重和交付差距先估用时、提分范围与停止条件，按影响范围修复复测，报告差异与覆盖率，达到整体验收条件时再完整验证。"
 policy:
   allow_implicit_invocation: false

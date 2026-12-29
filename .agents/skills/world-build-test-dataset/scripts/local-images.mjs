@@ -123,7 +123,15 @@ export function supplements(files, places, errors, unassigned) {
   }
   const input = files.json("test/图像补录.json", errors, []);
   if (!Array.isArray(input)) errors.push("test/图像补录.json 应为数组");
-  for (const row of list(input)) add(row?.地点, row ?? {}, "图像补录");
+  const reviewed = new Map();
+  for (const row of list(input)) {
+    add(row?.地点, row ?? {}, "图像补录");
+    if (row?.影像类型 !== "即梦图板" || !text(row.归属依据)) continue;
+    if (row.等级 !== "D" || !isSeedream(row.工具) || !text(row.复核) || !Array.isArray(row.方向) ||
+        !extra.has(row.地点) || !files.matches(row) || reviewed.has(row.路径)) {
+      errors.push("即梦图板复核缺少有效归属、方向、摘要或重复登记 · " + text(row.路径));
+    } else reviewed.set(row.路径, row);
+  }
   let plates;
   const archive = "not-code/建模/即梦原图";
   for (const path of [
@@ -139,11 +147,24 @@ export function supplements(files, places, errors, unassigned) {
     for (const item of list(doc.图板 ?? doc.images)) {
       // An older hash-only catalog has no local file-to-place mapping.
       if (!item?.本机原图 && !item?.file && !item?.place && !item?.编号) continue;
+      if (item.本机原图 == null && posix.isAbsolute(text(item.file))) {
+        errors.push(`${path} · 图板需要相对路径 · ${item.id ?? item.编号 ?? ""}`);
+        continue;
+      }
       const file = item.本机原图 ?? (text(item.file) && posix.join(posix.dirname(path), item.file));
       plates ??= files.reviewedPlates(errors);
       const plate = plates.get(file);
       const key = item.编号 ?? item.place;
       const id = key ? (extra.has(key) ? key : keys.get(key)) : (keys.get(item.id) ?? plate?.id);
+      const checked = reviewed.get(file);
+      if (checked) {
+        const expected = item.SHA256 ?? item.sha256;
+        if ((id && checked.地点 !== id) || (plate && checked.地点 !== plate.id) ||
+            (expected && text(expected).toLowerCase() !== text(checked.SHA256).toLowerCase())) {
+          errors.push(file + " · 图板复核与原索引冲突");
+        }
+        continue;
+      }
       if (!id) {
         unassigned.push(`${item.id ?? ""} · ${key ?? item.name ?? file}`);
         continue;
@@ -157,7 +178,7 @@ export function supplements(files, places, errors, unassigned) {
         ? list(panel.panels).map(p => text(p.label)) : [];
       const views = labels.map(label => label.split(" · ")[0].replace(/图$/, "")).filter(d => directions.includes(d));
       const review = [item.图格复核, item.review || plate?.note, item.设计参考, item.待纠正, item.notes,
-        labels.join("，")].filter(text).join(" ");
+        labels.join("，"), doc.usage].filter(text).join(" ");
       add(id, {
         编号: item.id ?? item.编号, 题名: item.name ?? item.对象, 等级: "D", 影像类型: "即梦图板",
         工具: doc.工具 ?? doc.model, 路径: file, SHA256: item.SHA256 ?? item.sha256,
