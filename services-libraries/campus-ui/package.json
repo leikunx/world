@@ -20,6 +20,8 @@
     "./postcards": "./src/postcards.ts",
     "./radar": "./src/radar.ts",
     "./choices": "./src/choices.ts",
+    "./sound": "./src/sound.ts",
+    "./sound-session": "./src/sound-session.ts",
     "./tour-clock": "./src/tour-clock.ts"
   },
   "files": [

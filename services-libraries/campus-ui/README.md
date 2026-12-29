@@ -284,3 +284,23 @@ const progress = clock.advance(performance.now());
 Set a positive duration in milliseconds. Pass animation frame timestamps from the same time origin to `advance` and draw the returned fraction. Stop scheduling frames on pause or when the fraction reaches 1. On resume, pass the current time to `resume` before drawing again. A frame queued before that time keeps the paused position.
 
 Use `reset` to clear progress and `resume` to set the start time for the next route. Keep route selection, camera samples and any skip controls in the service. A subclass that adjusts `elapsed` for a skip should call `resume` at the skip timestamp.
+
+## Opt in to game sound
+
+Use `soundSession` from `@libraries/campus-ui/sound-session` in the game. Keep the synthesizer in a lazy module, for example `export { createSound } from "@libraries/campus-ui/sound"` in the service's `sound.ts`.
+
+```ts
+const audio = soundSession({
+  async load(context) {
+    await context.resume();
+    return import("./sound");
+  },
+  audible: () => active && frames.visible,
+  changed: (state) => button.setAttribute("aria-pressed", String(state === "on")),
+});
+button.onclick = () => void audio.toggle();
+```
+
+Call `toggle()` directly in the gesture. Services that already load both in parallel can use `const [, effects] = await Promise.all([context.resume(), import("./sound")])` and return `effects` from `load`. Keep icons and messages for `on`, `off` and `failed` local.
+
+Use `audio.sound?.jump()`, `step(ride)`, `bell()` or `capture()` at the existing action points. The last voice schedules suspension after 500 ms. Call `audio.pause()` when the scene stops or the page is hidden, including during loading. New notes wake the context. Muting detaches the context immediately so an earlier close or failed load cannot change the next session.

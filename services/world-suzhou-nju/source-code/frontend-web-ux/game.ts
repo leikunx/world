@@ -20,6 +20,7 @@ import { Run, gates, isProgress, mergeProgress, shuttle, type JourneyData } from
 import { traveler, openingActor } from "./traveler";
 import { radar } from "./radar";
 import { loadRadar, radarImage } from "./resources";
+import { soundSession } from "@libraries/campus-ui/sound-session";
 import { choiceRow } from "@libraries/campus-ui/choices";
 import type { World, Action } from "./campus";
 
@@ -45,8 +46,16 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
   const journal = () =>
     storage<JourneyData>(key, { stamps: [], photos: [], best: null }, isProgress);
   let data = journal();
-  let sound: ReturnType<typeof import("./sound").createSound> | undefined,
-    ctx: AudioContext | undefined;
+  const audio = soundSession({
+    load: loadEffects,
+    audible: () => active && frames.visible,
+    changed(state) {
+      const on = state === "on";
+      icon(el("sound"), on ? "sound" : "muted");
+      el("sound").setAttribute("aria-pressed", String(on));
+      if (active) toast(on ? "音效已开启" : state === "off" ? "音效已关闭" : "浏览器未能开启音效");
+    },
+  });
   let intent = 0,
     manual = false,
     assist = false,
@@ -173,7 +182,7 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
       save();
     }
     clear();
-    sound?.bell();
+    audio.sound?.bell();
     control.redraw();
     const sheet = openSheet(success ? "抵达西区图书馆" : "时间到");
     add(
@@ -190,7 +199,7 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
   }
   function paused(value: boolean) {
     if (value) {
-      if (!frames.visible) pauseAudio();
+      if (!frames.visible) audio.pause();
       run?.pause(performance.now());
       clearTimeout(clock);
     } else if (active && run) {
@@ -283,7 +292,7 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
         return;
       }
       if (result === "pass") {
-        sound?.bell();
+        audio.sound?.bell();
         path.shift();
         goal = gates[run.index];
         schedule();
@@ -294,7 +303,7 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
         riding = assist = false;
         goal = undefined;
         path = [];
-        sound?.bell();
+        audio.sound?.bell();
         task(
           "观光车 · " +
             shuttle[ride].name +
@@ -315,7 +324,7 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
             control.face(guided.framing.yaw, guided.framing.pitch);
         }
         toast("抵达 " + short(guided));
-        sound?.bell();
+        audio.sound?.bell();
         clear();
       }
     }
@@ -408,14 +417,14 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
     if (p.mode !== "fly" && f.grounded && nearDist < 10 && !data.stamps.includes(lastNear.key)) {
       data.stamps.push(lastNear.key);
       save();
-      sound?.bell();
+      audio.sound?.bell();
       toast("收集印章 · " + short(lastNear) + "　" + data.stamps.length + " / " + landmarks.length);
     }
     if (Math.abs(f.step) > 0) {
       hideIntro();
       footfall += Math.abs(f.step);
       if (footfall > (p.mode === "walk" ? 1.65 : 5)) {
-        if (p.mode === "walk" || p.mode === "bike") sound?.step(p.mode === "bike");
+        if (p.mode === "walk" || p.mode === "bike") audio.sound?.step(p.mode === "bike");
         footfall = 0;
       }
     }
@@ -469,44 +478,9 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
       );
     }
   }
-  function pauseAudio() {
-    if (sound) sound.pause();
-    // The opt-in context can start before the optional module arrives.
-    else if (ctx) void ctx.suspend().catch(() => {});
-  }
-  function mute() {
-    const old = ctx;
-    // Detach synchronously. An earlier close or delayed module must never
-    // reset a new context created by a quick second tap.
-    ctx = undefined;
-    sound?.pause();
-    sound = undefined;
-    if (old && old.state !== "closed") void old.close().catch(() => {});
-    icon(el("sound"), "muted");
-    el("sound").setAttribute("aria-pressed", "false");
-  }
-  async function audio() {
-    if (ctx) {
-      mute();
-      toast("音效已关闭");
-      return;
-    }
-    let current: AudioContext | undefined;
-    try {
-      current = ctx = new AudioContext();
-      const [, { createSound }] = await Promise.all([current.resume(), import("./sound")]);
-      if (current !== ctx) return;
-      sound = createSound(current);
-      if (active && frames.visible) sound.bell();
-      else sound.pause();
-      icon(el("sound"), "sound");
-      el("sound").setAttribute("aria-pressed", "true");
-      if (active) toast("音效已开启");
-    } catch {
-      if (current !== ctx) return;
-      mute();
-      if (active) toast("浏览器未能开启音效");
-    }
+  async function loadEffects(context: AudioContext) {
+    const [, effects] = await Promise.all([context.resume(), import("./sound")]);
+    return effects;
   }
   async function photos(gallery: boolean) {
     const ticket = ++intent;
@@ -518,7 +492,7 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
         return;
       }
       world.capture();
-      sound?.capture();
+      audio.sound?.capture();
       const earned = nearDist < 22;
       if (module.snap(canvas, lastNear, earned) && earned && !data.photos.includes(lastNear.key)) {
         data.photos.push(lastNear.key);
@@ -648,7 +622,7 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
         setTravelText();
         return;
       case "sound":
-        void audio();
+        void audio.toggle();
         return;
       case "photo":
         void photos(false);
@@ -673,7 +647,7 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
         }
         return;
       case "jumped":
-        sound?.jump();
+        audio.sound?.jump();
         return;
       case "bearing": {
         if (ride >= 0) return;
@@ -744,7 +718,7 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
       intent++;
       clear();
       control();
-      pauseAudio();
+      audio.pause();
       person.stop();
     },
     route() {

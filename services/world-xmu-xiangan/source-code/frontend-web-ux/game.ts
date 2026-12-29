@@ -32,6 +32,7 @@ import { elevation } from "./elevation";
 import { Run, gates, isProgress, shuttle, type JourneyData } from "./journeys";
 import { traveler, openingActor } from "./traveler";
 import { radar } from "./radar";
+import { soundSession } from "@libraries/campus-ui/sound-session";
 import { choiceRow } from "@libraries/campus-ui/choices";
 import type { World, Action } from "./campus";
 
@@ -56,9 +57,16 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
     dusk = storage("dusk", false, (v) => typeof v === "boolean");
   let limit = storage<30 | 60>("rate", 30, (v) => v === 30 || v === 60);
   let data = storage<JourneyData>(key, { stamps: [], photos: [], best: null }, isProgress);
-  let sound: ReturnType<typeof import("./sound").createSound> | undefined,
-    ctx: AudioContext | undefined,
-    beep = false;
+  const audio = soundSession({
+    load: loadEffects,
+    audible: () => active && frames.visible,
+    changed(state) {
+      const on = state === "on";
+      icon(el("sound"), on ? "sound" : "muted");
+      el("sound").setAttribute("aria-pressed", String(on));
+      if (active) toast(on ? "音效已开启" : state === "off" ? "音效已关闭" : "浏览器未能开启音效");
+    },
+  });
   let intent = 0,
     manual = false,
     assist = false,
@@ -212,7 +220,7 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
       save();
     }
     clear();
-    sound?.bell();
+    audio.sound?.bell();
     control.redraw();
     const sheet = openSheet(success ? "抵达德旺图书馆" : "时间到");
     add(
@@ -229,6 +237,7 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
   }
   function paused(value: boolean) {
     if (value) {
+      if (!frames.visible) audio.pause();
       run?.pause(performance.now());
       clearTimeout(clock);
     } else if (active && run) {
@@ -313,7 +322,7 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
         return;
       }
       if (result === "pass") {
-        sound?.bell();
+        audio.sound?.bell();
         path.shift();
         goal = gates[run.index];
         schedule();
@@ -324,7 +333,7 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
         riding = assist = false;
         goal = undefined;
         path = [];
-        sound?.bell();
+        audio.sound?.bell();
         task(
           "观光车 · " +
             shuttle[ride].name +
@@ -342,7 +351,7 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
             control.face(guided.framing.yaw, guided.framing.pitch);
         }
         toast("抵达 " + short(guided));
-        sound?.bell();
+        audio.sound?.bell();
         clear();
       }
     }
@@ -373,14 +382,14 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
     if (p.mode !== "fly" && f.grounded && nearDist < 10 && !data.stamps.includes(lastNear.key)) {
       data.stamps.push(lastNear.key);
       save();
-      sound?.bell();
+      audio.sound?.bell();
       toast("收集印章 · " + short(lastNear) + "　" + data.stamps.length + " / " + landmarks.length);
     }
     if (Math.abs(f.step) > 0) {
       el("intro").hidden = true;
       footfall += Math.abs(f.step);
       if (footfall > (p.mode === "walk" ? 1.65 : 5)) {
-        if (p.mode === "walk" || p.mode === "bike") sound?.step(p.mode === "bike");
+        if (p.mode === "walk" || p.mode === "bike") audio.sound?.step(p.mode === "bike");
         footfall = 0;
       }
     }
@@ -431,31 +440,9 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
       );
     }
   }
-  async function audio() {
-    if (beep) {
-      beep = false;
-      sound = undefined;
-      await ctx?.close();
-      ctx = undefined;
-      icon(el("sound"), "muted");
-      toast("音效已关闭");
-      return;
-    }
-    try {
-      ctx = new AudioContext();
-      const current = ctx;
-      beep = true;
-      await ctx.resume();
-      const { createSound } = await import("./sound");
-      if (current !== ctx || !beep) return;
-      sound = createSound(ctx);
-      sound.bell();
-      icon(el("sound"), "sound");
-      toast("音效已开启");
-    } catch {
-      beep = false;
-      toast("浏览器未能开启音效");
-    }
+  async function loadEffects(context: AudioContext) {
+    await context.resume();
+    return import("./sound");
   }
   async function photos(gallery: boolean) {
     const ticket = ++intent;
@@ -467,7 +454,7 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
         return;
       }
       frames.draw();
-      sound?.capture();
+      audio.sound?.capture();
       const earned = nearDist < 22;
       if (module.snap(canvas, lastNear, earned) && earned && !data.photos.includes(lastNear.key)) {
         data.photos.push(lastNear.key);
@@ -587,7 +574,7 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
         setTravelText();
         return;
       case "sound":
-        void audio();
+        void audio.toggle();
         return;
       case "photo":
         void photos(false);
@@ -612,7 +599,7 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
         }
         return;
       case "jumped":
-        sound?.jump();
+        audio.sound?.jump();
         return;
       case "bearing": {
         if (ride >= 0) return;
@@ -676,6 +663,7 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
       intent++;
       clear();
       control();
+      audio.pause();
       person.stop();
       multiplayer();
     },
