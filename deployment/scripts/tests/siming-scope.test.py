@@ -59,14 +59,22 @@ class Scope(unittest.TestCase):
             self.assertEqual(self.git("show-ref"), refs)
             self.assertEqual(self.git("status", "--porcelain"), "")
 
-    def test_later_main_contains_reviewed_commit_but_is_no_longer_pinned(self):
+    def test_later_main_keeps_the_exact_reviewed_commit(self):
         (self.root / "notes").write_text("next")
         self.git("update-ref", MAIN, self.save("advance"))
         self.git("checkout", "-q", "--detach", self.reviewed)
-        report = self.check(1)
-        self.assertEqual(report["main_relation"], "other")
+        report = self.check(0)
+        self.assertEqual(report["main_relation"], "in-main-history")
         self.assertTrue(report["same_commit"])
         self.assertEqual(report["extra"], [])
+        self.assertEqual(report["head"], self.reviewed)
+
+    def test_parallel_main_excludes_reviewed_commit(self):
+        self.git("checkout", "-q", "--detach", self.live)
+        (self.root / "other").write_text("parallel")
+        self.git("update-ref", MAIN, self.save("parallel"))
+        self.git("checkout", "-q", "--detach", self.reviewed)
+        self.assertEqual(self.check(1)["main_relation"], "other")
 
     def test_extra_shared_change_before_the_reviewed_commit(self):
         (self.root / "shared").write_bytes(b"\0other feature")

@@ -56,6 +56,8 @@ def compare(live, reviewed):
         relation = "at-main"
     elif parents(head) == [main]:
         relation = "direct-child"
+    elif git("merge-base", head, main).decode().strip() == head:
+        relation = "in-main-history"
     else:
         relation = "other"
     ancestor = git("merge-base", live, head).decode().strip() == live
@@ -71,7 +73,7 @@ def compare(live, reviewed):
         "head": head, "origin_main": main, "main_relation": relation,
         "live_is_ancestor": ancestor, "same_commit": head == reviewed,
         "reviewed_paths": sorted(expected), "extra": extra, "missing": missing, "different": different,
-        "exact_match": (head == reviewed and relation != "other" and ancestor
+        "exact_match": (head == reviewed and base == [live] and ancestor and relation != "other"
                         and not (extra or missing or different)),
     }
 

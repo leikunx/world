@@ -116,7 +116,19 @@ def check_parent(checkout, service, revision, parent):
             "Expected a single Siming commit directly above the pinned main")
 
 
-def check_pins(revision, expected, siming, service=SERVICE, *, checkout=ROOT, push_from=None):
+def check_pins(revision, expected, siming, service=SERVICE, *, checkout=ROOT, push_from=None, review=None):
+    if review is not None:
+        require(service == SIMING and expected == siming and push_from is None,
+                "Reviewed history only applies to published Siming releases")
+        review.check(checkout, revision, expected, GITHUB)
+    else:
+        check_exact_main(checkout, revision, service, push_from)
+    require(live("world-xmu") == siming, "Siming release changed")
+    if expected != "none" and service != SIMING:
+        require(live(service) == expected, service + " release changed")
+
+
+def check_exact_main(checkout, revision, service, push_from):
     git = ["git"] if checkout == ROOT else ["git", "-C", str(checkout)]
     require(local(*git, "rev-parse", "HEAD") == revision and
             not local(*git, "status", "--porcelain", "--untracked-files=all"), "Dirty or wrong checkout")
@@ -138,9 +150,6 @@ def check_pins(revision, expected, siming, service=SERVICE, *, checkout=ROOT, pu
     else:
         remote = local("git", "ls-remote", GITHUB, "refs/heads/main")
         require(remote.split() == [push_from or revision, "refs/heads/main"], "GitHub main changed")
-    require(live("world-xmu") == siming, "Siming release changed")
-    if expected != "none" and service != SIMING:
-        require(live(service) == expected, service + " release changed")
 
 
 def encode(name, data):
@@ -292,10 +301,12 @@ def dispatch(delivery, journal, operation, body, markers):
         return reply
 
 
-def healthy(spec, checkout=ROOT, *, push_from=None):
+def healthy(spec, checkout=ROOT, *, push_from=None, review=None):
     service = spec["service"]
+    if review is not None:
+        require(spec["digest"] == review.digest, "Package differs from reviewed build")
     check_pins(spec["revision"], spec["previous"], spec["siming"], service, checkout=checkout,
-               push_from=push_from)
+               push_from=push_from, review=review)
     local("curl", "-qfsS", "--max-time", "8", "-o", os.devnull,
           "https://world-issues.leikunx.com/api/issues?limit=1")
     (XMU["cpu"] if service == SIMING else cpu)()

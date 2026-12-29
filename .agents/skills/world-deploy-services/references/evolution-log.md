@@ -52,3 +52,7 @@ The earlier wording caused a repeated confirmation during a named service releas
 ## Site-independent artifact cache
 
 A new campus exposed an installation dependency on the VM's list of sites. The [shared cache procedure](../../../../deployment/docs/azure-blob.md#adding-a-service) applies to both release paths. The owner requested reuse without repeated approval. [The single-site record](single-history.md#one-cache-for-new-service-owners) covers tests and rollback. Revisit this boundary if the cache ever needs service filesystem access or activation rights.
+
+## Concurrent GitHub publication during Siming review
+
+Independent main pushes can add unrelated gameplay after selection. The [single-site rule](../single.md#published-siming-application) fixes the application before testing. [History regressions](../../../../deployment/scripts/tests/siming-review.test.py) exercise second-parent merges, a newer tool checkout, divergence and stale evidence. Keep the exact main rule for other sites and the pre-push phase. If forward history cannot be established, withhold approval and reconcile the original release.

@@ -111,22 +111,79 @@ Require `qualified: true` and confirm the worker digest, account, service and re
 
 ## Check one Siming change on a moving main
 
-`--service world-xmu` selects the site and its issue board. The [packager](../scripts/package-release.ts) includes the client, generated data, shared multiplayer modules and deployment controls. Reviewing only the last commit can miss earlier changes to those inputs.
+`--service world-xmu` selects Siming and its issue board. The [packager](../scripts/package-release.ts) also consumes shared multiplayer modules, generated data, client inputs and deployment controls. Check every change since the verified installed and public revision. A commit at the tip of main can contain earlier product changes outside the request.
 
-For a single reviewed commit, start in a clean candidate checkout with the canonical GitHub `origin`. Set `PREVIOUS` from the matching public and installed receipts and `REVIEWED` from the independent review. Use full commit IDs and verify the handoff patch digest separately. Refresh the tracking ref first. The [comparison](../scripts/siming-scope.py) itself reads only local Git data.
+### Select the revision once
+
+Use a clean tool checkout with the canonical GitHub origin. Confirm the live receipt, links and working rollback target. Set `PREVIOUS` to the full public and installed commit. At the start of review select the current GitHub main by default. A specific instruction takes precedence. For a single scoped change, use its original full commit ID even when it was merged as a second parent. Never substitute a merge result. Use a new application checkout and a private external `OUT`.
 
 ```bash
-git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main &&
-  python3 -IB deployment/scripts/siming-scope.py --live "$PREVIOUS" --reviewed "$REVIEWED"
+set -euo pipefail
+umask 077
+TOOLS=$(pwd -P)
+GITHUB=https://github.com/leikunx/world.git
+test "$(git ls-remote --get-url "$GITHUB")" = "$GITHUB"
+git fetch --no-tags "$GITHUB" refs/heads/main
+SELECTED=$(git rev-parse --verify FETCH_HEAD)
+case "${MODE:-main}" in
+  main) MODE=main; REVISION=$SELECTED ;;
+  single) REVISION=${REQUESTED:?Set the authorized full commit ID} ;;
+  *) exit 1 ;;
+esac
+test "$(git --no-replace-objects rev-parse --verify "$REVISION^{commit}")" = "$REVISION"
+git --no-replace-objects merge-base --is-ancestor "$REVISION" "$SELECTED"
+git worktree add --detach "${APP:?Set a new application path}" "$REVISION"
+git -C "$APP" --no-replace-objects diff --binary --no-ext-diff --no-textconv --no-renames \
+  --no-relative --ignore-submodules=none --abbrev=9 --no-color --src-prefix=a/ --dst-prefix=b/ \
+  "${PREVIOUS:?Set the verified live ID}" "$REVISION" -- > "${OUT:?Set a new private directory}/review.patch"
+shasum -a 256 "$OUT/review.patch"
 ```
 
-The report compares `REVIEWED^` to `REVIEWED` against `PREVIOUS` to `HEAD` across the entire repository. `extra` and `missing` list paths. `different` means a common path has a different starting or ending object or file mode. Renames appear as a deletion and an addition.
+Preserve `SELECTED`, `REVISION`, both trees, the patch and its digest. Do not rerun selection during an attempt. `single` requires exactly one direct child of `PREVIOUS`. `main` reviews the complete cumulative diff to the selected tip. Account for each changed dependency and package input, compare the replay with the installed manifest and verify shared consumers separately. Reject any extra product change. Later commits belong to a subsequent release.
 
-- Exit 0 means the deltas match, `HEAD` is the reviewed commit, the live revision is an ancestor and the local main relationship fits one of the two paths below. Confirm the actual GitHub and live pins again. Scope comparison alone grants no approval.
-- Exit 1 requires review. Check every difference against the actual build inputs and replayed package, including dependencies and generated assets. Keep unrelated product changes out of the release. Obtain fresh scope confirmation, independent review and checks for any revised candidate, even if its patch is identical.
-- Exit 2 means the comparison could not be completed. Check the clean checkout, complete local history, tracking ref and single nonempty reviewed commit.
+For a single change, [siming-scope.py](../scripts/siming-scope.py) also compares both object IDs and file modes per path. From the application root run `python3 -IB "$TOOLS/deployment/scripts/siming-scope.py" --live "$PREVIOUS" --reviewed "$REVISION"` after refreshing the local tracking ref. `extra`, `missing` and `different` identify discrepancies. Exit 0 recognizes the local tip, a reviewed ancestor or the unpublished direct child. Exit 1 requires scope or history reconciliation. Exit 2 means the comparison could not run. This local diagnostic never authorizes activation.
 
-Use the [standalone procedure](#deploy-a-reviewed-release) for `at-main`. Only use the [parallel procedure](#parallel-siming-release) for `direct-child` when both publication and activation are authorized and all its prerequisites hold. An older commit contained in main still fails the exact revision check, even with `--release-checkout`. If a pin moves before approval, stop and reconcile. If a switch may already have been requested, [inspect its status](#status-cleanup-and-recovery) before any further action.
+### Deploy a published Siming application
+
+Use this single-site path for unchanged host controls. The tool checkout may be newer than the reviewed application. Both must remain clean and agree on the target and gated installer. Run from `TOOLS` with the pinned variables above. Match `PREVIOUS_SERVICE` to the verified local replay of the installed receipt. Keep the old game tab open. Install the service dependencies only on the workstation.
+
+```bash
+test "$(bun --version)" = 1.4.2
+(cd "$APP/services/world-xmu" && bun install --frozen-lockfile --ignore-scripts)
+ARCHIVE="$OUT/package/world-xmu-$REVISION.tar.gz"
+python3 -IB deployment/scripts/siming-build.py --reviewed-main "$MODE" \
+  --release-checkout "$APP" --revision "$REVISION" --previous "$PREVIOUS" \
+  --build-from "$PREVIOUS_SERVICE" --archive "$ARCHIVE"
+```
+
+The [local coordinator](../scripts/siming-build.py) runs the application's packager, including root `bun run build:dev --service world-xmu`, receiver tests, native replay and isolated cold and returning browser checks. Keep the checksum, `.checks.json`, logs and replay together. Verify the affected routes and isolated saves, remaining consumers, rollback readiness, worker qualification, health and CPU separately.
+
+Use the original independent quality and producer scope records. Each reviewer places one decision line at the beginning of their own report, optionally after its title. Replace the placeholders with the two full IDs and the SHA-256 of the **entire** `review.patch`. Verify the reviewers and their supporting results before using the records. Never create approval on their behalf. Withdraw an obsolete line when the decision changes.
+
+```text
+SIMING_REVIEW quality PASS <previous> <revision> <patch-sha256>
+SIMING_REVIEW producer PASS <previous> <revision> <patch-sha256>
+```
+
+After both decisions, run the offline plan. Set `QUALITY` and `PRODUCER` to the corresponding original files. Keep the same arguments and immutable inputs for activation.
+
+```bash
+SERVICE=world-xmu
+target=(--service "$SERVICE" --revision "$REVISION" --previous "$PREVIOUS" --siming "$PREVIOUS"
+        --release-checkout "$APP" --archive "$ARCHIVE")
+common=("${target[@]}" --reviewed-main "$MODE" --quality-record "$QUALITY" --producer-record "$PRODUCER")
+python3 -IB deployment/scripts/deploy-blob.py "${common[@]}"
+```
+
+After all gates pass within the authorized release, run once with a fresh log directory. No additional confirmation or Git push is needed.
+
+```bash
+python3 -IB deployment/scripts/deploy-blob.py "${common[@]}" --activate --logs "$LOGS/$SERVICE"
+```
+
+The [review checks](../scripts/siming-review.py) read the canonical GitHub ref and fetch missing objects without moving either checkout. The live commit must strictly precede the candidate, which must equal or precede current main. Subsequent observations must advance or stay unchanged. A missing commit, rewritten history, changed live baseline, different checkout, altered receipt or failed check stops the operation. The worker returns a verified receipt for the streamed parts. Under the receiver lock the workstation checks the evidence, public version, campus, GitHub and CPU again before one bound approval on that same SSH connection. Postflight expects the exact application revision, even when main has advanced.
+
+Complete the [Siming verification and recovery checks](../../nginx-routing/README.md#siming-activation-checks) before [cleanup](#status-cleanup-and-recovery). For read-only reconciliation after a withdrawal use `--status` with `"${target[@]}"` and a new log directory. Do not replay an uncertain switch. A rollback uses the verified installed previous release and its own authorization.
 
 ## Parallel Siming release
 
@@ -162,9 +219,11 @@ The pending archive becomes eligible for private caching after integrity checks 
 
 The installed receiver checks the exact gated installer, receipt, lock, control files and Nginx, then waits up to 90 seconds. The publisher rechecks the old pins, performs one normal fast-forward and requires the new GitHub SHA, original live SHA and fresh health and CPU results before approving the switch on that SSH session. The private journal distinguishes `ready_for_main`, `push_requested`, `push_ok`, `switch_requested`, `host_confirmed` and `active`. The first healthy public observation and host confirmation are measured in seconds after push. A missing observation stays unknown. Browser, route, rollback readiness and delayed CPU checks remain required.
 
-Run [status or cleanup](#status-cleanup-and-recovery) with the same `common` arguments, omitting both pipeline flags. A receipt or a push alone does not establish activation. If contact was lost, reconcile the actual GitHub ref, stage, receipt, both links and public version. A promotion reservation forbids an automatic retry even if no approval was observed. Leave any inactive release intact for reconciliation. Use the [standalone procedure](#deploy-a-reviewed-release) for already published commits, changes to host configuration, separate checkouts or coordinated releases.
+Run [status or cleanup](#status-cleanup-and-recovery) with the same `common` arguments, omitting both pipeline flags. A receipt or a push alone does not establish activation. If contact was lost, reconcile the actual GitHub ref, stage, receipt, both links and public version. A promotion reservation forbids an automatic retry even if no approval was observed. Leave any inactive release intact for reconciliation. Use the [published Siming procedure](#deploy-a-published-siming-application) for a reviewed application already on main. Keep configuration changes and group operations separate.
 
 ## Deploy a reviewed release
+
+For published Siming applications use [the fixed revision and review records](#deploy-a-published-siming-application) above. The commands below cover the other service owners with their existing exact main requirement.
 
 Check scope, live site, CPU, free space, private stage, links, receipts and rollback target. Set `SERVICE` to the exact inventory name and use full Git IDs for `REVISION`, `PREVIOUS` and `SIMING`. For Siming the two live pins must match. Require a locally replayed archive up to 32 MiB. Prefer a delta from the verified installed tree. If the archive exceeds this limit or the site differs from its receipt or candidate, stop and reconcile the package or site before any switch.
 
@@ -178,7 +237,7 @@ common=(--service "$SERVICE" --revision "$REVISION" --previous "$PREVIOUS"
 python3 -I -B deployment/scripts/deploy-blob.py "${common[@]}"
 ```
 
-The default command is an offline plan. Once the release is approved, main matches the tested candidate, checks pass and the transfer is qualified, run the following once. Use a fresh directory name below `LOGS`.
+The default command is an offline plan. Once the release is approved, the required GitHub pin matches, checks pass and the transfer is qualified, run the following once. Use a fresh directory name below `LOGS`.
 
 ```bash
 python3 -I -B deployment/scripts/deploy-blob.py "${common[@]}" \

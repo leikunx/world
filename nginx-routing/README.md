@@ -64,7 +64,7 @@ Xiang’an, Zhangzhou and Malaysia also keep one previous client at `/srv/world/
 
 ## Build on the workstation
 
-For a single new Siming commit with unchanged host configuration and approval to publish and activate, use [parallel preparation](../deployment/docs/azure-blob.md#parallel-siming-release). The local tests and VM cache download overlap. The final link switch requires a verified archive, passing tests, a confirmed GitHub push and healthy pinned services. The following example covers standalone packaging.
+For a single new Siming commit with unchanged host configuration and approval to publish and activate, use [parallel preparation](../deployment/docs/azure-blob.md#parallel-siming-release). The local tests and VM cache download overlap. The final link switch requires a verified archive, passing tests, a confirmed GitHub push and healthy pinned services. For a published application use the [fixed Siming revision and recorded checks](../deployment/docs/azure-blob.md#select-the-revision-once). The following example covers local archive reconstruction only.
 
 Use a clean checkout of the reviewed commit, Bun 1.4.2 and Python 3.10 or newer. Run these commands from the repository root. Pushing source and activating a release are separate actions. Never run builds or dependency installation on the Azure host.
 
@@ -82,7 +82,7 @@ To send a smaller update, append a previous local service directory containing `
 
 ## Transfer and check
 
-Follow the [release skill](../.agents/skills/world-deploy-services/SKILL.md) for the selected service. For the Siming example above set `SERVICE=world-xmu`, `PREVIOUS="$CURRENT"` and `SIMING="$CURRENT"` after confirming the public and installed revisions. Run [the offline plan](../deployment/docs/azure-blob.md#deploy-a-reviewed-release) and verify the application, archive, worker, network, health and CPU. Only with release authorization use `deploy-blob.py --activate` with those pins and a fresh external log directory.
+Follow the [release skill](../.agents/skills/world-deploy-services/SKILL.md) for the selected service. For a published Siming application confirm the public and installed baseline, select the authorized revision once and use [the reviewed build and offline plan](../deployment/docs/azure-blob.md#deploy-a-published-siming-application). Verify the full change, quality and scope records, application, archive, worker, network, health and CPU. A later GitHub tip must still contain that same candidate. Keep the installed rollback target intact. Only with release authorization use `deploy-blob.py --activate` with those pins and a fresh external log directory.
 
 The worker verifies every committed piece and the complete file before staging. The receiver validates the private stage and switches under the VM release lock. All services use `CPUQuota=80%` of one CPU with nice 19 and idle I/O for transient deployment and rollback commands. Stop writes for missing or stale metrics, degraded public health or CPU at or above 70%. For Siming require three consecutive recent minutes below 8% average and 14% maximum with the latest less than six minutes old. Measure guest CPU as well as Azure Monitor through the first full minute after the switch. Keep the app, save data, proofs and both linked releases intact.
 

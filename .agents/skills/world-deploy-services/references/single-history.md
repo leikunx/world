@@ -67,3 +67,7 @@ The original VM cache bound its digest to six service names. Adding a seventh re
 ## Dashboard scope
 
 The [release checks](../single.md#verify-or-recover) used to prompt for an Analytics login during routine Siming upgrades. The [runbook](../../../../nginx-routing/README.md#page-view-collection) now places dashboard verification at the first production launch of a new service. In a mixed rollout, verify the new service only. An existing site still needs the public health and gameplay checks. Revisit the scope if the onboarding policy changes.
+
+## Fixed Siming revision
+
+Concurrent pushes during review previously required replacing an already tested application. The [published release procedure](../../../../deployment/docs/azure-blob.md#deploy-a-published-siming-application) binds the old live revision, full delta, producer and quality decisions, build and archive. The [coordinator tests](../../../../deployment/scripts/tests/blob-deploy.test.py) check a withdrawal under the lock and confirm no second push. Reconcile changed evidence before any retry. Use the installed rollback target for a confirmed regression under the applicable authorization.

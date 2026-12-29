@@ -1,4 +1,5 @@
 """Coordinate one isolated Mac build and its local checks with the private cache."""
+import argparse
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -64,13 +65,14 @@ def wait_for_archive(archive, build):
 @contextmanager
 def candidate(args):
     """Only the in-process build and test handles can authorize a cache import."""
+    application = getattr(args, "release_checkout", ROOT)
     old = args.build_from.resolve(strict=True)
     require(json.loads((old / "version.json").read_text())["commitId"] == args.previous and
             json.loads((old / "package.json").read_text())["name"] == "world-xmu",
             "Wrong Siming baseline")
     output = args.archive.parent.resolve()
     require(args.archive.name == "world-xmu-" + args.revision + ".tar.gz" and
-            not output.is_relative_to(ROOT) and not output.exists(),
+            not output.is_relative_to(ROOT) and not output.is_relative_to(application) and not output.exists(),
             "Use a new, external package directory")
     output.mkdir(mode=0o700)
     logs = output / "checks"
@@ -84,14 +86,19 @@ def candidate(args):
         with ThreadPoolExecutor(max_workers=3) as pool:
             event("build_started", revision=args.revision)
             build = pool.submit(checked, ["bun", "--no-env-file", "deployment/scripts/package-release.ts",
-                "--pipeline", args.revision, str(package), str(old)], logs / "package.log")
+                "--pipeline", args.revision, str(package), str(old)], logs / "package.log", cwd=application)
+            # Published builds have no pending transfer. Finish the full suite
+            # before starting the receiver and browser on this workstation.
+            if getattr(args, "reviewed_main", None):
+                build.result()
             receiver = pool.submit(checked, [sys.executable, "-IB", str(HERE / "tests/receive-release.test.py")],
                                    logs / "receiver.log")
             wait_for_archive(args.archive, build)
             if receiver.done():
                 receiver.result()
             digest = replay(args.archive, old, args.revision, package / "replay")
-            browser = pool.submit(checked, [sys.executable, "-IB", str(HERE / "tests/siming-preview.py"),
+            preview = application / "deployment/scripts/tests/siming-preview.py"
+            browser = pool.submit(checked, [sys.executable, "-IB", str(preview),
                                   str(package), args.revision], logs / "browser.log")
             checks = (build, receiver, browser)
 
@@ -117,6 +124,7 @@ def candidate(args):
                     args.archive = output / saved.name
                     verified = True
                     event("tests_passed", revision=args.revision, digest=digest)
+                return digest if verified else None
             try:
                 yield gate
             finally:
@@ -130,3 +138,34 @@ def candidate(args):
             # The directory was exclusively created by this attempt, outside all checkouts.
             shutil.rmtree(package)
             event("local_candidate_discarded", revision=args.revision)
+
+
+def build_reviewed(args):
+    """Run all checks on the workstation before issuing an archive-specific receipt."""
+    review = runpy.run_path(str(HERE / "siming-review.py"))
+    root = args.release_checkout.resolve(strict=True)
+    args.release_checkout = root
+    patch = review["scope"](root, args.previous, args.revision, args.reviewed_main)
+    event("reviewed_inputs", revision=args.revision, previous=args.previous, patch=patch)
+    with candidate(args) as gate:
+        digest = gate(wait=True)
+    require(review["checkout_id"](root) == args.revision, "Application changed during build")
+    receipt = args.archive.with_name(args.archive.name + ".checks.json")
+    require(hashlib.sha256(args.archive.read_bytes()).hexdigest() == digest and
+            args.archive.with_name(args.archive.name + ".sha256").read_text()
+            == f"{digest}  {args.archive.name}\n", "Archive changed after replay")
+    identity = review["build_identity"](args, digest, patch)
+    with receipt.open("x", encoding="utf-8") as output:
+        json.dump(identity, output, sort_keys=True)
+    review["build_proof"](args.archive, identity)
+
+
+if __name__ == "__main__":
+    os.umask(0o077)
+    cli = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    cli.add_argument("--reviewed-main", choices=("main", "single"), required=True)
+    for name in ("previous", "revision"):
+        cli.add_argument("--" + name, required=True)
+    for name in ("release-checkout", "build-from", "archive"):
+        cli.add_argument("--" + name, type=Path, required=True)
+    build_reviewed(cli.parse_args())

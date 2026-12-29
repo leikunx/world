@@ -338,7 +338,7 @@ def new_job(mode, service, revision, data):
     return job
 
 
-def review(service, revision, previous, siming, archive, checkout, *, push_from=None):
+def review(service, revision, previous, siming, archive, checkout, *, push_from=None, review=None):
     CONTROL["validate_pins"](service, revision, previous, siming)
     target = CONTROL["RX"]["Target"](service)
     site = CONTROL["check_checkout"](checkout, target)
@@ -346,7 +346,7 @@ def review(service, revision, previous, siming, archive, checkout, *, push_from=
     data = CONTROL["reviewed_archive"](archive, service, revision, previous, siming)
     spec = dict(service=service, action="stage", revision=revision, previous=previous,
                 siming=siming, site=site, size=len(data), digest=P["sha"](data))
-    CONTROL["healthy"](spec, checkout, push_from=push_from)
+    CONTROL["healthy"](spec, checkout, push_from=push_from, review=review)
     return spec, data
 
 
@@ -391,7 +391,9 @@ def main():
 def run(args, probe, release, *, planned=None):
     registered(args.service)
     push_from = getattr(args, "push_from", None)
-    require(push_from is None or (not probe and planned is not None), "Expected a coordinated release")
+    reviewed = getattr(args, "review", None)
+    require((push_from is None and reviewed is None) or (not probe and planned is not None),
+            "Expected a coordinated release")
     preflight = time.monotonic()
     checkout = args.release_checkout.resolve(strict=True)
     account, region = environment()
@@ -406,7 +408,7 @@ def run(args, probe, release, *, planned=None):
             trials = args.trials or 5
         else:
             revision, trials = args.revision, 1
-            spec, data = review(args.service, *release, checkout, push_from=push_from)
+            spec, data = review(args.service, *release, checkout, push_from=push_from, review=reviewed)
             require(planned is None or spec == planned, "Package changed after the local plan")
         version, store = check.result(), publisher.result()
     if os.name == "nt" and isinstance(store, Publisher):
@@ -445,7 +447,7 @@ def run(args, probe, release, *, planned=None):
             if probe:
                 final_cpu.result()
             else:
-                CONTROL["healthy"](spec, checkout, push_from=push_from)
+                CONTROL["healthy"](spec, checkout, push_from=push_from, review=reviewed)
     except BaseException:
         journal.write("uncertain", completed=len(results))
         raise

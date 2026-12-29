@@ -83,7 +83,19 @@ class Deployment(unittest.TestCase):
                     self.assertEqual(events, ["ready_for_main", "before", "push_requested", "push",
                                               "push_ok", "after", "switch_requested"])
 
-    def run_fake(self, service, fail, *, resume=False, prepared=False):
+    def test_published_siming_needs_both_reviews_and_cannot_push_or_change_service(self):
+        options = ["deploy-blob.py", "--previous", "a"*40, "--revision", "b"*40,
+                   "--siming", "a"*40, "--archive", "file", "--activate", "--logs", "new"]
+        evidence = ["--reviewed-main", "single", "--quality-record", "quality", "--producer-record", "scope"]
+        for service, extra in [("world-xmu", []), ("world-xmu", evidence[:4]),
+                               ("world-xmu", evidence[2:]), ("world-xmu-zhangzhou", evidence),
+                               ("world-xmu", evidence + ["--push-main-from", "c"*40, "--build-from", "old"])]:
+            with patch.object(sys, "argv", [*options, "--service", service, *extra]), \
+                    patch.dict(M["main"].__globals__, plan=Mock(side_effect=AssertionError)), \
+                    redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                M["main"]()
+
+    def run_fake(self, service, fail, *, resume=False, prepared=False, reviewed=False):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         first = "a" * 40
@@ -101,6 +113,9 @@ class Deployment(unittest.TestCase):
         if prepared:
             args.activate = True
             args.push_main_from = "d" * 40
+        if reviewed:
+            args.activate = True
+            args.review = SimpleNamespace(digest=sha, proof={"quality": "proof"}, last_main="e"*40)
         actions = []
         base = "/srv/world/releases/" + service + "/"
         if resume:
@@ -134,7 +149,12 @@ class Deployment(unittest.TestCase):
                 prior = "PREVIOUS " + (base + first if active and fail != "prior" else "none") + "\n"
             return "CURRENT " + current + "\nLOCK " + lock + "\n" + prior + receipt + marker + "\n"
 
-        def healthy(pin, checkout, *, push_from=None):
+        def healthy(pin, checkout, *, push_from=None, review=None):
+            if reviewed:
+                self.assertIs(review, args.review)
+                self.assertIsNone(push_from)
+                if fail == "withdrawn" and "prepared" in actions:
+                    raise ValueError("Approval changed under the release lock")
             if prepared:
                 self.assertEqual(push_from, None if "push" in actions else args.push_main_from)
             if args.logs.name == "second":
@@ -153,18 +173,22 @@ class Deployment(unittest.TestCase):
             authorize()
             actions.append("activate")
 
-        def transfer(*args, planned):
+        def transfer(send, *rest, planned):
+            if reviewed:
+                self.assertIs(send.review, args.review)
             if prepared:
-                self.assertEqual(args[0].push_from, "d" * 40)
-                args[0].local_gate(wait=False)
+                self.assertEqual(send.push_from, "d" * 40)
+                send.local_gate(wait=False)
             self.assertEqual(planned, spec)
             actions.append("cache")
             if fail == "slow":
                 raise ValueError("deadline")
 
-        def stage(args, *, planned):
+        def stage(request, *, planned):
+            if reviewed:
+                self.assertIs(request.review, args.review)
             if prepared:
-                self.assertEqual(args.push_from, "d" * 40)
+                self.assertEqual(request.push_from, "d" * 40)
             self.assertEqual(planned, spec)
             actions.append("import")
             if fail == "digest":
@@ -274,6 +298,16 @@ class Deployment(unittest.TestCase):
             self.assertNotIn("activate", actions)
             if fail == "tests":
                 self.assertNotIn("import", actions)
+
+    def test_published_revision_uses_locked_decision_without_pushing(self):
+        self.assertEqual(self.run_fake("world-xmu", "", reviewed=True),
+                         ["status", "cache", "import", "status", "prepared", "activate", "status"])
+        for failure in ("slow", "digest", "busy", "partial", "drift", "withdrawn"):
+            actions = self.run_fake("world-xmu", failure, reviewed=True)
+            self.assertNotIn("push", actions)
+            self.assertNotIn("activate", actions)
+            if failure == "withdrawn":
+                self.assertIn("prepared", actions)
 
     def test_native_handoff_and_no_uncertain_replay(self):
         for service in ("world-changsha-mingde", "world-ujs"):

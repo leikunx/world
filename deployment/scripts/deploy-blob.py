@@ -20,12 +20,14 @@ XMU = CONTROL["XMU"]
 
 def check_preparation(args, data, native):
     """Pin a compatible installer. Changed units, site or hooks use the normal path."""
-    CONTROL["check_parent"](args.release_checkout, args.service, args.revision, args.push_main_from)
+    if getattr(args, "push_main_from", None) is not None:
+        CONTROL["check_parent"](args.release_checkout, args.service, args.revision, args.push_main_from)
     controls = ["nginx-routing/nginx/sites-available/world-xmu.leikunx.com",
                 "nginx-routing/systemd/world-xmu.service", "nginx-routing/systemd/world-xmu-social.service",
                 "deployment/scripts/reload-certificate.sh"]
-    require(not CONTROL["local"]("git", "diff", "--name-only", args.previous, args.revision,
-                                 "--", *controls), "Changed host controls require the normal release path")
+    require(not CONTROL["local"]("git", "-C", str(args.release_checkout), "--no-replace-objects",
+                                 "diff", "--name-only", args.previous, args.revision, "--", *controls),
+            "A prepared application release cannot change host controls")
     with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as archive:
         for path in [*controls, "deployment/scripts/activate-release.sh"]:
             name = "deploy/" + Path(path).name
@@ -33,6 +35,8 @@ def check_preparation(args, data, native):
             require(member.isfile() and 0 < member.size <= 1024 * 1024 and
                     archive.extractfile(member).read() == (args.release_checkout / path).read_bytes(),
                     "Mismatched deployment file " + path)
+    require((args.release_checkout / "deployment/scripts/activate-release.sh").read_bytes() ==
+            (HERE / "activate-release.sh").read_bytes(), "Different gated installer")
     _, request, _ = native.prepare()
     subprocess.run(["bash", "-n"], input=request.encode("ascii"), check=True)
 
@@ -52,7 +56,12 @@ def plan(args):
     native = (XMU["Release"](args.archive, args.revision, args.previous) if direct else
               CONTROL["Delivery"](args.archive, args.revision, args.previous, args.siming, service))
     require(native.sha == spec["digest"], "Archive changed during preparation")
-    if getattr(args, "push_main_from", None) is not None:
+    if getattr(args, "reviewed_main", None):
+        require(direct and args.push_main_from is None, "Expected a published Siming release")
+        CONTROL["check_checkout"](args.release_checkout, target)
+        review = runpy.run_path(str(HERE / "siming-review.py"))
+        args.review = review["Review"](args, TX["ROOT"], spec["digest"])
+    if getattr(args, "push_main_from", None) is not None or getattr(args, "review", None):
         check_preparation(args, data, native)
     body, _ = STAGE["stage_command"](data, spec)
     activate = native.activate()
@@ -100,7 +109,7 @@ def check_state(native, spec, journal, phase):
         require(lines == expected, "Reconcile release links, receipt and stage")
 
 
-def resume_stage(path, spec, checkout):
+def resume_stage(path, spec, checkout, review=None):
     """Recover an interrupted import only before a switch was ever requested."""
     require(path.name == "cache.jsonl" and
             all(not path.resolve().is_relative_to(tree) for tree in (TX["ROOT"], checkout)),
@@ -108,6 +117,8 @@ def resume_stage(path, spec, checkout):
     require(not os.path.lexists(path.with_name("promotion.jsonl")),
             "A promotion has already been claimed. Never replay an uncertain activation")
     rows = STAGE["private_rows"](path.with_name("release.jsonl"))
+    require(rows and rows[0].get("review") == (review.proof if review else None),
+            "Original release evidence differs from this attempt")
     states = [row["state"] for row in rows]
     if states and states[-1] == "reconcile":
         states.pop()
@@ -188,6 +199,12 @@ def publish(args, native, spec, *, gate=None):
     common = dict(service=spec["service"], revision=spec["revision"], previous=spec["previous"],
                   siming=spec["siming"], archive=args.archive, release_checkout=checkout)
     parent = getattr(args, "push_main_from", None)
+    review = getattr(args, "review", None)
+    options = {}
+    if review is not None:
+        require(args.activate and parent is None and gate is None and args.service == CONTROL["SIMING"],
+                "Expected a reviewed Siming activation")
+        options["review"] = common["review"] = review
     if parent is not None:
         require(gate is not None and args.activate and not args.resume_staged and args.service == CONTROL["SIMING"],
                 "Prepare and push only a new, explicitly authorized Siming release")
@@ -196,14 +213,14 @@ def publish(args, native, spec, *, gate=None):
     def preflight():
         CONTROL["check_checkout"](checkout, CONTROL["RX"]["Target"](spec["service"]))
         if parent is None:
-            CONTROL["healthy"](spec, checkout)
+            CONTROL["healthy"](spec, checkout, **options)
         else:
             CONTROL["healthy"](spec, checkout, push_from=parent)
 
     cache = folder / "cache.jsonl"
     send = SimpleNamespace(**common, mode="cache", style="pipeline", streams=args.streams, journal=cache)
     stage = SimpleNamespace(**common, cache_journal=cache, journal=folder / "import.jsonl")
-    journal.write("started", **spec)
+    journal.write("started", **spec, **({"review": review.proof} if review else {}))
     phase = "preflight"
     try:
         # For a new combined release the sender checks checkout, public pins,
@@ -213,7 +230,7 @@ def publish(args, native, spec, *, gate=None):
         recovery = args.resume_staged
         if recovery:
             phase = "resume"
-            cache_id = resume_stage(recovery, spec, checkout)
+            cache_id = resume_stage(recovery, spec, checkout, review)
             journal.write("resuming", cacheId=cache_id, **spec)
         else:
             check_state(native, spec, controls, "before")
@@ -244,6 +261,15 @@ def publish(args, native, spec, *, gate=None):
         if parent is not None:
             journal.write("prepare_requested", parent=parent, **spec)
             prepare_and_publish(args, native, spec, journal, controls)
+        elif review is not None:
+            # The installer holds the release lock and has not changed a link.
+            # Check the published commit again, without pushing or changing HEAD.
+            def approve_reviewed():
+                preflight()
+                journal.write("switch_requested", main=review.last_main, **spec)
+
+            journal.write("prepare_requested", main=review.last_main, **spec)
+            XMU["prepared_switch"](native, controls, approve_reviewed)
         else:
             journal.write("switch_requested", **spec)
             if siming:
@@ -254,7 +280,7 @@ def publish(args, native, spec, *, gate=None):
         phase = "postflight"
         check_state(native, spec, controls, "active")
         live = dict(spec, previous=args.revision, siming=args.revision if siming else args.siming)
-        CONTROL["healthy"](live, checkout)
+        CONTROL["healthy"](live, checkout, **options)
         journal.write("active", **spec)
     except BaseException:
         journal.write("reconcile", phase=phase, **spec)
@@ -277,7 +303,8 @@ def inspect_stage(args, native, spec):
     # Cleanup is a separate command, only valid after the public switch.
     check_state(native, spec, journal, "active")
     CONTROL["check_checkout"](args.release_checkout, CONTROL["RX"]["Target"](args.service))
-    CONTROL["healthy"](dict(spec, previous=args.revision, siming=args.revision), args.release_checkout)
+    CONTROL["healthy"](dict(spec, previous=args.revision, siming=args.revision), args.release_checkout,
+                       review=getattr(args, "review", None))
     XMU["dispatch"](native, journal, "clean", *native.clean())
     result = XMU["dispatch"](native, journal, "status", native.status(), [])
     require(result["PARTS"] == "0" * len(native.parts) and result["RECEIPT"] == native.sha
@@ -292,6 +319,10 @@ def main():
         cli.add_argument("--" + name, required=True)
     cli.add_argument("--archive", type=Path, required=True)
     cli.add_argument("--release-checkout", type=Path, default=TX["ROOT"])
+    cli.add_argument("--reviewed-main", choices=("main", "single"),
+                     help="Published Siming application. Keep the selected revision fixed")
+    cli.add_argument("--quality-record", type=Path)
+    cli.add_argument("--producer-record", type=Path)
     cli.add_argument("--streams", type=int, choices=range(1, 9), default=4)
     cli.add_argument("--logs", type=Path, help="New private external directory for live operations")
     cli.add_argument("--resume-staged", type=Path, metavar="CACHE_JOURNAL",
@@ -305,6 +336,11 @@ def main():
     action.add_argument("--status", action="store_true", help="Inspect the private stage and links over SSH")
     action.add_argument("--clean", action="store_true", help="Clean only a verified active Siming stage")
     args = cli.parse_args()
+    records = (args.reviewed_main, args.quality_record, args.producer_record)
+    if any(records) and (not all(records) or args.service != CONTROL["SIMING"] or args.push_main_from):
+        cli.error("Pair --reviewed-main with the quality and producer records for published Siming only")
+    if args.activate and args.service == CONTROL["SIMING"] and args.push_main_from is None and not all(records):
+        cli.error("A published Siming activation needs both independent review records")
     if args.push_main_from is not None and (args.service != CONTROL["SIMING"] or args.status
             or args.clean or args.resume_staged or not CONTROL["HEX"].fullmatch(args.push_main_from)):
         cli.error("--push-main-from requires one full parent ID and a new Siming plan or activation")

@@ -137,9 +137,10 @@ def import_cached(args, *, planned=None):
     checkout = args.release_checkout.resolve(strict=True)
     account, region = SEND["environment"]()
     push_from = getattr(args, "push_from", None)
-    require(push_from is None or planned is not None, "Expected a coordinated release")
+    review = getattr(args, "review", None)
+    require((push_from is None and review is None) or planned is not None, "Expected a coordinated release")
     spec, data = SEND["review"](args.service, args.revision, args.previous, args.siming, args.archive,
-                                checkout, push_from=push_from)
+                                checkout, push_from=push_from, review=review)
     require(planned is None or spec == planned, "Package changed before import")
     cache_id = checked_receipt(args.cache_journal, spec, account, region)
     program, markers = stage_command(data, spec)
@@ -153,7 +154,7 @@ def import_cached(args, *, planned=None):
             result = CONTROL["COMMON"]["remote"](script)
             require(all(result.splitlines().count(value) == 1 for value in markers),
                     "Check the existing stage, version and lock. Do not replay automatically")
-            CONTROL["healthy"](spec, checkout, push_from=push_from)
+            CONTROL["healthy"](spec, checkout, push_from=push_from, review=review)
         except BaseException:
             journal.write("uncertain", cacheId=cache_id, **spec)
             raise

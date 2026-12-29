@@ -33,7 +33,7 @@ class Handoff(unittest.TestCase):
     def exercise(self, failure=""):
         started, release = Event(), Event()
 
-        def run(command, log):
+        def run(command, log, **kwargs):
             if log.name == "package.log":
                 self.assertIn("--pipeline", command)
                 if failure == "early":
