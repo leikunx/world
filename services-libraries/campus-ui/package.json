@@ -18,7 +18,8 @@
     "./pointer": "./src/pointer.ts",
     "./responsive.css": "./src/responsive.css",
     "./postcards": "./src/postcards.ts",
-    "./radar": "./src/radar.ts"
+    "./radar": "./src/radar.ts",
+    "./choices": "./src/choices.ts"
   },
   "files": [
     "src"

@@ -20,6 +20,7 @@ import { Run, gates, isProgress, mergeProgress, shuttle, type JourneyData } from
 import { traveler, openingActor } from "./traveler";
 import { radar } from "./radar";
 import { loadRadar, radarImage } from "./resources";
+import { choiceRow } from "@libraries/campus-ui/choices";
 import type { World, Action } from "./campus";
 
 const key = "progress-v1",
@@ -577,29 +578,17 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
         control.redraw();
       });
     add(sheet, "h3", "人物装束与画面");
-    row = add(sheet, "div", "", "row");
-    for (const suit of ["egret", "lanyu"] as const)
-      button(
-        row,
-        suit === "egret" ? "白鹭机甲" : "蓝羽机甲",
-        () => {
-          person.costume(suit);
-          settings();
-        },
-        person.suit === suit ? "solid" : "",
-      );
-    row = add(sheet, "div", "", "row");
-    for (const n of [30, 60] as const)
-      button(
-        row,
-        n === 30 ? "省电 · 30 帧" : "流畅 · 60 帧",
-        () => {
-          limit = n;
-          persist("rate", n);
-          settings();
-        },
-        limit === n ? "solid" : "",
-      );
+    const setSuit = (suit: typeof person.suit) => person.costume(suit);
+    const addSuit = choiceRow(sheet, settings, () => person.suit, setSuit);
+    addSuit("egret", "白鹭机甲");
+    addSuit("lanyu", "蓝羽机甲");
+    function setRate(n: typeof limit) {
+      limit = n;
+      persist("rate", n);
+    }
+    const addRate = choiceRow(sheet, settings, () => limit, setRate);
+    addRate(30, "省电 · 30 帧");
+    addRate(60, "流畅 · 60 帧");
     add(sheet, "h3", "快捷操作");
     add(
       sheet,

@@ -236,3 +236,15 @@ const remaining = updateBearing(player, routePoints, destination);
 ```
 
 Omit the chart until it loads. Redraw when the chart becomes available. Keep the zoom, redraw policy, player heading and distance label local. Call `updateBearing` independently when turning. It points to the first waypoint and returns the distance along the supplied points. With an empty route it uses the destination directly.
+
+## Add a row of settings
+
+Import `choiceRow` from `@libraries/campus-ui/choices` in the scene that owns the settings. Create the row while rendering the open sheet. Each call to the returned function adds a button, reading the current selection at that point.
+
+```ts
+const addSize = choiceRow(sheet, showSettings, () => size, setSize);
+addSize(1, "Compact");
+addSize(2, "Full");
+```
+
+The button applies its value synchronously before calling `showSettings`. Selecting the current value still applies it. A thrown error stops the redraw. Keep labels, persistence and model changes in the host.
