@@ -6,6 +6,7 @@ import { tabIcon } from "./tab-icon";
 import { startingGround } from "./starting-ground";
 import { mapFile, mapFiles } from "../frontend-web-ux/maps";
 import { compressAssets } from "@libraries/development-automation";
+import { robotsText, sitemapXml } from "@libraries/development-automation/site-files";
 import { build } from "vite";
 import { resolve, sep } from "node:path";
 import { siteOrigin } from "../frontend-web-ux/src/shared/site";
@@ -69,16 +70,8 @@ if (origin !== siteOrigin) {
     );
   }
 }
-await Bun.write(
-  resolve(client, "robots.txt"),
-  "User-agent: *\nAllow: /\nSitemap: " + origin + "/sitemap.xml\n",
-);
-await Bun.write(
-  resolve(client, "sitemap.xml"),
-  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' +
-    origin +
-    "/</loc></url></urlset>",
-);
+await Bun.write(resolve(client, "robots.txt"), robotsText(origin));
+await Bun.write(resolve(client, "sitemap.xml"), sitemapXml(origin, ["/"]));
 
 const assets = resolve(client, "assets");
 // Keep source models and full-size reference images in the workspace.

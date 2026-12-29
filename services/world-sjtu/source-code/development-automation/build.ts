@@ -1,4 +1,5 @@
 import { compressAssets } from "@libraries/development-automation";
+import { robotsText, sitemapXml } from "@libraries/development-automation/site-files";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { build as vite } from "vite";
@@ -94,17 +95,10 @@ export async function build() {
   await compressAssets(resolve(client, "assets"));
   for (const [url, part] of files) await writeFile(resolve(client, url), part);
   await writeFile(resolve(client, "../resources.json"), JSON.stringify(entries, null, 2) + "\n");
-  await writeFile(
-    resolve(client, "robots.txt"),
-    "User-agent: *\nAllow: /\nSitemap: " + site + "/sitemap.xml\n",
-  );
+  await writeFile(resolve(client, "robots.txt"), robotsText(site));
   await writeFile(
     resolve(client, "sitemap.xml"),
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
-      ["/", "/sky-view", "/sky-view?mode=sandbox"]
-        .map((path) => "<url><loc>" + site + path + "</loc></url>")
-        .join("") +
-      "</urlset>\n",
+    sitemapXml(site, ["/", "/sky-view", "/sky-view?mode=sandbox"]) + "\n",
   );
 }
 if (import.meta.main) await build();

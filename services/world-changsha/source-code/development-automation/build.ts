@@ -1,19 +1,10 @@
 import { build } from "vite";
 import { compressAssets } from "@libraries/development-automation";
+import { robotsText, sitemapXml } from "@libraries/development-automation/site-files";
 import { resolve } from "node:path";
 import { client, options, site } from "./config";
 
 await build(options);
-await Bun.write(
-  resolve(client, "robots.txt"),
-  "User-agent: *\nAllow: /\nSitemap: " + site + "/sitemap.xml\n",
-);
-await Bun.write(
-  resolve(client, "sitemap.xml"),
-  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' +
-    site +
-    "/</loc></url><url><loc>" +
-    site +
-    "/sky-view</loc></url></urlset>",
-);
+await Bun.write(resolve(client, "robots.txt"), robotsText(site));
+await Bun.write(resolve(client, "sitemap.xml"), sitemapXml(site, ["/", "/sky-view"]));
 await compressAssets(resolve(client, "assets"));

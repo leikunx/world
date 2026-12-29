@@ -101,3 +101,14 @@ const plugin = modelAssets("campus-models", "virtual:campus-models", modelParts,
 Register the input paths before reading them. The default export of the virtual module maps each key to ordered `[url, byteLength]` pairs. Supply a local splitter instead of `modelParts` when keys need validation or an input uses a different suffix. Keep the returned byte views immutable.
 
 During development, only exact URLs in this plugin's manifest serve bytes. Other requests pass to the next middleware. Production builds emit the same pieces as assets and reject any bundle entry of 100,000 bytes or more. Keep the service's final check for files added after bundling, including compressed copies.
+
+## Generate discovery files
+
+```ts
+import { robotsText, sitemapXml } from "@libraries/development-automation/site-files";
+
+const robots = robotsText(origin);
+const sitemap = sitemapXml(origin, ["/", "/map?mode=overview"]);
+```
+
+Pass the validated site origin without a trailing slash and the site's public paths with a leading slash. Supply URL-encoded paths before XML escaping. The formatter preserves their order, spelling and duplicates, and escapes XML text once. The robots file ends in a newline. Append a newline to the sitemap if the service requires it. Write both strings in the service's build step.

@@ -9,7 +9,8 @@
     "./three-chunks": "./src/three-chunks.ts",
     "./ios-simulator": "./src/ios-simulator.ts",
     "./dev-server": "./src/dev-server.ts",
-    "./model-assets": "./src/model-assets.ts"
+    "./model-assets": "./src/model-assets.ts",
+    "./site-files": "./src/site-files.ts"
   },
   "files": [
     "src"
