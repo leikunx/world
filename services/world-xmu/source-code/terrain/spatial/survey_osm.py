@@ -12,6 +12,7 @@ SURVEY = ROOT / "data/survey/spatial"
 HOME = ROOT / "source-code/frontend-web-ux/src/pages/home"
 ORIGIN = [118.1, 24.437]
 SCALE = [101390, -110760]
+UNIT = 10**7
 
 
 def read(path):
@@ -84,18 +85,73 @@ class Snapshot:
         west, east, north, south = bounds
         return west <= x <= east and north <= z <= south
 
-    def crossings(self, bounds):
-        def marked(t):
-            return any("crossing" in k or "crossing" in v for k, v in t.items())
 
-        nodes = [
-            i for i, t in self.tags["node"].items() if marked(t) and self.in_window(i, bounds)
-        ]
-        ways = [
-            i for i, t in self.tags["way"].items()
-            if marked(t) and any(self.in_window(n, bounds) for n in self.ways[i])
-        ]
-        return nodes, ways
+def integer_point(lonlat):
+    # The checked-in WGS84 snapshot has at most seven decimal places.
+    return tuple((round(v * UNIT) - round(o * UNIT)) * k
+                 for v, o, k in zip(lonlat, ORIGIN, SCALE))
+
+
+def orientation(a, b, p):
+    return (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
+
+
+def touches_window(a, b, bounds):
+    """Closed rectangle vs segment, including touches, collinear runs and zero length."""
+    west, east, north, south = bounds
+    if (max(a[0], b[0]) < west or min(a[0], b[0]) > east
+            or max(a[1], b[1]) < north or min(a[1], b[1]) > south):
+        return False
+    # The remaining separating axis is perpendicular to AB.
+    signs = [orientation(a, b, (x, z)) for x in (west, east) for z in (north, south)]
+    return min(signs) <= 0 <= max(signs)
+
+
+def crossing_inventory(source, windows, incident):
+    # A crossing node and way can refer to the same crossing. Never sum their counts.
+    def marked(tags):
+        return any("crossing" in k or "crossing" in v for k, v in tags.items())
+
+    tagged = {kind: {i for i, t in values.items() if marked(t)}
+              for kind, values in source.tags.items()}
+    locations = {n: integer_point(p) for n, p in source.lonlat.items()}
+    areas = {}
+    for name, window in windows.items():
+        bounds = [v * UNIT for v in window]
+        west, east, north, south = bounds
+        inside = {n for n, (x, z) in locations.items() if west <= x <= east and north <= z <= south}
+        vertex = {w for w, ids in source.ways.items() if not inside.isdisjoint(ids)}
+        touched = vertex | {
+            w for w, ids in source.ways.items() if w not in vertex
+            and any(touches_window(locations[a], locations[b], bounds)
+                    for a, b in zip(ids, ids[1:]))
+        }
+        signals = []
+        for n in sorted(inside):
+            if source.tags["node"][n].get("highway") == "traffic_signals":
+                signals.append({
+                    "node": n, "xz": [round(v, 2) for v in source.xz[n]],
+                    "roads": sorted(incident[n]),
+                })
+        areas[name] = {
+            "nodes": len(inside), "ways": len(touched),
+            "onlySegment": sorted(touched - vertex),
+            "crossingNodes": sorted(tagged["node"] & inside),
+            "crossingWays": sorted(tagged["way"] & touched),
+            "signals": signals,
+        }
+
+    nearest = []
+    for n in (5327961289, 1408154339, 1408154386):
+        distance, node = min((math.dist(source.xz[n], source.xz[k]), k) for k in tagged["node"])
+        nearest.append({"fromNode": n, "toNode": node, "distanceM": round(distance, 2),
+                        "roads": sorted(incident[node])})
+    return {
+        "snapshotTags": {key: len(ids) for key, ids in tagged.items()},
+        "markingsYes": sum(source.tags["node"][n].get("crossing:markings") == "yes"
+                           for n in tagged["node"]),
+        "windows": areas, "nearestTaggedNodes": nearest,
+    }
 
 
 def check_streets(data):
@@ -110,13 +166,16 @@ def check_streets(data):
     })
     nodes = [a["node"] for a in data["anchors"]]
     check("distinct anchor IDs", (len(nodes), len(set(nodes))), (28, 28))
-    for area, window in data["windows"].items():
-        check(f"{area} crossing tags", source.crossings(window), ([], []))
     incident = defaultdict(set)
     for way, refs in source.ways.items():
         if "highway" in source.tags["way"][way]:
             for n in refs:
                 incident[n].add(way)
+
+    inventory = crossing_inventory(source, data["windows"], incident)
+    check("crossing audit", data["crossingAudit"], inventory)
+    for area, rows in inventory["windows"].items():
+        check(f"{area} crossing tags", (rows["crossingNodes"], rows["crossingWays"]), ([], []))
 
     used = set()
     for anchor in data["anchors"]:

@@ -4,9 +4,8 @@ import json
 import math
 from fractions import Fraction
 
-from survey_osm import ORIGIN, SCALE, SURVEY, Snapshot, check, read
+from survey_osm import SURVEY, UNIT, Snapshot, check, integer_point, orientation, read
 
-UNIT = 10**7
 # Read the service lane and southeast arm outwards from their junction.
 CASES = [
     (183695166, 1351096084, 1941112403),
@@ -15,16 +14,6 @@ CASES = [
     (308027980, 1080160243, 1408154339),
     (127162237, 1080160243, 1408154339),
 ]
-
-
-def integer_point(lonlat):
-    # The checked-in WGS84 snapshot has at most seven decimal places.
-    return tuple((round(v * UNIT) - round(o * UNIT)) * k
-                 for v, o, k in zip(lonlat, ORIGIN, SCALE))
-
-
-def orientation(a, b, p):
-    return (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
 
 
 def strict_parameter(a, b, p, q):
@@ -88,7 +77,7 @@ def compare(snapshot, way, parcel, start):
 
 
 def inspect(data):
-    check("version", data["version"], "1.1.0")
+    check("version", data["version"], "1.2.0")
     source = Snapshot(data["source"])
     actual = [compare(source, *case) for case in CASES]
     check("parcel contacts", data["parcelContacts"], actual)

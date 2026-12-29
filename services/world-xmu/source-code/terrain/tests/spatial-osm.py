@@ -7,8 +7,8 @@ from fractions import Fraction
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "spatial"))
-from parcel_contacts import UNIT, hits, inspect, strict_parameter
-from survey_osm import SURVEY, check_streets, read, segment_distance
+from parcel_contacts import hits, inspect, strict_parameter
+from survey_osm import SURVEY, UNIT, check_streets, read, segment_distance, touches_window
 
 
 class StreetTests(unittest.TestCase):
@@ -27,6 +27,9 @@ class StreetTests(unittest.TestCase):
             (("projection", "scale"), [101390, 110760], "SIM-1 scale"),
             (("projection", "offsetFilter", "maxX"), 1320, "offset filter"),
             (("windows", "west", 0), -1700, "windows"),
+            (("crossingAudit", "windows", "west", "onlySegment"), [], "crossing audit"),
+            (("crossingAudit", "windows", "west", "crossingNodes"), [1641610631], "crossing audit"),
+            (("crossingAudit", "nearestTaggedNodes", 1, "distanceM"), 0, "crossing audit"),
             (("anchors", 0, "lonLat", 0), 118.3, "lon/lat"),
             (("anchors", 0, "xz", 0), 1185.19, "XZ"),
             (("anchors", 1, "roads"), [], "roads"),
@@ -48,6 +51,18 @@ class StreetTests(unittest.TestCase):
                 item[keys[-1]] = bad
                 with self.assertRaisesRegex(ValueError, error):
                     check_streets(data)
+
+    def test_window_includes_through_segments_corners_and_boundary(self):
+        box = [0, 4, 1, 3]
+        for a, b, expected in [
+            ((-1, 2), (5, 2), True), ((1, 4), (1, 0), True),
+            ((-2, 1), (5, 1), True), ((-1, 2), (1, 0), True),
+            ((-1, 1), (1, 0), False), ((-2, 0), (7, 0), False),
+            ((1, 2), (1, 2), True), ((4, 3), (4, 3), True),
+            ((-1, 2), (-1, 2), False),
+        ]:
+            for p, q in [(a, b), (b, a)]:
+                self.assertEqual(touches_window(p, q, box), expected)
 
     def test_segment_limits(self):
         a, b = (0, 0), (4, 0)

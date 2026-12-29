@@ -165,10 +165,38 @@ test("主门外南行里程和四臂出向独立复算，不能倒置左右", ()
   expect(cross(sub(b, a), sub(gate.xz, a))).toBeGreaterThan(0);
 });
 
+test("过街标签、穿框路径和信号节点分别复查", () => {
+  const { snapshotTags, markingsYes, windows, nearestTaggedNodes } = data.crossingAudit;
+  expect(snapshotTags).toEqual({ node: 41, way: 3, relation: 0 });
+  expect(markingsYes).toBe(38);
+  for (const win of Object.values(windows)) {
+    expect(win.crossingNodes).toEqual([]);
+    expect(win.crossingWays).toEqual([]);
+  }
+  expect(windows.west.onlySegment).toEqual([1459712637]);
+  expect(windows.west.signals).toHaveLength(3);
+  expect(windows.apartments.signals).toEqual([]);
+  for (const {
+    xz: [x, z],
+    roads: ids,
+  } of windows.west.signals) {
+    for (const way of ids) {
+      const path = map.roads.find(([id]) => id === way)[3];
+      const gap = Math.min(...path.slice(1).map((b, i) => distanceToSegment(x, z, path[i], b)));
+      expect(gap).toBeLessThan(0.08);
+    }
+  }
+  for (const { fromNode, toNode, roads: ids } of nearestTaggedNodes) {
+    expect(pointOf(fromNode)).toBeDefined();
+    expect(data.anchors.some((a) => a.node === toNode)).toBe(false);
+    expect(ids.every((id) => !selected.has(id))).toBe(true);
+  }
+});
+
 test("车站设施与两处候车点分开，名义道路边缘不作安全净空", () => {
   const { stops } = network();
   const four = (n) => +n.toFixed(4);
-  expect(data.version).toBe("1.1.0");
+  expect(data.version).toBe("1.2.0");
   expect(data.gameStops.map((s) => s.id)).toEqual(["west", "westBack", "flats", "student"]);
   for (const { id, way, centreXZ, candidates } of data.gameStops) {
     const stop = stops.get(id);

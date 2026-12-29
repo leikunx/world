@@ -1,5 +1,5 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "source": {
     "raw": "data/osm/raw/siming.osm",
     "sha256": "33ed2d215b2b2dad52c1208b9d02a9e365f50788dffe6567e6ebb1ae98286d0b",
@@ -877,5 +877,67 @@
         }
       ]
     }
-  ]
+  ],
+  "crossingAudit": {
+    "snapshotTags": {
+      "node": 41,
+      "way": 3,
+      "relation": 0
+    },
+    "markingsYes": 38,
+    "windows": {
+      "west": {
+        "nodes": 448,
+        "ways": 62,
+        "onlySegment": [1459712637],
+        "crossingNodes": [],
+        "crossingWays": [],
+        "signals": [
+          {
+            "node": 1223211532,
+            "xz": [-1137.11, -646.54],
+            "roads": [437444555, 551716658, 551716659]
+          },
+          {
+            "node": 1641610631,
+            "xz": [-1130.47, -580.83],
+            "roads": [151338205, 551716656]
+          },
+          {
+            "node": 5327961286,
+            "xz": [-1153.45, -608.65],
+            "roads": [472081158, 551716656, 551716658]
+          }
+        ]
+      },
+      "apartments": {
+        "nodes": 93,
+        "ways": 19,
+        "onlySegment": [],
+        "crossingNodes": [],
+        "crossingWays": [],
+        "signals": []
+      }
+    },
+    "nearestTaggedNodes": [
+      {
+        "fromNode": 5327961289,
+        "toNode": 1408154416,
+        "distanceM": 173.44,
+        "roads": [127162480]
+      },
+      {
+        "fromNode": 1408154339,
+        "toNode": 14436224118,
+        "distanceM": 606.38,
+        "roads": [1587334083]
+      },
+      {
+        "fromNode": 1408154386,
+        "toNode": 14436224118,
+        "distanceM": 431.41,
+        "roads": [1587334083]
+      }
+    ]
+  }
 }
