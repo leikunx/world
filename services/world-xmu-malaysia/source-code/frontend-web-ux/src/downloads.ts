@@ -3,7 +3,11 @@ import {
   watchNetworkChanges,
   type NetworkConnection,
 } from "@libraries/world-resources/network-events";
-import { expectedPartDigest, verifyPartDigest } from "@libraries/world-resources/part-integrity";
+import {
+  expectedPartDigest,
+  readPartBody,
+  verifyPartDigest,
+} from "@libraries/world-resources/part-integrity";
 
 type Part = readonly [url: string, length: number];
 export type Resource = string | { full: Part[]; compact?: Part[] };
@@ -159,9 +163,12 @@ export class Downloads {
     })
       .then(async (response) => {
         if (!response.ok) throw Error("Cannot load " + url + " (" + response.status + ")");
-        const data = await response.arrayBuffer();
-        if (!data.byteLength || (size && data.byteLength !== size))
-          throw Error("Incorrect length for " + url);
+        const data = await readPartBody(
+          response,
+          size,
+          controller.signal,
+          "Incorrect length for " + url,
+        );
         if (digest && !controller.signal.aborted)
           await verifyPartDigest(data, digest, "Incorrect digest for " + url);
         if (controller.signal.aborted) throw new DOMException("Cancelled", "AbortError");

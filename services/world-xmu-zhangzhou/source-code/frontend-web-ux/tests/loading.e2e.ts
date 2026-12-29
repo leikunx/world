@@ -313,6 +313,36 @@ test("an equal-length change to a valid material code retries just the damaged s
   });
 });
 
+test("a survey stops an oversized body without waiting for the response to end", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const fetch = window.fetch.bind(window);
+    let first = true;
+    const intercept = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const response = await fetch(input, init);
+      if (!first || !/\/finishes-0-[\w-]+\.bin$/.test(response.url)) return response;
+      first = false;
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      // The first bytes are correct. A broken source appends one more and stalls.
+      return new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(bytes);
+            controller.enqueue(Uint8Array.of(0));
+          },
+          cancel() {
+            document.body.dataset.oversizedCancelled = "yes";
+          },
+        }),
+      );
+    };
+    Object.assign(window, { fetch: intercept });
+  });
+  await retrySurvey(page, (route) => route.continue());
+  await expect(page.locator("body")).toHaveAttribute("data-oversized-cancelled", "yes");
+});
+
 test("a saved lakeside visit starts at the pond without fetching sport or map data", async ({
   page,
 }) => {

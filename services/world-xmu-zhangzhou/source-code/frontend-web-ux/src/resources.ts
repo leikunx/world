@@ -9,7 +9,11 @@ import {
   type CachedPart,
   type Source,
 } from "@libraries/city-runtime/resource-parts";
-import { expectedPartDigest, verifyPartDigest } from "@libraries/world-resources/part-integrity";
+import {
+  expectedPartDigest,
+  readPartBody,
+  verifyPartDigest,
+} from "@libraries/world-resources/part-integrity";
 
 export { canPrefetch, type Source };
 
@@ -41,10 +45,8 @@ export class Resources {
       } as RequestInit);
       controller.signal.throwIfAborted();
       if (!res.ok) throw Error("资源载入失败 " + res.status + " " + job.url);
-      const bytes = await res.arrayBuffer();
+      const bytes = await readPartBody(res, job.size, controller.signal, "资源不完整 " + job.url);
       controller.signal.throwIfAborted();
-      if (!bytes.byteLength || (job.size !== 0 && bytes.byteLength !== job.size))
-        throw Error("资源不完整 " + job.url);
       const digest = expectedPartDigest(job.url, job.size);
       if (digest) {
         await verifyPartDigest(bytes, digest, "资源校验失败 " + job.url);

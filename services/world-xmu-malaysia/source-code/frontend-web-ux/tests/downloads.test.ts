@@ -201,6 +201,36 @@ test("equal length corruption reloads only the rejected part, even without stora
   ]);
 });
 
+test("an oversized stream releases the bad part before the server finishes", async () => {
+  const modes: (RequestCache | undefined)[] = [];
+  let cancelled = 0;
+  let finish!: () => void;
+  const get = async (_: string, { cache }: RequestInit) => {
+    modes.push(cache);
+    if (cache === "reload") return new Response("ok");
+    return new Response(
+      new ReadableStream({
+        start(controller) {
+          controller.enqueue(Uint8Array.of(1, 2, 3));
+          finish = () => controller.close();
+        },
+        cancel() {
+          cancelled++;
+        },
+      }),
+    );
+  };
+  const queue = new Downloads(get);
+  const source: Resource = { full: [["model", 2]] };
+  const result = queue.read(source).catch((e: unknown) => e);
+  await new Promise<void>((done) => setImmediate(done));
+  if (!cancelled) finish();
+  expect(await result).toEqual(Error("Incorrect length for model"));
+  expect(cancelled).toBe(1);
+  expect(new TextDecoder().decode(await queue.read(source))).toBe("ok");
+  expect(modes).toEqual(["default", "reload"]);
+});
+
 test("a failed hint stays out of future batches until explicit demand repairs it", async () => {
   const requests: [RequestPriority | undefined, RequestCache | undefined][] = [];
   const queue = new Downloads(async (_url, { priority, cache }) => {

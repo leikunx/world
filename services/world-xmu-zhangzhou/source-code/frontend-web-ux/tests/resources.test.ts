@@ -265,6 +265,36 @@ test("a paused digest cannot complete the new foreground request", async () => {
   }
 });
 
+test("an oversized stream releases the bad part before the server finishes", async () => {
+  const modes: (RequestCache | undefined)[] = [];
+  let cancelled = 0;
+  let finish!: () => void;
+  const get = async (_: string, { cache }: RequestInit) => {
+    modes.push(cache);
+    if (cache === "reload") return new Response("ok");
+    return new Response(
+      new ReadableStream({
+        start(controller) {
+          controller.enqueue(Uint8Array.of(1, 2, 3));
+          finish = () => controller.close();
+        },
+        cancel() {
+          cancelled++;
+        },
+      }),
+    );
+  };
+  const queue = new Resources(() => true, get);
+  const source: Source = [["model", 2]];
+  const result = queue.read(source).catch((e: unknown) => e);
+  await new Promise<void>((done) => setImmediate(done));
+  if (!cancelled) finish();
+  expect(await result).toEqual(Error("资源不完整 model"));
+  expect(cancelled).toBe(1);
+  expect(new TextDecoder().decode(await queue.read(source))).toBe("ok");
+  expect(modes).toEqual([undefined, "reload"]);
+});
+
 test("failed requests and truncated parts are retriable", async () => {
   let attempts = 0;
   const queue = new Resources(
