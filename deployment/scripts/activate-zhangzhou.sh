@@ -5,10 +5,11 @@ set -euo pipefail
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
 umask 022
 reject() { echo "Site activation failed. $*" >&2; exit 1; }
-[[ $EUID == 0 && ( $# == 2 || $# == 3 ) ]] || reject "Pass the desired revision, expected live revision and optional lock fd as root."
+[[ $EUID == 0 && ( $# == 2 || $# == 3 || ( $# == 4 && $4 == --check-site && $1 == "$2" ) ) ]] ||
+  reject "Pass the desired revision, expected live revision and optional lock fd as root."
 revision=$1
 expected=$2
-[[ $revision =~ ^[0-9a-f]{40}$ && $revision != "$expected" ]] || reject "Require a different, full commit ID."
+[[ $revision =~ ^[0-9a-f]{40}$ && ( $# == 4 || $revision != "$expected" ) ]] || reject "Require a different, full commit ID."
 [[ $expected == none || $expected =~ ^[0-9a-f]{40}$ ]] || reject "Invalid expected commit."
 
 root=/srv/world
@@ -41,7 +42,7 @@ cert=$etc/letsencrypt/live/$host/fullchain.pem
 # Serialize the Nginx change with other World releases. The shell keeps the
 # open file description, so the lock survives the Python verifier.
 [[ ! -L $lock ]] || reject "Unexpected deployment lock link."
-if (( $# == 3 )); then
+if (( $# >= 3 )); then
   fd=$3
 else
   exec 9>>"$lock"
@@ -88,7 +89,7 @@ else
   [[ -d $releases/$expected && ! -L $releases/$expected ]] || reject "Missing expected release."
   [[ -f $unit && ! -L $unit && -f $hook && ! -L $hook ]] || reject "Unexpected systemd unit or certificate hook."
   # An explicit rollback is still possible if the outgoing API has failed.
-  if (( $# == 3 )); then systemctl is-active --quiet "$name"; fi
+  if (( $# >= 3 )); then systemctl is-active --quiet "$name"; fi
 fi
 
 # Open campus tabs can fetch hashed assets from the outgoing client.
@@ -230,6 +231,23 @@ wait_for() {
   echo "$1 did not converge for $2" >&2
   return 1
 }
+
+# Read-only checks for the shared receiver, always against the linked release.
+if (( $# == 4 )); then
+  trap 'rm -rf -- "$work"' EXIT
+  wait_for check_backend "$revision"
+  wait_for check_site "$revision"
+  echo "SITE_CHECKS $revision"
+  exit 0
+fi
+
+# The broad rollback must never cross a reviewed site transition.
+if [[ -e $releases/.deploy/.site-$expected || -e $releases/.deploy/.site-$revision ]]; then
+  if ! cmp -s "$releases/.deploy/$expected/$host" "$site" || ! cmp -s "$controls/$host" "$site"; then
+    rm -rf -- "$work"
+    exit 1
+  fi
+fi
 
 cleanup() {
   local code=$? failed=0

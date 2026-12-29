@@ -1,5 +1,9 @@
 # Deployment skill changes
 
+## Route an approved site difference
+
+An application-only workflow cannot authorize Nginx changes. Resolve a single existing owner first and use [the site declaration](../../../../deployment/docs/reviewed-site.md) only for its explicitly approved primary file. [Offline tests](../../../../deployment/scripts/tests/site-release.test.py) exercise two owners, undeclared differences and withdrawal. If ownership, scope or recovery is uncertain, stop writes and reconcile the exact operation. Keep unchanged sites and coordinated releases on their existing paths.
+
 ## Shared deployment CPU limit
 
 The requested single-CPU cap for transient deployment processes is 80% across the inventory. [One definition](../../../../deployment/scripts/world-ssh.py) covers private staging, the standalone receivers, the prepared Siming switch and their checks. The rollback examples use the same limit. [Staging tests](../../../../deployment/scripts/tests/blob-stage.test.py) and [receiver tests](../../../../deployment/scripts/tests/release-control.test.py) verify the generated commands. The separate Blob worker and application limits stay in effect. Pause on degraded health or excess host load and reconcile before continuing. Restore the previous deployment limits if a confirmed regression requires it.

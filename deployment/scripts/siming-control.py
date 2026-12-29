@@ -45,6 +45,12 @@ echo "{digest(data)}  {name}" | sha256sum -c --quiet -
 
 
 class Release:
+    service = Path(BASE).name
+    application_review = True
+
+    def receivers(self):
+        return ["receive-release.py"]
+
     def __init__(self, path, revision, expected):
         require(re.fullmatch("[a-f0-9]{40}", revision) and re.fullmatch("[a-f0-9]{40}", expected)
                 and revision != expected, "Invalid Siming release pins")
@@ -217,11 +223,13 @@ def cpu():
             "Wait for three consecutive quiet VM CPU samples")
 
 
-def record(path, release, operation, state):
-    entry = {"at": datetime.now(timezone.utc).isoformat(), "target": VM, "service": "world-xmu",
+def record(path, release, operation, state, *, binding=None):
+    entry = {"at": datetime.now(timezone.utc).isoformat(), "target": VM, "service": release.service,
              "revision": release.revision, "expected": release.expected, "digest": release.sha,
              "operation": operation, "state": state}
     entry["transport"] = "ssh"
+    if binding is not None:
+        entry["siteProof"] = binding
     with os.fdopen(TX["journal_fd"](path, "append"), "ab", buffering=0) as log:
         line = (json.dumps(entry) + "\n").encode()
         require(log.write(line) == len(line), "Incomplete journal write")
@@ -272,7 +280,17 @@ def prepared_switch(release, journal, authorize):
     """Wait on the same pinned SSH stream. EOF or an exception withholds approval."""
     command, request, markers = release.prepare()
     pin = f"{release.revision} {release.expected} {release.sha}"
-    record(journal, release, "prepare", "in_flight")
+
+    def approve():
+        wait_for_campus(release.expected)
+        authorize()
+
+    locked_switch(release, journal, approve, command, request, markers, pin)
+
+
+def locked_switch(release, journal, authorize, command, request, markers, pin, *, binding=None, action="activate"):
+    """Send at most one decision, on the same connection as the exact ready pin."""
+    record(journal, release, "prepare", "in_flight", binding=binding)
     approved = False
     try:
         with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -289,10 +307,9 @@ def prepared_switch(release, journal, authorize):
                     if line.startswith("READY_FOR_MAIN"):
                         require(not approved and line == "READY_FOR_MAIN " + pin + "\n",
                                 "Unexpected readiness response")
-                        record(journal, release, "prepare", "confirmed")
-                        wait_for_campus(release.expected)
+                        record(journal, release, "prepare", "confirmed", binding=binding)
                         authorize()
-                        record(journal, release, "activate", "in_flight")
+                        record(journal, release, action, "in_flight", binding=binding)
                         approved = True
                         process.stdin.write("ACTIVATE " + pin + "\n")
                         process.stdin.close()
@@ -305,6 +322,6 @@ def prepared_switch(release, journal, authorize):
                     # On interruption close the channel. Never send a second switch.
                     process.kill()
     except BaseException:
-        record(journal, release, "activate" if approved else "prepare", "uncertain")
+        record(journal, release, action if approved else "prepare", "uncertain", binding=binding)
         raise
-    record(journal, release, "activate", "confirmed")
+    record(journal, release, action, "confirmed", binding=binding)

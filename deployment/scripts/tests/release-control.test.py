@@ -388,7 +388,7 @@ class Review(unittest.TestCase):
         old = b"earlier config"
         with patch.object(subprocess, "check_output", return_value=old) as read:
             self.assertEqual(tx.staging_site(target, tx.ROOT, OLD, SHA(selected)), SHA(old))
-            read.assert_called_once_with(["git", "-C", str(tx.ROOT), "cat-file", "blob", OLD + ":" + site],
+            read.assert_called_once_with(["git", "-C", str(tx.ROOT), "--no-replace-objects", "cat-file", "blob", OLD + ":" + site],
                                          timeout=30)
             if name == tx.SIMING:
                 with self.assertRaisesRegex(ValueError, "site revision"):

@@ -117,7 +117,10 @@ def check_parent(checkout, service, revision, parent):
 
 
 def check_pins(revision, expected, siming, service=SERVICE, *, checkout=ROOT, push_from=None, review=None):
-    if review is not None:
+    if getattr(review, "site_plan", None):
+        require(push_from is None, "Site changes require a published revision")
+        review.check(checkout, revision, expected, github=GITHUB, service=service, siming=siming)
+    elif review is not None:
         require(service == SIMING and expected == siming and push_from is None,
                 "Reviewed history only applies to published Siming releases")
         review.check(checkout, revision, expected, GITHUB)
@@ -163,6 +166,8 @@ echo "{digest(data)}  {name}" | sha256sum -c --quiet -
 
 
 class Delivery:
+    application_review = False
+
     def __init__(self, archive, revision, expected, siming, service=SERVICE):
         self.service = service
         prefix = envelope(service)
@@ -217,6 +222,14 @@ if [[ ! -e "$stage" && ! -L "$stage" ]]; then echo STAGE_ABSENT; exit 0; fi
             script += f'if [[ ! -f {n:04} || -L {n:04} ]] || ! echo "{digest(part)}  {n:04}" | sha256sum -c --quiet -; then echo "MISSING {n}"; fi\n'
         return script + 'echo STATUS_OK' + END
 
+    def receivers(self):
+        if self.service == MINGDE:
+            return ["receive-release.py", "receive-mingde.py"]
+        files = ["receive-release.py", "receive-zhangzhou.py"]
+        if self.service != SERVICE:
+            files.append("receive-city.py")
+        return files
+
     def activate(self):
         script = self.start + self.guard + self.lock + """
 work=$(mktemp -d "$base/.activate-XXXXXXXX")
@@ -229,16 +242,9 @@ trap 'python3 -I -B -c "import shutil,sys;shutil.rmtree(sys.argv[1])" "$work"' E
 cd "$work"
 echo '{self.sha}  release.tar.gz' | sha256sum -c --quiet -
 """
-        receiver = "receive-zhangzhou.py"
-        extra = ""
-        files_to_send = ["receive-release.py", receiver]
-        if self.service == MINGDE:
-            receiver = "receive-mingde.py"
-            files_to_send = ["receive-release.py", receiver]
-        elif self.service != SERVICE:
-            receiver = "receive-city.py"
-            files_to_send.append(receiver)
-            extra = " " + self.service
+        files_to_send = self.receivers()
+        receiver = files_to_send[-1]
+        extra = " " + self.service if receiver == "receive-city.py" else ""
         for name in files_to_send:
             script += encode(name, (SCRIPTS / name).read_bytes())
         previous = ""
@@ -356,7 +362,7 @@ def staging_site(target, checkout, previous, candidate):
     require(HEX.fullmatch(previous), "Invalid previous site revision")
     name = "nginx-routing/nginx/sites-available/" + target.host
     installed = subprocess.check_output(
-        ["git", "-C", str(checkout), "cat-file", "blob", previous + ":" + name], timeout=30)
+        ["git", "-C", str(checkout), "--no-replace-objects", "cat-file", "blob", previous + ":" + name], timeout=30)
     require(installed, "Missing previous site")
     return digest(installed)
 

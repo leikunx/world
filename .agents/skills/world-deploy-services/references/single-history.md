@@ -1,5 +1,9 @@
 # Deployment skill changes
 
+## Review and recover one Nginx file
+
+Broad installers can replace systemd units and hooks during a reload. Use [the locked site transaction](../../../../deployment/docs/reviewed-site.md) for an authorized primary-site difference. It binds both installed receipts, independent decisions and the reviewed read-only checks. [Offline regression](../../../../deployment/scripts/tests/site-release.test.py) covers older installations, interrupted approval, reload and restart failures, and restoration without writing unrelated controls. On a regression, reconcile the journals and withdraw only the recorded change with fresh authority.
+
 ## Siming application-only verification
 
 The first live run reached the companion before it was listening, and preparation briefly closed multiplayer admission. The VM now waits passively for both listeners before starting the checks. The workstation checks admission before publishing. [Stream tests](../../../../deployment/scripts/tests/siming-control.test.py) verify that a blocked campus cannot authorize the switch. Keep the existing approval deadline and reconcile a failed release without replaying activation.

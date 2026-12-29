@@ -20,6 +20,8 @@ Before each authorized transfer or switch apply [the SSH and CPU checks](#promot
 
 ## Select the release procedure
 
+Compare the installed receipt and controls with the exact candidate before selecting an upgrade path. For an authorized change to one owner's existing primary Nginx site, use the [reviewed site procedure](../../../deployment/docs/reviewed-site.md) for declaration, delivery, locked approval and recovery. Keep the owner's build, original review, shared consumer and acceptance checks below. A site difference excludes parallel publication, ordinary activation and coordinated handoffs. Stop for changes to units, certificate hooks, other sites or ownership.
+
 - **Siming** (`world-xmu`) uses the [Siming example](#siming-example) below. Its issue board shares this release.
 - **Zhangzhou** (`world-xmu-zhangzhou`) uses the [Zhangzhou guide](../../../deployment/docs/zhangzhou.md) and `package-zhangzhou.ts`.
 - **Suzhou and Changsha** use the [city guide](../../../deployment/docs/cities.md). Package the selected city with `package-city.ts` and pass its exact name to the shared sender. Check the walk, map and `/sky-view` with the default white model and both explicit modes.
@@ -127,6 +129,8 @@ On such a stop, reconcile before activation. A prepared Siming release can have 
 Only for an authorized replacement, compare shared libraries, build inputs, receiver and routing as well as the service. Review, rebuild and replay the exact replacement. Even a documentation commit can change version metadata and archive headers. Keep the original archive, digest and journal. Match superseded parts to the prior digest, expected links and journal before removing them. Start each replacement with an empty stage and a fresh journal. Check authorization for the replacement. Check the region, worker and connection again, then create a new manifest for the reviewed package. Reuse only pieces whose full digests match.
 
 ## Verify or recover
+
+For a reviewed site change retain the private journals and consistent host backup. Use [site reconciliation and withdrawal](../../../deployment/docs/reviewed-site.md#reconcile-or-withdraw) with the original pins. Do not run a standalone installer across the change. Require both full site rounds on activation and recovery, followed by the checks below.
 
 For Siming, record the pre-release campus sync rate and follow the [activation checks](../../../nginx-routing/README.md#siming-activation-checks). Expect 17 host requests on a clean application-only switch. Keep both complete Nginx rounds on reload and rollback. Review the reported rates and confirm recovery across all four campuses before cleanup. Exercise both explicit sky modes in the browser even when they share the same HTML.
 

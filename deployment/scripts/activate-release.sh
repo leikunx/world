@@ -3,10 +3,10 @@
 set -euo pipefail
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
 umask 022
-[[ $EUID == 0 && ( $# == 2 || $# == 3 ) ]]
+[[ $EUID == 0 && ( $# == 2 || $# == 3 || ( $# == 4 && $4 == --check-site && $1 == "$2" ) ) ]]
 revision=$1
 expected=$2
-[[ $revision =~ ^[0-9a-f]{40}$ && $expected =~ ^[0-9a-f]{40}$ && $revision != "$expected" ]]
+[[ $revision =~ ^[0-9a-f]{40}$ && $expected =~ ^[0-9a-f]{40}$ && ( $# == 4 || $revision != "$expected" ) ]]
 
 root=/srv/world
 etc=/etc
@@ -38,7 +38,7 @@ cert=$etc/letsencrypt/live/$host/fullchain.pem
 # The receiver passes an already locked descriptor. An explicit rollback
 # acquires the same lock and must name the version it expects to replace.
 [[ ! -L $lock ]]
-if (( $# == 3 )); then
+if (( $# >= 3 )); then
   fd=$3
 else
   exec 9>>"$lock"
@@ -75,7 +75,7 @@ if [[ -f "$target/dist/client/issues.html" ]]; then
   openssl x509 -in "$boardcert" -noout -checkhost "$board" | grep -F 'does match certificate'
 fi
 # Allow a manual rollback when the new API is down.
-if (( $# == 3 )); then systemctl is-active --quiet "$name"; fi
+if (( $# >= 3 )); then systemctl is-active --quiet "$name"; fi
 systemctl is-active --quiet nginx
 
 work=$(mktemp -d "$root/services/.activate-XXXXXXXX")
@@ -227,6 +227,25 @@ wait_for() {
   echo "$1 did not converge for $2" >&2
   return 1
 }
+
+# The shared site receiver owns the transaction. This mode can only inspect
+# the linked revision, using this installer's complete checks under its lock.
+if (( $# == 4 )); then
+  trap 'rm -rf -- "$work"' EXIT
+  wait_for 1 check_backend "$revision"
+  backend_hz=$campus_hz
+  wait_for 2 check_site "$revision"
+  echo "SITE_CHECKS $revision backend_hz=$backend_hz site_hz=$campus_hz"
+  exit 0
+fi
+
+# Never use the old broad rollback to cross a reviewed site transition.
+if [[ -e $releases/.deploy/.site-$expected || -e $releases/.deploy/.site-$revision ]]; then
+  if ! cmp -s "$releases/.deploy/$expected/$host" "$site" || ! cmp -s "$controls/$host" "$site"; then
+    rm -rf -- "$work"
+    exit 1
+  fi
+fi
 
 # The main service wants the companion. PartOf keeps their restarts in
 # the same transaction. A pre-multiplayer target has no companion unit.

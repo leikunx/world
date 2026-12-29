@@ -1,14 +1,13 @@
 """Deliver one approved World release via SSH and Blob, using the native locked receiver."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
-import io
-import tarfile
 import time
 from threading import Event
 from pathlib import Path
 import os
 import runpy
 import subprocess
+import sys
 from types import SimpleNamespace
 
 HERE = Path(__file__).resolve().parent
@@ -16,27 +15,16 @@ STAGE = runpy.run_path(str(HERE / "stage-blob.py"))
 TX = STAGE["SEND"]
 CONTROL, P, require = TX["CONTROL"], TX["P"], TX["require"]
 XMU = CONTROL["XMU"]
+SITE = runpy.run_path(str(HERE / "site-review.py"))
 
 
 def check_preparation(args, data, native):
-    """Pin a compatible installer. Changed units, site or hooks use the normal path."""
+    """The application-only path always requires identical host controls."""
     if getattr(args, "push_main_from", None) is not None:
         CONTROL["check_parent"](args.release_checkout, args.service, args.revision, args.push_main_from)
-    controls = ["nginx-routing/nginx/sites-available/world-xmu.leikunx.com",
-                "nginx-routing/systemd/world-xmu.service", "nginx-routing/systemd/world-xmu-social.service",
-                "deployment/scripts/reload-certificate.sh"]
-    require(not CONTROL["local"]("git", "-C", str(args.release_checkout), "--no-replace-objects",
-                                 "diff", "--name-only", args.previous, args.revision, "--", *controls),
-            "A prepared application release cannot change host controls")
-    with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as archive:
-        for path in [*controls, "deployment/scripts/activate-release.sh"]:
-            name = "deploy/" + Path(path).name
-            member = archive.getmember(name)
-            require(member.isfile() and 0 < member.size <= 1024 * 1024 and
-                    archive.extractfile(member).read() == (args.release_checkout / path).read_bytes(),
-                    "Mismatched deployment file " + path)
-    require((args.release_checkout / "deployment/scripts/activate-release.sh").read_bytes() ==
-            (HERE / "activate-release.sh").read_bytes(), "Different gated installer")
+    layout = SITE["unchanged"](args, native, data, installer=True)
+    require((args.release_checkout / "deployment/scripts" / layout["source"]).read_bytes() ==
+            (HERE / layout["source"]).read_bytes(), "Different gated installer")
     _, request, _ = native.prepare()
     subprocess.run(["bash", "-n"], input=request.encode("ascii"), check=True)
 
@@ -56,16 +44,25 @@ def plan(args):
     native = (XMU["Release"](args.archive, args.revision, args.previous) if direct else
               CONTROL["Delivery"](args.archive, args.revision, args.previous, args.siming, service))
     require(native.sha == spec["digest"], "Archive changed during preparation")
-    if getattr(args, "reviewed_main", None):
+    programs = [STAGE["stage_command"](data, spec)[0], native.status()]
+    if getattr(args, "site_change", None) and not args.status:
+        CONTROL["check_checkout"](args.release_checkout, target)
+        args.review = SITE["SiteReview"](args, native, CONTROL)
+        if not args.write_site_plan:
+            programs.append(args.review.prepare(rollback=bool(args.rollback_site))[1])
+    elif getattr(args, "reviewed_main", None):
         require(direct and args.push_main_from is None, "Expected a published Siming release")
         CONTROL["check_checkout"](args.release_checkout, target)
         review = runpy.run_path(str(HERE / "siming-review.py"))
         args.review = review["Review"](args, TX["ROOT"], spec["digest"])
-    if getattr(args, "push_main_from", None) is not None or getattr(args, "review", None):
-        check_preparation(args, data, native)
-    body, _ = STAGE["stage_command"](data, spec)
-    activate = native.activate()
-    for script in (body, native.status(), activate[0] if direct else activate):
+    if not getattr(args, "site_change", None):
+        if getattr(args, "push_main_from", None) is not None or getattr(args, "review", None):
+            check_preparation(args, data, native)
+        elif not getattr(args, "status", False) and args.previous != "none":
+            SITE["unchanged"](args, native, data)
+        activate = native.activate()
+        programs.append(activate[0] if direct else activate)
+    for script in programs:
         subprocess.run(["bash", "-n"], input=script.encode("ascii"), check=True)
     return native, spec
 
@@ -200,10 +197,11 @@ def publish(args, native, spec, *, gate=None):
                   siming=spec["siming"], archive=args.archive, release_checkout=checkout)
     parent = getattr(args, "push_main_from", None)
     review = getattr(args, "review", None)
+    site = getattr(review, "site_plan", None)
     options = {}
     if review is not None:
-        require(args.activate and parent is None and gate is None and args.service == CONTROL["SIMING"],
-                "Expected a reviewed Siming activation")
+        require(args.activate and parent is None and gate is None and
+                (site or args.service == CONTROL["SIMING"]), "Expected a reviewed activation")
         options["review"] = common["review"] = review
     if parent is not None:
         require(gate is not None and args.activate and not args.resume_staged and args.service == CONTROL["SIMING"],
@@ -255,8 +253,12 @@ def publish(args, native, spec, *, gate=None):
         # The original process may still be finishing when recovery begins.
         # Both must create the same file exclusively before dispatching SSH.
         # Keep it even when a reply is lost. Only live inspection can resolve that.
-        claim = TX["Journal"]((recovery or cache).with_name("promotion.jsonl"), checkout)
-        claim.write("reserved", **spec)
+        reservation = (recovery or cache).with_name("promotion.jsonl")
+        claim = TX["Journal"](reservation, checkout)
+        pins = {"review": review.proof} if site else {}
+        if site and recovery:
+            pins["cacheId"] = cache_id
+        claim.write("reserved", **spec, **pins)
         siming = spec["service"] == CONTROL["SIMING"]
         if parent is not None:
             journal.write("prepare_requested", parent=parent, **spec)
@@ -266,10 +268,23 @@ def publish(args, native, spec, *, gate=None):
             # Check the published commit again, without pushing or changing HEAD.
             def approve_reviewed():
                 preflight()
+                if site:
+                    require(review.evidence() == review.proof, "Site approvals changed under lock")
                 journal.write("switch_requested", main=review.last_main, **spec)
 
-            journal.write("prepare_requested", main=review.last_main, **spec)
-            XMU["prepared_switch"](native, controls, approve_reviewed)
+            receipt = {}
+            if site and recovery:
+                # The exclusive claim belongs to the original cache directory.
+                # Keep its exact receipt with the resumed switch as well.
+                reservation_row, = STAGE["private_rows"](reservation)
+                require(reservation_row.items() >= dict(spec, state="reserved", **pins).items(),
+                        "Changed promotion reservation")
+                receipt["reservation"] = reservation_row
+            journal.write("prepare_requested", main=review.last_main, **receipt, **spec)
+            if site:
+                review.switch(controls, approve_reviewed)
+            else:
+                XMU["prepared_switch"](native, controls, approve_reviewed)
         else:
             journal.write("switch_requested", **spec)
             if siming:
@@ -294,6 +309,8 @@ def inspect_stage(args, native, spec):
             "Keep operation logs outside the checkout")
     folder.mkdir(mode=0o700, exist_ok=False)
     journal = folder / "native.jsonl"
+    if args.status and args.site_change:
+        SITE["status"](native, CONTROL, folder / "site-status.txt")
     if args.service != CONTROL["SIMING"]:
         CONTROL["dispatch"](native, journal, "status", native.status(), [])
         return
@@ -312,6 +329,45 @@ def inspect_stage(args, native, spec):
             and result["PREVIOUS"] == XMU["BASE"] + "/" + args.previous, "Check Siming cleanup")
 
 
+def rollback_site(args, native, spec):
+    """Withdraw only this recorded activation. Neither stage nor upload a package."""
+    review = args.review
+    origin, folder = args.rollback_site.resolve(strict=True), args.logs.resolve()
+    require(all(not path.is_relative_to(tree) for path in (folder, origin)
+                for tree in (TX["ROOT"], args.release_checkout)), "Use external operation logs")
+    review.check_activation(origin, spec, STAGE["private_rows"])
+    folder.mkdir(mode=0o700, exist_ok=False)
+    journal = TX["Journal"](folder / "release.jsonl", args.release_checkout)
+    journal.write("rollback_started", review=review.proof, **spec)
+
+    def recheck():
+        # The failed API need not respond. The guest checks both installed
+        # revisions and the active transaction under the original lock.
+        CONTROL["check_checkout"](args.release_checkout, CONTROL["RX"]["Target"](args.service))
+        review.check(args.release_checkout, args.revision, args.previous, github=CONTROL["GITHUB"],
+                     service=args.service, siming=args.siming)
+        if not review.application_review:
+            require(CONTROL["live"](CONTROL["SIMING"]) == args.siming, "Cohost pin drift")
+        (XMU["cpu"] if review.application_review else CONTROL["cpu"])()
+        require(review.evidence() == review.proof, "Rollback evidence changed")
+
+    def approve():
+        recheck()
+        review.check_activation(origin, spec, STAGE["private_rows"])
+        journal.write("rollback_requested", main=review.last_main, **spec)
+
+    try:
+        recheck()
+        claim = TX["Journal"](origin / "rollback.jsonl", args.release_checkout)
+        claim.write("reserved", review=review.proof, **spec)
+        review.switch(folder / "native.jsonl", approve, rollback=True)
+        CONTROL["healthy"](spec, args.release_checkout, review=review)
+        journal.write("confirmed", restored=args.previous, **spec)
+    except BaseException:
+        journal.write("reconcile", phase="rollback", **spec)
+        raise
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     cli.add_argument("--service", required=True, choices=CONTROL["APPROVED"])
@@ -320,9 +376,15 @@ def main():
     cli.add_argument("--archive", type=Path, required=True)
     cli.add_argument("--release-checkout", type=Path, default=TX["ROOT"])
     cli.add_argument("--reviewed-main", choices=("main", "single"),
-                     help="Published Siming application. Keep the selected revision fixed")
+                     help="Published application or declared site change. Keep the selected revision fixed")
     cli.add_argument("--quality-record", type=Path)
     cli.add_argument("--producer-record", type=Path)
+    cli.add_argument("--site-change", metavar="HOST", help="Only this owner's primary Nginx site file")
+    cli.add_argument("--baseline-service", type=Path, help="Verified replay of the installed service")
+    cli.add_argument("--installed-archive", metavar="SHA256")
+    cli.add_argument("--installed-manifest", metavar="SHA256")
+    cli.add_argument("--installed-prior", metavar="COMMIT_OR_NONE")
+    cli.add_argument("--site-plan", type=Path, help="Exact independently reviewed site declaration")
     cli.add_argument("--streams", type=int, choices=range(1, 9), default=4)
     cli.add_argument("--logs", type=Path, help="New private external directory for live operations")
     cli.add_argument("--resume-staged", type=Path, metavar="CACHE_JOURNAL",
@@ -335,9 +397,32 @@ def main():
     action.add_argument("--activate", action="store_true", help="Transfer and activate one approved release")
     action.add_argument("--status", action="store_true", help="Inspect the private stage and links over SSH")
     action.add_argument("--clean", action="store_true", help="Clean only a verified active Siming stage")
+    action.add_argument("--write-site-plan", type=Path, help="Offline declaration only, without approval")
+    action.add_argument("--rollback-site", type=Path, metavar="ACTIVATION_LOGS",
+                        help="Authorized withdrawal of exactly the recorded site activation")
     args = cli.parse_args()
     records = (args.reviewed_main, args.quality_record, args.producer_record)
-    if any(records) and (not all(records) or args.service != CONTROL["SIMING"] or args.push_main_from):
+    baseline = (args.baseline_service, args.installed_archive, args.installed_manifest, args.installed_prior)
+    if args.site_change is not None:
+        options = [arg.partition("=")[0] for arg in sys.argv[1:] if arg.startswith("--")]
+        if len(set(options)) != len(options):
+            cli.error("Specify each site operation option exactly once")
+        if (args.site_change != CONTROL["RX"]["Target"](args.service).host or args.previous == "none"
+                or args.push_main_from is not None or args.build_from is not None):
+            cli.error("Declare only a published upgrade of the selected owner's primary site")
+        if args.status:
+            if any((*baseline, *records, args.site_plan)):
+                cli.error("Read-only site status needs just the target pins, archive and hostname")
+        elif not all((*baseline, args.reviewed_main)):
+            cli.error("Pin the installed archive, manifest, prior link, baseline replay and review scope")
+        elif args.write_site_plan:
+            if any((args.site_plan, args.quality_record, args.producer_record)):
+                cli.error("Declare a site change before requesting the original review records")
+        elif not all((*records, args.site_plan)):
+            cli.error("A site change requires the exact declaration and both original records")
+    elif any(item is not None for item in (*baseline, args.site_plan, args.rollback_site, args.write_site_plan)):
+        cli.error("Site inputs require an explicit --site-change HOST")
+    elif any(records) and (not all(records) or args.service != CONTROL["SIMING"] or args.push_main_from):
         cli.error("Pair --reviewed-main with the quality and producer records for published Siming only")
     if args.activate and args.service == CONTROL["SIMING"] and args.push_main_from is None and not all(records):
         cli.error("A published Siming activation needs both independent review records")
@@ -350,7 +435,7 @@ def main():
         cli.error("--resume-staged requires explicit --activate")
     if args.clean and args.service != CONTROL["SIMING"]:
         cli.error("--clean only applies to Siming")
-    if (args.activate or args.status or args.clean) != bool(args.logs):
+    if bool(args.activate or args.status or args.clean or args.rollback_site) != bool(args.logs):
         cli.error("Pair one live operation with --logs, or omit both for an offline plan")
     args.release_checkout = args.release_checkout.resolve(strict=True)
     if args.build_from is not None:
@@ -368,7 +453,9 @@ def main():
         return
     native, spec = plan(args)
     print("Local plan", spec["service"], spec["revision"], spec["size"], spec["digest"], flush=True)
-    if args.activate:
+    if args.rollback_site:
+        rollback_site(args, native, spec)
+    elif args.activate:
         publish(args, native, spec)
     elif args.status or args.clean:
         inspect_stage(args, native, spec)

@@ -341,8 +341,10 @@ def new_job(mode, service, revision, data):
 def review(service, revision, previous, siming, archive, checkout, *, push_from=None, review=None):
     CONTROL["validate_pins"](service, revision, previous, siming)
     target = CONTROL["RX"]["Target"](service)
-    site = CONTROL["check_checkout"](checkout, target)
-    site = CONTROL["staging_site"](target, checkout, previous, site)
+    candidate = CONTROL["check_checkout"](checkout, target)
+    site = CONTROL["staging_site"](target, checkout, previous, candidate)
+    require(site == candidate or getattr(review, "site_plan", None),
+            "Use the reviewed single-site procedure for a site difference")
     data = CONTROL["reviewed_archive"](archive, service, revision, previous, siming)
     spec = dict(service=service, action="stage", revision=revision, previous=previous,
                 siming=siming, site=site, size=len(data), digest=P["sha"](data))

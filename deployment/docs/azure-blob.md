@@ -4,6 +4,8 @@ Use **pinned SSH for VM commands and same-region Azure Blob Storage for release 
 
 Keep builds, dependencies, compression, packaging and archive replay on the workstation. Only verified artifacts and the reviewed control commands go to the VM. No public upload route, temporary Nginx configuration for transfer, storage polling or command queue is needed.
 
+Before an upgrade compare the installed and candidate controls. A change to one owner's primary Nginx file requires the [reviewed single-site procedure](reviewed-site.md), including a separate offline declaration and both original decisions. Retain the normal build and transfer gates below. Leave the active file in place until the locked decision. The ordinary commands cannot authorize a site difference.
+
 ## Verify SSH access
 
 Use the reviewed OpenSSH alias `vm-world-leikunx` and a host key verified through an independent administrative channel. Store the pin in `~/.ssh/vm-world-leikunx.known_hosts`. Set the following options on that alias in `~/.ssh/config` so manual checks use the same pin as the release tools. Keep the approved host address, user and identity in that alias.
@@ -249,6 +251,8 @@ python3 -I -B deployment/scripts/deploy-blob.py "${common[@]}" \
 The command checks the native status, streams and caches the package, imports and verifies the stage, rechecks the pins, activates once, then checks the link, receipt and public revision. Complete all service-specific route, save, prior-tab and delayed CPU checks. For Siming retain the verified stage until those checks pass, then run its documented cleanup.
 
 ## Status, cleanup and recovery
+
+For an explicitly declared change use [site status and withdrawal](reviewed-site.md#reconcile-or-withdraw) with the original declaration and journals. The import recovery checks below still apply. Never use standalone rollback across that change.
 
 Use the same archive and pinned arguments and a new log directory for each command. `--status` reads the native stage, receipt and links. After all Siming checks pass, `--clean` verifies both links, the public release and receipt again before removing that exact private stage. The other receivers remove their own stages after success.
 
