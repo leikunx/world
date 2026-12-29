@@ -88,10 +88,12 @@ function stoneCover() {
   // draw transforms, independently of the deck bounds and the grading.
   const beds = new Set<Mesh>();
   const stone: Mesh[] = [];
+  const treadTiles = ["c1beb4", "b8b6af", "cbcac2"];
+  const landingTiles = ["d5d3c9", "dedcd2", "cecec4"];
   for (const { matrix, color } of campus.bins.get(cube)!) {
     const finish = color.getHexString();
     const bed = finish === "a2a097" || finish === "868d88";
-    if (!bed && !["c1beb4", "b8b6af", "cbcac2"].includes(finish)) continue;
+    if (!bed && !treadTiles.includes(finish) && !landingTiles.includes(finish)) continue;
     const mesh = new Mesh(cube);
     mesh.matrixWorld.copy(matrix);
     if (bed) beds.add(mesh);
@@ -115,7 +117,10 @@ function stoneCover() {
     // The apron beyond the landing has a terrain-following rubber finish.
     expect(!!hit, key).toBe(!!support && !support.deck.finish);
     if (hit) {
-      expect(hits.some((h) => beds.has(h.object)), key).toBe(true);
+      expect(
+        hits.some((h) => beds.has(h.object)),
+        key,
+      ).toBe(true);
       expect(hit.point.y, key).toBeGreaterThan(ground - 0.034);
       expect(Math.abs(hit.point.y - support!.y), key).toBeLessThan(0.04);
       const normal = hit.face!.normal.clone().transformDirection(hit.object.matrixWorld);
