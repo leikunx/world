@@ -2,6 +2,15 @@
 
 These modules adapt the repository’s Zhangzhou player, cycle pose and bicycle to a small read-only journey interface. They accept the supplied Egret and Lanyu rigs. The owning campus selects and streams the model, validates movement, handles cameras and schedules drawing. The renderer faces local −Z. Distances are metres and turns use radians. Pass elapsed seconds to the player. Update the crank and wheel angles from actual travel including reverse. Load the bicycle on demand.
 
+Use `assetRequests` from `@libraries/xmu-traveler/asset-requests` once per scene. Give separate assets distinct keys. The job starts immediately and attaches the model before it resolves. Further frames skip pending and successful keys.
+
+```ts
+const load = assetRequests(redrawIfActive, reportFailure, "once");
+load(costume, async () => attach(costume, await loadPlayer(costume)), "retry");
+```
+
+The default policy is `"retry"`. A failed key becomes available before `reportFailure(id, error)` runs, even if the player chose another costume in the meantime. Only a new call starts another attempt. Use `"once"` for details that would otherwise retry every frame. The host decides whether a failure warrants a view change.
+
 The pedestrian geometry, joint poses and view-dependent batches adapt Siming’s original pedestrian-shapes, pedestrian-gait and pedestrians modules. Supply the campus ground probe and a stable walker ID in the range 0 through count minus one. The campus controls movement, proximity, timing and visibility. No Siming map or gameplay code is required.
 
 For paired walking lanes, call `walkingPaths(rows)` from `@libraries/xmu-traveler/footpaths` with local `[x, z, endX, endZ, count]` rows of nonzero length. It returns `footpaths` and `nearPath(position, range)`. This entry checks the expanded bounding boxes without importing Three.js. The host decides when to load the crowd.

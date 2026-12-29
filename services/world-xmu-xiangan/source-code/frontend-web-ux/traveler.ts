@@ -1,4 +1,5 @@
 import * as T from "three";
+import { assetRequests } from "@libraries/xmu-traveler/asset-requests";
 import type { Journey } from "@libraries/xmu-traveler/journey";
 import { nearPath } from "./footpaths";
 import { modelBytes } from "./resources";
@@ -44,8 +45,7 @@ export function traveler(
   opening: Awaited<ReturnType<typeof openingActor>>,
 ) {
   const { scene, camera } = world;
-  const models = new Map<Suit, Model>(),
-    loading = new Set<string>();
+  const models = new Map<Suit, Model>();
   let crowd: ReturnType<typeof import("./visitors").visitors> | undefined;
   let bike: Bicycle | undefined, cart: Cart | undefined, room: Room | undefined;
   let { view, suit } = opening;
@@ -72,22 +72,19 @@ export function traveler(
     wheelAngle: 0,
     crankAngle: 0,
   };
-  function load(id: string, job: () => Promise<void>) {
-    if (loading.has(id)) return;
-    loading.add(id);
-    job()
-      .then(() => {
-        if (active) control.redraw();
-      })
-      .catch(() => {
-        if (id === suit) {
-          loading.delete(id);
-          view = "first";
-          toast("人物资源暂时不可用，已转到第一视角");
-        } else toast("近景资源加载失败，请重试");
-        control.redraw();
-      });
-  }
+  const load = assetRequests(
+    () => {
+      if (active) control.redraw();
+    },
+    (id) => {
+      if (id === suit) {
+        view = "first";
+        toast("人物资源暂时不可用，已转到第一视角");
+      } else toast("近景资源加载失败，请重试");
+      control.redraw();
+    },
+    "once",
+  );
   function attach(id: Suit, player: Model) {
     player.root.name = id === "egret" ? "白鹭" : "蓝羽";
     player.root.visible = false;
@@ -95,7 +92,7 @@ export function traveler(
     scene.add(player.root);
   }
   function requestModel(id: Suit) {
-    load(id, async () => attach(id, await loadPlayer(id)));
+    load(id, async () => attach(id, await loadPlayer(id)), "retry");
   }
   function hide() {
     for (const player of models.values()) player.root.visible = false;

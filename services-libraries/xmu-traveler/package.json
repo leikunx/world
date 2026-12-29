@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./asset-requests": "./src/asset-requests.ts",
     "./player": "./src/player.ts",
     "./bicycle": "./src/bicycle.ts",
     "./journey": "./src/journey.ts",

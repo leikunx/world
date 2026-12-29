@@ -1,5 +1,6 @@
 import { arrangeActor } from "./actor-layout";
 import * as T from "three";
+import { assetRequests } from "@libraries/xmu-traveler/asset-requests";
 import type { Journey } from "@libraries/xmu-traveler/journey";
 import { uniform } from "./surfaces";
 import { flareHeight } from "./flight";
@@ -44,8 +45,7 @@ export function traveler(
   opening: Awaited<ReturnType<typeof openingActor>>,
 ) {
   const { scene, camera } = world;
-  const models = new Map<Suit, Model>(),
-    loading = new Set<string>();
+  const models = new Map<Suit, Model>();
   let crowd: ReturnType<typeof import("./visitors").visitors> | undefined;
   let bike: Bicycle | undefined, cart: Cart | undefined;
   let car: Coupe | undefined, dash: Cockpit | undefined, chute: Chute | undefined;
@@ -76,25 +76,18 @@ export function traveler(
     wheelAngle: 0,
     crankAngle: 0,
   };
-  function load(id: string, job: () => Promise<void>) {
-    if (loading.has(id)) return;
-    loading.add(id);
-    job()
-      .then(() => {
-        if (active) control.redraw();
-      })
-      .catch(() => {
-        if (id === suit) {
-          loading.delete(id);
-          view = "first";
-          toast("人物资源暂时不可用，已转到第一视角");
-        } else {
-          loading.delete(id);
-          toast("近景资源加载失败，请重试");
-        }
-        if (id === suit) control.redraw();
-      });
-  }
+  const load = assetRequests(
+    () => {
+      if (active) control.redraw();
+    },
+    (id) => {
+      if (id === suit) {
+        view = "first";
+        toast("人物资源暂时不可用，已转到第一视角");
+      } else toast("近景资源加载失败，请重试");
+      if (id === suit) control.redraw();
+    },
+  );
   function attach(id: Suit, player: Model) {
     player.root.name = id === "egret" ? "白鹭" : "蓝羽";
     player.root.visible = false;
