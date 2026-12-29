@@ -2313,7 +2313,20 @@ export class Game {
         ? clamp(1 - grade * 0.55, 0.75, 1.055)
         : clamp(1 - grade * 1.65 - Math.max(0, -grade - 0.05) * 3.1, 0.5, 1.07);
       requested = strength * limit * effort;
-      const acceleration = paddle === "kayak" ? 5.8 : paddle === "sup" ? 3.8 : 29;
+      let acceleration = paddle === "kayak" ? 5.8 : paddle === "sup" ? 3.8 : 29;
+      if (!strength && this.speed > 0 && this.walkingOnGround) {
+        // Brake the last step more firmly than we accelerate. Blend in below
+        // walking pace and back out near rest to keep short stick taps smooth.
+        const pace = footSpeed(false);
+        const brakeTime = 0.1;
+        const blend = brakeTime / 2;
+        const release = Math.min(
+          pace / brakeTime,
+          acceleration + (pace - this.speed) / blend,
+          this.speed / blend,
+        );
+        acceleration = Math.max(acceleration, release);
+      }
       this.speed = approach(
         paddle ? Math.min(this.speed, limit) : this.speed,
         requested,
