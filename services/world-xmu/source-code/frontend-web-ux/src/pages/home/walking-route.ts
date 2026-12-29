@@ -1,3 +1,5 @@
+import { haiyunStudentApproach } from "../../../../backend-service/landmarks";
+import { platforms } from "./transit-stops";
 import { sportsLocal, sportsPoint } from "./sports-coordinates";
 import { apartmentLane } from "./track-approach";
 import { cutsSoftwarePortal, softwareParkWalkingPath } from "./software-park-walk";
@@ -452,6 +454,16 @@ export function* walkingRoute(
   if (route) return stairs.concat(exit, route);
 }
 
+// Both bus stops and the apartment gate feed the residential drive.
+// The stop anchors are on the road. Include the projected kerb and the
+// nearby boarding area without loading the network to plan a walk.
+function apartmentAccess(p: Point) {
+  return (
+    haiyunStudentApproach(p.x, p.z) ||
+    [platforms.flats, platforms.student].some(([, , x, z]) => Math.hypot(p.x - x, p.z - z) < 16)
+  );
+}
+
 // Stay on the residential drive when going to the track. Its directory
 // point is up the far straight. A direct chord to it cuts behind block 9
 // and down the old bank. Keep the same destination and walk the straight.
@@ -461,7 +473,8 @@ function* approachRoute(
   to: DirectoryWalkPoint,
   detour: boolean,
 ): Generator<void, WalkPoint[] | undefined> {
-  if (from.x < 1190 || from.z > -355 || to.x < 1190 || to.z > -355) return;
+  const nearTrack = (p: Point) => p.x >= 1190 && p.z <= -355;
+  if (!nearTrack(from) && !nearTrack(to)) return;
   const a = sportsLocal(from.x, from.z),
     b = sportsLocal(to.x, to.z);
   const track = ([u, v]: [number, number]) => u >= 9 && u <= 73 && v >= 208 && v <= 306;
@@ -470,12 +483,20 @@ function* approachRoute(
   const outward =
     track(b) &&
     (lane(a) ||
+      apartmentAccess(from) ||
       (to.key === "haiyun-track" &&
         ((a[0] >= -86 && a[0] <= -30 && a[1] >= 241 && a[1] <= 268) ||
           (a[0] >= -134 && a[0] <= -104 && a[1] >= 304 && a[1] <= 325))));
   if (
     !outward &&
-    !(track(a) && (lane(b) || to.key === "haiyun-9" || to.key === "hy-5" || to.key === "b390043"))
+    !(
+      track(a) &&
+      (lane(b) ||
+        apartmentAccess(to) ||
+        to.key === "haiyun-9" ||
+        to.key === "hy-5" ||
+        to.key === "b390043")
+    )
   )
     return;
   const origin = outward ? a : b;
