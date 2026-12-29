@@ -68,3 +68,24 @@ field.update(pose);
 ```
 
 Bind `field.origin` and `field.texture` by reference. The texture covers 100 metres at four pixels per metre. An 11 metre change along either horizontal axis refreshes the field relative to its floored centre. Call `field.update(pose, extra, true)` to repaint new geometry sooner. `shade.spot(x, z, radius, strength, depth?, angle?)` draws a rotated ellipse in metres and radians. A lot supplies x, z, width, depth and angle. Keep the heights, placement, visibility tests and strengths in the host. Dispose of the texture with the scene.
+
+## Lambert surface finishes
+
+Import finish IDs and `applyFinishes` from `@libraries/city-runtime/finishes`. Use the IDs with a mesh's `finish` attribute. The shared code covers lime, flagstones, rock, wood, tile, grass, glass and bark. Include `earthGLSL` in the local branch for Earth (9). Keep each world's remaining branches, sky and uniforms in its own compilation hook.
+
+```ts
+import { applyFinishes, earthGLSL } from "@libraries/city-runtime/finishes";
+
+material.onBeforeCompile = (shader) => {
+  shader.uniforms.paper = { value: noise };
+  shader.uniforms.contactMap = { value: field.texture };
+  shader.uniforms.fieldOrigin = { value: field.origin };
+  applyFinishes(
+    shader,
+    "uniform sampler2D paper,contactMap;uniform vec2 fieldOrigin;",
+    `else if (kind > 8.5 && kind < 9.5) { ${earthGLSL} }`,
+  );
+};
+```
+
+Call this once per shader, with static GLSL. It inserts local coordinates at the Lambert begin-vertex include and applies contact shading after the local branches at the color-fragment include. Three.js derives its default program cache key from the compilation hook. Use distinct keys if the same hook generates multiple source variants. Materials can share a program while each keeps its own contact texture and origin.

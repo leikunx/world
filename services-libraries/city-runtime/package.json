@@ -16,7 +16,8 @@
     "./mesh": "./src/mesh.ts",
     "./foliage": "./src/foliage.ts",
     "./grain": "./src/grain.ts",
-    "./contact": "./src/contact.ts"
+    "./contact": "./src/contact.ts",
+    "./finishes": "./src/finishes.ts"
   },
   "files": [
     "src",
