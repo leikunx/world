@@ -1,0 +1,630 @@
+{
+  "version": "1.0.0",
+  "source": {
+    "raw": "data/osm/raw/siming.osm",
+    "sha256": "33ed2d215b2b2dad52c1208b9d02a9e365f50788dffe6567e6ebb1ae98286d0b",
+    "retrievedAtUTC": "2026-12-21T03:17:36+00:00",
+    "license": "© OpenStreetMap contributors, https://www.openstreetmap.org/copyright (ODbL 1.0)",
+    "licenseURL": "https://opendatacommons.org/licenses/odbl/1-0/"
+  },
+  "projection": {
+    "id": "SIM-1",
+    "lonLatOrigin": [118.1, 24.437],
+    "scale": [101390, -110760],
+    "axes": ["east", "up", "south"],
+    "unit": "m",
+    "offsetFilter": {
+      "maxX": 1310,
+      "minZ": -982
+    }
+  },
+  "field": {
+    "surveyed": false,
+    "horizontalErrorM": null,
+    "verticalErrorM": null,
+    "elevationM": null,
+    "crossingEndpoints": null
+  },
+  "windows": {
+    "west": [-1610, -1100, -682, -178],
+    "apartments": [780, 1420, -529, -65]
+  },
+  "anchors": [
+    {
+      "area": "west",
+      "node": 1641610685,
+      "description": "群贤门北接路",
+      "lonLat": [118.0883106, 24.4399412],
+      "xz": [-1185.19, -325.77],
+      "roads": [151338223, 436816941]
+    },
+    {
+      "area": "west",
+      "node": 1641610595,
+      "description": "群贤门南接路",
+      "lonLat": [118.0882675, 24.4397862],
+      "xz": [-1189.56, -308.6],
+      "roads": [151338239, 436816941]
+    },
+    {
+      "area": "west",
+      "node": 5336455441,
+      "description": "天桥西南梯接路",
+      "lonLat": [118.0882741, 24.4406974],
+      "xz": [-1188.89, -409.52],
+      "roads": [183695166, 552775542]
+    },
+    {
+      "area": "west",
+      "node": 4663120218,
+      "description": "天桥西北梯接路",
+      "lonLat": [118.0884499, 24.4413516],
+      "xz": [-1171.06, -481.98],
+      "roads": [551716657, 552775544]
+    },
+    {
+      "area": "west",
+      "node": 1941112403,
+      "description": "天桥东南梯接路",
+      "lonLat": [118.0884323, 24.4406785],
+      "xz": [-1172.85, -407.43],
+      "roads": [183695166, 436816941, 552775546]
+    },
+    {
+      "area": "west",
+      "node": 5336455442,
+      "description": "天桥东北梯接路",
+      "lonLat": [118.0885439, 24.4415814],
+      "xz": [-1161.53, -507.44],
+      "roads": [436816941, 552775548]
+    },
+    {
+      "area": "west",
+      "node": 4663120601,
+      "description": "南侧入街支路穿演武路西支",
+      "lonLat": [118.0883695, 24.440686],
+      "xz": [-1179.22, -408.26],
+      "roads": [183695166, 551716657]
+    },
+    {
+      "area": "west",
+      "node": 3951657058,
+      "description": "厦大西村东侧站位",
+      "lonLat": [118.08852, 24.4414006],
+      "xz": [-1163.96, -487.41],
+      "roads": [436816941]
+    },
+    {
+      "area": "west",
+      "node": 4663120599,
+      "description": "厦大西村西侧站位",
+      "lonLat": [118.0884572, 24.4414075],
+      "xz": [-1170.32, -488.17],
+      "roads": [551716657]
+    },
+    {
+      "area": "west",
+      "node": 5327961289,
+      "description": "顶澳仔东口五路点",
+      "lonLat": [118.0885777, 24.4419444],
+      "xz": [-1158.11, -547.64],
+      "roads": [151338205, 183695165, 436816941, 551716657, 551716658]
+    },
+    {
+      "area": "west",
+      "node": 1941112367,
+      "description": "邮政路口",
+      "lonLat": [118.0877958, 24.441947],
+      "xz": [-1237.38, -547.93],
+      "roads": [183695165, 183695166]
+    },
+    {
+      "area": "west",
+      "node": 8462689490,
+      "description": "邮政支局点",
+      "lonLat": [118.0878312, 24.4419826],
+      "xz": [-1233.79, -551.87],
+      "roads": []
+    },
+    {
+      "area": "west",
+      "node": 8462689494,
+      "description": "邮储点",
+      "lonLat": [118.0877939, 24.4419798],
+      "xz": [-1237.58, -551.56],
+      "roads": []
+    },
+    {
+      "area": "west",
+      "node": 1941112395,
+      "description": "猫街南口转角",
+      "lonLat": [118.0866372, 24.4418809],
+      "xz": [-1354.85, -540.61],
+      "roads": [183695163, 183695165]
+    },
+    {
+      "area": "west",
+      "node": 8462689491,
+      "description": "转角以北西支口",
+      "lonLat": [118.0866364, 24.4419033],
+      "xz": [-1354.94, -543.09],
+      "roads": [183695163, 911412181]
+    },
+    {
+      "area": "west",
+      "node": 1941112368,
+      "description": "街道与步道连接",
+      "lonLat": [118.0866068, 24.4422613],
+      "xz": [-1357.94, -582.74],
+      "roads": [183695163, 183695164]
+    },
+    {
+      "area": "west",
+      "node": 1941112402,
+      "description": "北口临街前一折",
+      "lonLat": [118.0867006, 24.4428204],
+      "xz": [-1348.43, -644.67],
+      "roads": [183695164]
+    },
+    {
+      "area": "west",
+      "node": 1941112401,
+      "description": "接思明南路南支",
+      "lonLat": [118.0867308, 24.4428663],
+      "xz": [-1345.36, -649.75],
+      "roads": [183695164, 472081158]
+    },
+    {
+      "area": "west",
+      "node": 1941112369,
+      "description": "接思明南路北支",
+      "lonLat": [118.086789, 24.4429618],
+      "xz": [-1339.46, -660.33],
+      "roads": [183695164, 437444555]
+    },
+    {
+      "area": "west",
+      "node": 1941112373,
+      "description": "接下沃仔路",
+      "lonLat": [118.08579, 24.4401176],
+      "xz": [-1440.75, -345.31],
+      "roads": [183694664, 183695165]
+    },
+    {
+      "area": "apartments",
+      "node": 1408154386,
+      "description": "主入口外弯口",
+      "lonLat": [118.1118087, 24.4402674],
+      "xz": [1197.28, -361.9],
+      "roads": [127162568, 1499069542]
+    },
+    {
+      "area": "apartments",
+      "node": 14423213579,
+      "description": "东侧服务支路",
+      "lonLat": [118.1115116, 24.4391936],
+      "xz": [1167.16, -242.96],
+      "roads": [127162568, 1585404114]
+    },
+    {
+      "area": "apartments",
+      "node": 1408154343,
+      "description": "东北臂第一折",
+      "lonLat": [118.1114129, 24.4388107],
+      "xz": [1157.15, -200.55],
+      "roads": [127162568]
+    },
+    {
+      "area": "apartments",
+      "node": 1408154339,
+      "description": "校外四岔口",
+      "lonLat": [118.1113036, 24.4386689],
+      "xz": [1146.07, -184.85],
+      "roads": [127162237, 127162568, 308027980, 479151628]
+    },
+    {
+      "area": "apartments",
+      "node": 1408154347,
+      "description": "西北臂首段",
+      "lonLat": [118.1110602, 24.4389068],
+      "xz": [1121.39, -211.2],
+      "roads": [127162237]
+    },
+    {
+      "area": "apartments",
+      "node": 9900921282,
+      "description": "西南臂近路口",
+      "lonLat": [118.1112796, 24.4386516],
+      "xz": [1143.64, -182.93],
+      "roads": [479151628]
+    },
+    {
+      "area": "apartments",
+      "node": 4723005618,
+      "description": "西南臂第一折",
+      "lonLat": [118.111152, 24.43856],
+      "xz": [1130.7, -172.79],
+      "roads": [479151628]
+    },
+    {
+      "area": "apartments",
+      "node": 1408154337,
+      "description": "东南臂原件中点",
+      "lonLat": [118.1115472, 24.4384307],
+      "xz": [1170.77, -158.46],
+      "roads": [308027980]
+    }
+  ],
+  "roads": [
+    {
+      "way": 127162237,
+      "highway": "pedestrian",
+      "nodeCount": 10,
+      "gameWidthM": 5,
+      "gameLayer": 0,
+      "gameVertexCount": 10,
+      "excludedNodes": 0,
+      "maxOffsetM": 0.047,
+      "gameLengthM": 419.01
+    },
+    {
+      "way": 127162568,
+      "highway": "residential",
+      "nodeCount": 14,
+      "gameWidthM": 10,
+      "gameLayer": 0,
+      "gameVertexCount": 13,
+      "excludedNodes": 0,
+      "maxOffsetM": 0.05,
+      "gameLengthM": 510.1
+    },
+    {
+      "way": 151338205,
+      "highway": "secondary",
+      "nodeCount": 11,
+      "gameWidthM": 11,
+      "gameLayer": 0,
+      "gameVertexCount": 6,
+      "excludedNodes": 0,
+      "maxOffsetM": 0.204,
+      "gameLengthM": 163.79
+    },
+    {
+      "way": 151338223,
+      "highway": "service",
+      "nodeCount": 13,
+      "gameWidthM": 7,
+      "gameLayer": 0,
+      "gameVertexCount": 10,
+      "excludedNodes": 0,
+      "maxOffsetM": 0.043,
+      "gameLengthM": 133.86
+    },
+    {
+      "way": 151338239,
+      "highway": "service",
+      "nodeCount": 10,
+      "gameWidthM": 7,
+      "gameLayer": 0,
+      "gameVertexCount": 6,
+      "excludedNodes": 0,
+      "maxOffsetM": 0.158,
+      "gameLengthM": 119.58
+    },
+    {
+      "way": 183694664,
+      "highway": "living_street",
+      "nodeCount": 9,
+      "gameWidthM": 6,
+      "gameLayer": 0,
+      "gameVertexCount": 8,
+      "excludedNodes": 0,
+      "maxOffsetM": 0.054,
+      "gameLengthM": 385.01
+    },
+    {
+      "way": 183695163,
+      "highway": "living_street",
+      "nodeCount": 6,
+      "gameWidthM": 6,
+      "gameLayer": 0,
+      "gameVertexCount": 4,
+      "excludedNodes": 0,
+      "maxOffsetM": 0.095,
+      "gameLengthM": 42.26
+    },
+    {
+      "way": 183695164,
+      "highway": "footway",
+      "nodeCount": 9,
+      "gameWidthM": 2.4,
+      "gameLayer": 0,
+      "gameVertexCount": 8,
+      "excludedNodes": 0,
+      "maxOffsetM": 0.134,
+      "gameLengthM": 81.61
+    },
+    {
+      "way": 183695165,
+      "highway": "living_street",
+      "nodeCount": 11,
+      "gameWidthM": 6,
+      "gameLayer": 0,
+      "gameVertexCount": 10,
+      "excludedNodes": 0,
+      "maxOffsetM": 0.191,
+      "gameLengthM": 416.15
+    },
+    {
+      "way": 183695166,
+      "highway": "living_street",
+      "nodeCount": 6,
+      "gameWidthM": 6,
+      "gameLayer": 0,
+      "gameVertexCount": 4,
+      "excludedNodes": 0,
+      "maxOffsetM": 0.036,
+      "gameLengthM": 202.86
+    },
+    {
+      "way": 308027980,
+      "highway": "residential",
+      "nodeCount": 4,
+      "gameWidthM": 10,
+      "gameLayer": 0,
+      "gameVertexCount": 3,
+      "excludedNodes": 0,
+      "maxOffsetM": 0.055,
+      "gameLengthM": 183.95
+    },
+    {
+      "way": 436816941,
+      "highway": "secondary",
+      "nodeCount": 11,
+      "gameWidthM": 11,
+      "gameLayer": 0,
+      "gameVertexCount": 6,
+      "excludedNodes": 0,
+      "maxOffsetM": 0.042,
+      "gameLengthM": 454.09
+    },
+    {
+      "way": 437444555,
+      "highway": "secondary",
+      "nodeCount": 43,
+      "gameWidthM": 11,
+      "gameLayer": 0,
+      "gameVertexCount": 12,
+      "excludedNodes": 28,
+      "maxOffsetM": 0.247,
+      "gameLengthM": 673.37
+    },
+    {
+      "way": 472081158,
+      "highway": "secondary",
+      "nodeCount": 33,
+      "gameWidthM": 11,
+      "gameLayer": 0,
+      "gameVertexCount": 17,
+      "excludedNodes": 13,
+      "maxOffsetM": 0.15,
+      "gameLengthM": 695.32
+    },
+    {
+      "way": 479151628,
+      "highway": "residential",
+      "nodeCount": 5,
+      "gameWidthM": 10,
+      "gameLayer": 0,
+      "gameVertexCount": 4,
+      "excludedNodes": 0,
+      "maxOffsetM": 0.055,
+      "gameLengthM": 191.52
+    },
+    {
+      "way": 551716657,
+      "highway": "secondary",
+      "nodeCount": 11,
+      "gameWidthM": 11,
+      "gameLayer": 0,
+      "gameVertexCount": 6,
+      "excludedNodes": 0,
+      "maxOffsetM": 0.072,
+      "gameLengthM": 451.24
+    },
+    {
+      "way": 551716658,
+      "highway": "secondary",
+      "nodeCount": 9,
+      "gameWidthM": 11,
+      "gameLayer": 0,
+      "gameVertexCount": 8,
+      "excludedNodes": 0,
+      "maxOffsetM": 0.273,
+      "gameLengthM": 103.63
+    },
+    {
+      "way": 552775542,
+      "highway": "steps",
+      "nodeCount": 2,
+      "gameWidthM": 2,
+      "gameLayer": 0,
+      "gameVertexCount": 2,
+      "excludedNodes": 0,
+      "maxOffsetM": 0.013,
+      "gameLengthM": 5.15
+    },
+    {
+      "way": 552775544,
+      "highway": "steps",
+      "nodeCount": 2,
+      "gameWidthM": 2,
+      "gameLayer": 0,
+      "gameVertexCount": 2,
+      "excludedNodes": 0,
+      "maxOffsetM": 0.039,
+      "gameLengthM": 13.23
+    },
+    {
+      "way": 552775546,
+      "highway": "steps",
+      "nodeCount": 2,
+      "gameWidthM": 2,
+      "gameLayer": 0,
+      "gameVertexCount": 2,
+      "excludedNodes": 0,
+      "maxOffsetM": 0.058,
+      "gameLengthM": 20.15
+    },
+    {
+      "way": 552775548,
+      "highway": "steps",
+      "nodeCount": 2,
+      "gameWidthM": 2,
+      "gameLayer": 0,
+      "gameVertexCount": 2,
+      "excludedNodes": 0,
+      "maxOffsetM": 0.049,
+      "gameLengthM": 18.23
+    },
+    {
+      "way": 911412181,
+      "highway": "living_street",
+      "nodeCount": 2,
+      "gameWidthM": 6,
+      "gameLayer": 0,
+      "gameVertexCount": 2,
+      "excludedNodes": 0,
+      "maxOffsetM": 0.053,
+      "gameLengthM": 53.32
+    },
+    {
+      "way": 1499069542,
+      "highway": "residential",
+      "nodeCount": 8,
+      "gameWidthM": 10,
+      "gameLayer": 0,
+      "gameVertexCount": 4,
+      "excludedNodes": 3,
+      "maxOffsetM": 0.032,
+      "gameLengthM": 144.83
+    },
+    {
+      "way": 1585404114,
+      "highway": "service",
+      "nodeCount": 9,
+      "gameWidthM": 7,
+      "gameLayer": 0,
+      "gameVertexCount": 5,
+      "excludedNodes": 4,
+      "maxOffsetM": 0.058,
+      "gameLengthM": 156.31
+    }
+  ],
+  "gameGates": [
+    {
+      "id": "qunxian",
+      "xz": [-1160.8, -308.2],
+      "yawRad": -2.026,
+      "widthM": 34
+    },
+    {
+      "id": "apartments",
+      "xz": [1181, -368],
+      "yawRad": 1.84,
+      "widthM": 19
+    },
+    {
+      "id": "apartments-west",
+      "xz": [1110.2, -229.6],
+      "yawRad": -0.754,
+      "widthM": 20
+    }
+  ],
+  "gameCrossings": [
+    {
+      "description": "群贤门前两支接路",
+      "status": "unconfirmed",
+      "intersections": [
+        [151338239, -1177.46, -306.7],
+        [151338223, -1177.49, -320.5]
+      ],
+      "segment": [
+        [-1177.46, -306.7],
+        [-1177.5, -325.5]
+      ]
+    },
+    {
+      "description": "西村站北跨演武路",
+      "status": "dividerRisk",
+      "intersections": [
+        [436816941, -1159.07, -536.17],
+        [551716657, -1160.83, -536.33]
+      ],
+      "segment": [
+        [-1151.9, -535.5],
+        [-1168, -537]
+      ]
+    },
+    {
+      "description": "顶澳仔东口",
+      "status": "visibleTypeOnly",
+      "intersections": [[183695165, -1166.2, -547.63]],
+      "segment": [
+        [-1166.2, -543.5],
+        [-1166.2, -552]
+      ]
+    },
+    {
+      "description": "山侧步道连接",
+      "status": "unconfirmed",
+      "intersections": [
+        [472081158, -1342.18, -649.04],
+        [183695164, -1341.21, -657.3],
+        [437444555, -1340.82, -660.65]
+      ],
+      "segment": [
+        [-1343, -642.1],
+        [-1340, -667.6]
+      ]
+    }
+  ],
+  "apartmentJunction": {
+    "node": 1408154339,
+    "gameXZ": [1146.1, -184.8],
+    "arms": [
+      {
+        "way": 127162568,
+        "headingDeg": 35.09,
+        "toward": "主入口"
+      },
+      {
+        "way": 308027980,
+        "headingDeg": 136.93,
+        "toward": "公交站"
+      },
+      {
+        "way": 479151628,
+        "headingDeg": 232.07,
+        "toward": "西里"
+      },
+      {
+        "way": 127162237,
+        "headingDeg": 316.91,
+        "toward": "隧道与西门"
+      }
+    ]
+  },
+  "mainGateApproach": {
+    "way": 127162568,
+    "fromNode": 1408154386,
+    "toNode": 1408154339,
+    "gameLengthM": 185.54,
+    "firstLeg": [
+      [1197.3, -361.9],
+      [1182.4, -307.7]
+    ],
+    "gatePath": -103,
+    "joinXZ": [1191.55, -370.91]
+  }
+}
