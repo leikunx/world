@@ -108,6 +108,20 @@ Use `findPlace` for links. It trims and lowercases the input, checks keys, names
 
 `nearest(point, list)` measures from each landing or centre, breaking ties in list order. It defaults to the landmarks. An empty list gives no place and infinite distance. `approach` tests the entrance, other sides and progressively wider rings around the entrance. It calls the local ground check only inside the site. Handle an undefined destination without moving the player.
 
+## Read a campus link
+
+```ts
+import { placeDirectory, route } from "@libraries/campus-ui/places";
+
+const { map, color, view, place } = route(new URL(location.href));
+const { findPlace } = placeDirectory(places, landmarks, inside);
+const selected = findPlace(place);
+```
+
+Use `map` to choose between the map and the walk before loading either scene. Both `/sky_view` and `/sky-view` accept a trailing slash and default to the white model. The legacy `/campus` path defaults to color unless the mode is `whitebox`. Mode values are case insensitive. Both `sandbox` and `sandsandbox` request color. Keep the canonical spelling for outgoing links in the service.
+
+The first `place` value takes precedence over `site`, then `building`. An explicit blank stays blank. Resolve the decoded value in the service's own directory. The reader does not change the URL, open a scene or access storage.
+
 ## Time an ordered route
 
 ```ts

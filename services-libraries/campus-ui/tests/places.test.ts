@@ -1,5 +1,12 @@
 import { expect, test } from "bun:test";
-import { bearing, distance, placeDirectory, type PlaceEntry, type Point } from "../src/places";
+import {
+  bearing,
+  distance,
+  placeDirectory,
+  route,
+  type PlaceEntry,
+  type Point,
+} from "../src/places";
 
 const origin = { x: 0, z: 0 };
 const gate = {
@@ -57,7 +64,10 @@ test("nearest uses entrances and keeps the first landmark on a tie", () => {
   expect(nearest(origin).dist).toBe(5);
   expect(nearest(origin, [yard, gate]).place).toBe(yard);
   expect(nearest(origin, [yard, side]).place).toBe(side);
-  expect(nearest(origin, [])).toEqual({ place: undefined, dist: Infinity });
+  expect<{ place: typeof gate | undefined; dist: number }>(nearest(origin, [])).toEqual({
+    place: undefined,
+    dist: Infinity,
+  });
   expect(distance(yard.landing, gate.landing)).toBe(Math.sqrt(80));
   expect(bearing(origin, yard.landing)).toBe(Math.PI / 2);
   expect(bearing(origin, { x: 0, z: -1 })).toBe(0);
@@ -113,4 +123,38 @@ test("rotated faces precede the bounded ring search around the chosen door", () 
   expect(distance(visits[0]!, visits[483]!)).toBeCloseTo(90);
   let count = 0;
   expect(directory.approach(gate, () => ++count === 5)).toEqual({ x: -3, z: 7 });
+});
+
+const read = (path: string) => route(new URL(path, "https://example.org"));
+
+test("map paths accept the two sky view spellings and their trailing slash", () => {
+  for (const path of ["/sky_view", "/sky_view/", "/sky-view", "/sky-view/"])
+    expect(read(path)).toEqual({ map: true, color: false, view: null, place: null });
+  for (const path of ["/", "/campus/", "/sky/view", "/SKY_VIEW", "/sky_view/a", "/a/sky-view"])
+    expect(read(path).map).toBe(false);
+});
+
+test("mode only changes color and keeps the campus default", () => {
+  for (const mode of ["sandbox", "SandSandBox", "SANDBOX"]) {
+    expect(read("/sky_view?mode=" + mode).color).toBe(true);
+    expect(read("/?mode=" + mode)).toMatchObject({ map: false, color: true });
+  }
+  expect(read("/campus")).toMatchObject({ map: true, color: true });
+  expect(read("/campus?mode=WhiteBox").color).toBe(false);
+  expect(read("/campus?mode=unknown").color).toBe(true);
+  expect(read("/sky_view?mode=unknown").color).toBe(false);
+  expect(read("/sky_view?mode=%20sandbox").color).toBe(false);
+  expect(read("/sky_view?mode=whitebox&mode=sandbox").color).toBe(false);
+});
+
+test("destinations prefer place then site then building, including explicit blanks", () => {
+  const link = new URL("https://example.org/?building=b&site=s&place=A%2BB&place=other&view=a+b#x");
+  const href = link.href;
+  expect(route(link)).toEqual({ map: false, color: false, view: "a b", place: "A+B" });
+  expect(link.href).toBe(href);
+  expect(read("/?place=&site=s&building=b").place).toBe("");
+  expect(read("/?site=&building=b").place).toBe("");
+  expect(read("/?site=s&building=b").place).toBe("s");
+  expect(read("/?building=b&view=").place).toBe("b");
+  expect(read("/?view=&view=other").view).toBe("");
 });

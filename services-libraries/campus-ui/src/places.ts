@@ -78,3 +78,19 @@ export function placeDirectory<T extends PlaceEntry>(
 
   return { findPlace, searchPlaces, nearest, approach };
 }
+
+export function route(url: URL) {
+  const query = url.searchParams;
+  const mode = query.get("mode")?.toLowerCase();
+  const map = url.pathname === "/campus" || /^\/sky[-_]view\/?$/.test(url.pathname);
+  const color =
+    mode === "sandbox" ||
+    mode === "sandsandbox" ||
+    (url.pathname === "/campus" && mode !== "whitebox");
+  return {
+    map,
+    color,
+    view: query.get("view"),
+    place: query.get("place") ?? query.get("site") ?? query.get("building"),
+  };
+}

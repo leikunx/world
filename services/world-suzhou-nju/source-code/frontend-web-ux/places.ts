@@ -1,7 +1,7 @@
 import { placeDirectory, type PlaceEntry, type Point } from "@libraries/campus-ui/places";
 import sites from "../../data/places.json";
 
-export { bearing, distance, type Point } from "@libraries/campus-ui/places";
+export { bearing, distance, route, type Point } from "@libraries/campus-ui/places";
 export type Place = PlaceEntry & {
   kind?: string;
   framing?: { yaw: number; pitch: number };
@@ -45,21 +45,6 @@ export function getSaved(): Pose | undefined {
   } catch {}
 }
 
-export function route(url: URL) {
-  const query = url.searchParams;
-  const mode = query.get("mode")?.toLowerCase();
-  const map = url.pathname === "/campus" || /^\/sky[-_]view\/?$/.test(url.pathname);
-  const color =
-    mode === "sandbox" ||
-    mode === "sandsandbox" ||
-    (url.pathname === "/campus" && mode !== "whitebox");
-  return {
-    map,
-    color,
-    view: query.get("view"),
-    place: query.get("place") ?? query.get("site") ?? query.get("building"),
-  };
-}
 export const options: Place[] = sites;
 export const landmarks = [
   "24",
