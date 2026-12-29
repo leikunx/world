@@ -15,7 +15,9 @@ export function engineChunks(): GetManualChunk {
     // Batch the small modules always needed together. Keep the atlas, white
     // model, renderer and each district independently reachable. On a cold
     // connection each extra wave of six modules costs another round trip.
-    if (id.endsWith("/city-runtime/src/mesh.ts")) return "terrain";
+    if (id.endsWith("/city-runtime/src/mesh.ts") || id.endsWith("/city-runtime/src/grain.ts"))
+      return "terrain";
+    if (id.endsWith("/city-runtime/src/foliage.ts")) return "workshop";
     const local = id.split("/frontend-web-ux/src/")[1];
     if (local === "park-paths.ts" || id.endsWith("/data/survey/park.json")) return "park";
     if (local) {

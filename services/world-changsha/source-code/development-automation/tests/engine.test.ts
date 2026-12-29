@@ -26,5 +26,11 @@ test("park data, the island and the riverside keep independent groups", () => {
     select("/node_modules/@libraries/city-runtime/src/" + file, graph);
   expect(shared("mesh.ts")).toBe("terrain");
   expect(shared("planar.ts")).toBeUndefined();
+  expect(shared("grain.ts")).toBe("terrain");
+  expect(shared("foliage.ts")).toBe("workshop");
+  expect(select("/services-libraries/city-runtime/src/foliage.ts", graph)).toBe(
+    local("foliage.ts"),
+  );
+  expect(select("/other/foliage.ts", graph)).toBeUndefined();
   expect(scans).toBe(1);
 });

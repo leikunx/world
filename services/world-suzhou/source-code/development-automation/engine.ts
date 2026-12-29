@@ -17,6 +17,7 @@ export function engineChunks(): GetManualChunk {
       return "geometry-reader";
     // Both playable districts need bridges and foliage. Keep those out of
     // the atlas and the white preview, and keep street houses out of the garden.
+    if (id.endsWith("/city-runtime/src/foliage.ts")) return "foliage";
     const local = id.split("/frontend-web-ux/src/")[1];
     if (local && /^(bridges|foliage|workshop|walking)\.ts$/.test(local)) return "foliage";
     if (local && /^(courts|townhouses|roofs)\.ts$/.test(local)) return "townhouses";

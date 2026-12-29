@@ -31,3 +31,24 @@ const mesh = batch.finish(name, material);
 `frame` rotates around the local Y axis. The horizontal coordinates are X and Z. `Batch.surface` selects a finish for subsequent vertices. A triangle can take separate colors for its second and third vertices. For a pole, the optional final angle rotates the ring in radians. `finish` returns a shadow-casting mesh with indexed geometry. The caller owns disposal of the geometry and material.
 
 Bind the named Three.js members once in the site's mesh module and import that module from routes that need geometry. This keeps the renderer and mesh constructors on the same instance, including in Bun tests with a linked package. Passing the full namespace can pull unused engine code into the build. After changing this package, run the frozen install and tests in each owning service.
+
+## Surface noise
+
+`grainTexture({ DataTexture, LinearFilter, LinearMipMapLinearFilter, RepeatWrapping })` from `@libraries/city-runtime/grain` creates a repeating four-channel noise texture without loading trees or drawing to a canvas.
+
+## Trees and wind
+
+Bind `foliagePrimitives` with the Three.js members used for foliage, the local mesh name, the mesh palette's `tone` and the wind field. Keep it with the first route that requires trees. The binding creates no canvas until the first material is requested.
+
+```ts
+import { foliagePrimitives } from "@libraries/city-runtime/foliage";
+
+const plants = foliagePrimitives(leafTools, { name, tone, wind: "vertex" });
+const leaves = new plants.Leaves();
+const material = plants.foliage(clock);
+batch.surface = bark;
+plants.tree(batch, leaves, x, z, seed, size);
+leaves.addTo(group, material);
+```
+
+Pass a shared clock uniform with a mutable `value`. Use `"instance"` for a wind field anchored in instanced geometry. The optional final tree arguments are willow, low detail, lean and base elevation. Keep the seed, placement, distance thresholds, bark finish and material ownership in the world. Dispose of the material and its map when no longer shared.

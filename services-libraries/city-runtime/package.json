@@ -13,7 +13,9 @@
     "./cockpit.css": "./src/cockpit.css",
     "./tests/sky-play": "./tests/sky-play.ts",
     "./planar": "./src/planar.ts",
-    "./mesh": "./src/mesh.ts"
+    "./mesh": "./src/mesh.ts",
+    "./foliage": "./src/foliage.ts",
+    "./grain": "./src/grain.ts"
   },
   "files": [
     "src",

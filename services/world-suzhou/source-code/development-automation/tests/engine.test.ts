@@ -29,5 +29,11 @@ test("keep the large roof out of the plaza and separate walking from the white p
   expect(select("/services-libraries/city-runtime/src/mesh.ts", graph)).toBeUndefined();
   expect(select("/other/mesh.ts", graph)).toBeUndefined();
   expect(shared("planar.ts")).toBeUndefined();
+  expect(shared("grain.ts")).toBeUndefined();
+  expect(shared("foliage.ts")).toBe("foliage");
+  expect(select("/services-libraries/city-runtime/src/foliage.ts", graph)).toBe(
+    local("foliage.ts"),
+  );
+  expect(select("/other/foliage.ts", graph)).toBeUndefined();
   expect(scans).toBe(1);
 });

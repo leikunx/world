@@ -1,0 +1,35 @@
+import { expect, test } from "bun:test";
+import * as T from "three";
+import { Bark } from "../src/finishes";
+import { Leaves, tree } from "../src/foliage";
+import { islandLevel } from "../src/geography";
+import { Batch } from "../src/mesh";
+
+test("the island offset moves trunks without losing the two halves of the leaf atlas", () => {
+  const trunks = new Batch();
+  const leaves = new Leaves();
+  tree(trunks, leaves, 17.375, -6.25, -17, 1.2, true, false, 0.8, islandLevel);
+  expect(trunks.surface).toBe(Bark);
+  expect(trunks.count).toBe(906);
+  const wood = trunks.finish("trunks");
+  expect(wood.geometry.getAttribute("position").getY(0)).toBeCloseTo(islandLevel - 0.096, 6);
+  const group = new T.Group();
+  const material = new T.MeshLambertMaterial();
+  leaves.addTo(group, material);
+  const mesh = group.children[0] as T.Mesh;
+  expect(mesh).toBeInstanceOf(T.Mesh);
+  expect(mesh.material).toBe(material);
+  const geometry = mesh.geometry;
+  expect(geometry.getAttribute("position").count).toBe(2016);
+  const uv = geometry.getAttribute("uv");
+  expect(uv.getX(0)).toBeLessThan(0.5);
+  expect(uv.getY(0)).toBe(0);
+  expect(uv.getX(20)).toBeGreaterThan(0.5);
+  expect(uv.getY(20)).toBe(1);
+  expect(geometry.getAttribute("sway").getX(0)).toBe(0);
+  expect(geometry.getAttribute("sway").getX(2)).toBeGreaterThan(0);
+  wood.geometry.dispose();
+  wood.material.dispose();
+  geometry.dispose();
+  material.dispose();
+});
