@@ -64,3 +64,42 @@ export function bindPointerLook(
     },
   };
 }
+
+/** Bind down and move only. The service handles short taps and capture loss. */
+export function bindJoystick(
+  pad: HTMLElement,
+  knob: HTMLElement,
+  move: (turn: number, push: number, event: PointerEvent) => void,
+) {
+  let owner: number | undefined;
+  function steer(e: PointerEvent) {
+    if (owner !== e.pointerId) return;
+    const rect = pad.getBoundingClientRect(),
+      dx = e.clientX - rect.left - rect.width / 2,
+      dy = e.clientY - rect.top - rect.height / 2;
+    const radius = rect.width * 0.32,
+      max = Math.max(radius, Math.hypot(dx, dy));
+    const x = dx / max,
+      y = dy / max;
+    // Keep the knob moving even when both axes are inside the dead zone.
+    knob.style.transform = "translate(" + x * radius + "px," + y * radius + "px)";
+    move(Math.abs(x) > 0.14 ? x : 0, Math.abs(y) > 0.14 ? -y : 0, e);
+  }
+  pad.onpointerdown = (e) => {
+    if (owner !== undefined) return;
+    owner = e.pointerId;
+    pad.setPointerCapture(e.pointerId);
+    steer(e);
+  };
+  pad.onpointermove = steer;
+  return {
+    reset() {
+      owner = undefined;
+    },
+    release(id: number) {
+      if (owner !== id) return false;
+      owner = undefined;
+      return true;
+    },
+  };
+}

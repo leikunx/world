@@ -12,7 +12,7 @@ import { followHeight } from "./camera-depth";
 import { walkTile } from "./regions";
 import type { SceneFrames } from "./scene-frames";
 import * as T from "three";
-import { bindPointerLook } from "@libraries/campus-ui/pointer";
+import { bindJoystick, bindPointerLook } from "@libraries/campus-ui/pointer";
 import {
   approach,
   eyeLevel,
@@ -81,7 +81,7 @@ export function setupPlay(
   let arrived = false;
   const keys = new Set<string>(),
     pointers = new Map<number, string>();
-  let stick: number | undefined,
+  let stick: ReturnType<typeof bindJoystick> | undefined,
     turnAxis = 0,
     pushAxis = 0;
   let p: Pose = { ...spawn },
@@ -189,7 +189,7 @@ export function setupPlay(
     keys.clear();
     pointers.clear();
     pointer.reset();
-    stick = undefined;
+    stick?.reset();
     turnAxis = pushAxis = velocity = 0;
     if (ui) document.getElementById("stick")!.style.transform = "";
     save();
@@ -686,36 +686,17 @@ export function setupPlay(
   if (ui) {
     const pad = document.getElementById("pad")!,
       knob = document.getElementById("stick")!;
-    const move = (e: PointerEvent) => {
-      if (e.pointerId !== stick) return;
-      const rect = pad.getBoundingClientRect(),
-        dx = e.clientX - rect.left - rect.width / 2,
-        dy = e.clientY - rect.top - rect.height / 2;
-      const radius = rect.width * 0.32,
-        max = Math.max(radius, Math.hypot(dx, dy));
-      const x = dx / max,
-        y = dy / max;
-      turnAxis = Math.abs(x) > 0.14 ? x : 0;
-      const push = Math.abs(y) > 0.14 ? -y : 0;
+    stick = bindJoystick(pad, knob, (turn, push, e) => {
+      turnAxis = turn;
       if (push && Math.sign(push) !== Math.sign(pushAxis)) unavailable.clear();
       pushAxis = push;
-      knob.style.transform = "translate(" + x * radius + "px," + y * radius + "px)";
       needsDraw = true;
       wake(e.pointerId, e.timeStamp);
-    };
-    pad.onpointerdown = (e) => {
-      if (stick === undefined) {
-        stick = e.pointerId;
-        pad.setPointerCapture(e.pointerId);
-        move(e);
-      }
-    };
-    pad.onpointermove = move;
+    });
     pad.onpointerup = (e) => release(e.pointerId, e.timeStamp);
     pad.onlostpointercapture = (e) => {
       unsampled.delete(e.pointerId);
-      if (stick === e.pointerId) {
-        stick = undefined;
+      if (stick?.release(e.pointerId)) {
         turnAxis = pushAxis = 0;
         arrived = false;
         knob.style.transform = "";

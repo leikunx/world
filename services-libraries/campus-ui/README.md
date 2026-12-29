@@ -157,3 +157,21 @@ Omit `lock` for drag alone. With it, a mouse click can request pointer lock afte
 Use `readView(params)` from `@libraries/campus-ui/atlas` after choosing the initial place and restoring the layer flags. Validate the point against the local map with `if (view.point && inside(...view.point))`. Apply it before setting the selected place's zero-based `view.angle` (including zero). If `view.camera` is present, apply its first three numbers to the eye and the next three to the target, then update the controls. Each field is independent. Keep the local camera defaults for invalid input.
 
 For a new link, create a fresh URL with the service's own path and mode. Pass the original place catalogue and selected object to `viewLink(url, { places, selected, angle, camera: coordinates, layers: layers.encode() })`, where `coordinates` contains the eye followed by the target. This writes to the URL and returns its href. Listed destinations use object identity. Custom points keep their precision, while the six camera components are rounded to three decimal places. The visible angle starts at one. The service decides how to display or copy the result.
+
+## Steer with a touch pad
+
+```ts
+import { bindJoystick } from "@libraries/campus-ui/pointer";
+
+const stick = bindJoystick(pad, knob, (turn, push, event) => {
+  updateAxes(turn, push);
+  wake(event.pointerId, event.timeStamp);
+});
+pad.onlostpointercapture = (event) => {
+  if (stick.release(event.pointerId)) stopSteering();
+};
+```
+
+Bind once when the touch controls are present. The first pointer owns the pad. The knob follows a circle with a radius of 32% of the pad width. Each axis is zero through 0.14 of that radius. Right turns and forward movement are positive. The service can use `onpointerup` for short taps before capture is lost.
+
+Clear the axes and knob transform in `stopSteering` and in the service's input reset. Call `stick.reset()` on blur, pause or exit to discard the captured ID. A later loss of that capture will return false. Keep saving and frame scheduling in the service.
