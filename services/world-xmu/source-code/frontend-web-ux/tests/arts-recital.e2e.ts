@@ -88,15 +88,70 @@ async function start(page: Page, angle = 32, touch = false) {
     save: window.game.snapshot(),
   }));
   const nearest = nearestChair(angle === 10 ? "small" : "main", from.x, from.height, from.z);
+  const promised = await page.locator("#sit small").innerText();
+  expect(promised).toContain(nearest.number + " 座");
   if (touch) await page.locator("#sit").tap();
   else await page.keyboard.press("e");
   await expect(page.locator("#recital")).toHaveAttribute("data-chair", nearest.id);
+  await expect(page.locator("#chairName")).toHaveText(promised);
   expect(tracks).toEqual([]);
   expect(await page.evaluate(() => window.musicContexts.length)).toBe(0);
   await expect(page.locator("#movements button")).toHaveCount(3);
   await expect(page.locator("#audio")).toHaveAttribute("aria-pressed", "false");
   return { errors, tracks, from };
 }
+
+test("426 · reopening from another row restores the upper aisle and its walking view", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await page.goto("/?college=art&angle=34&prefetch=0");
+  await expect(page.locator("#visitSite")).toBeVisible({ timeout: 30000 });
+  await page.locator("#visitSite").click();
+  await expect(page.locator("#sit")).toBeVisible({ timeout: 15000 });
+  if (!(await page.evaluate(() => window.game.roomView))) await page.keyboard.press("v");
+  await expect.poll(() => page.evaluate(() => window.game.roomView)).toBe(true);
+  const before = await page.evaluate(() => window.game.snapshot());
+  expect(before.walkLevel).toBe(4);
+  expect(before.roomView).toBe(true);
+  await page.keyboard.press("e");
+  await page.locator("#pickSeat").click();
+  await page.selectOption("#seatRow", { label: "左区 1 排" });
+  await page.locator('[aria-label="左区 1 排 3 座"]').click();
+  await expect(page.locator("#chairName")).toHaveText("左区 1 排 3 座");
+  const whileSeated = await page.evaluate(() => window.game.snapshot());
+  expect(whileSeated.player).toEqual(before.player);
+  expect(whileSeated.walkLevel).toBe(4);
+  expect(whileSeated.roomView).toBe(true);
+  await page.goto("/?prefetch=0");
+  await expect(page.locator("#sit")).toBeVisible({ timeout: 30000 });
+  const after = await page.evaluate(() => ({
+    save: window.game.snapshot(),
+    seated: window.game.seated,
+  }));
+  expect(after.seated).toBe(false);
+  expect(after.save).toMatchObject({ player: before.player, walkLevel: 4, roomView: true });
+  await expect(page.locator("#recital")).toBeHidden();
+  await expect(page.locator("#audio")).toHaveAttribute("aria-pressed", "false");
+});
+
+test("426 · E in the gallery and café without an action does not suggest a car", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  for (const angle of [14, 16]) {
+    await page.goto("/?college=art&prefetch=0&angle=" + angle);
+    await expect(page.locator("#visitSite")).toBeVisible({ timeout: 30000 });
+    await page.locator("#visitSite").click();
+    await expect(page.locator("#visitSite")).toBeHidden();
+    await expect(page.locator("#sit")).toBeHidden();
+    const before = await page.evaluate(() => window.game.snapshot().player);
+    await page.keyboard.press("e");
+    await expect(page.locator("#notice")).toHaveText("走近可互动的位置时会显示提示");
+    expect(await page.evaluate(() => window.game.snapshot().player)).toEqual(before);
+    expect(await page.evaluate(() => window.game.seated || window.game.driving)).toBe(false);
+  }
+});
 
 test("nearest seat, actual stereo schedule, change works, toggle sound and stand up", async ({
   page,

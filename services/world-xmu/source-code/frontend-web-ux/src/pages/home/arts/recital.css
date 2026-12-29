@@ -16,6 +16,13 @@
 #sit kbd {
   color: inherit;
 }
+#sit small {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+}
 body.mobile #sit {
   grid-column: 1 / -1;
   width: 100%;

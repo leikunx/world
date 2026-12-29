@@ -164,7 +164,7 @@ export class Game {
       height: chair.y,
       roomView: this.roomView,
       // Reload resumes on the aisle. Keep its eligible walking view, never
-      // a temporary seat camera, when the reading room requests it.
+      // a temporary seat camera, when the seating activity requests it.
       saveWalkingView: !!chair.rememberWalkingView && this.roomView && this.canPersistRoomView,
     };
     this.aisle.height = chair.y;

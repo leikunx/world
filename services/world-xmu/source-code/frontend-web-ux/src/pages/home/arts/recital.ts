@@ -18,6 +18,7 @@ const rowName = (c: Chair) =>
   c.hall === "small"
     ? "小厅 " + c.row + " 排"
     : sections[c.section] + (c.section.startsWith("gallery") ? "" : " " + c.row + " 排");
+const seatName = (c: Chair) => rowName(c) + " " + c.number + " 座";
 const clock = (t: number) => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
 type Panel = "seats" | "music" | "closed";
 
@@ -28,8 +29,9 @@ export function recital(input: Input, scene: Scene, sound: GameAudio) {
   sit.id = "sit";
   sit.hidden = true;
   sit.setAttribute("aria-keyshortcuts", "E");
-  sit.title = "在最近的座位就座 (E)";
-  sit.innerHTML = "<kbd>E</kbd>就座";
+  sit.innerHTML = "<kbd>E</kbd><span>就座<small></small></span>";
+  const preview = sit.querySelector("small")!;
+  let offered: Chair | undefined;
   document.getElementById("actions")!.prepend(sit);
   const bar = document.createElement("section");
   bar.id = "recital";
@@ -148,13 +150,13 @@ export function recital(input: Input, scene: Scene, sound: GameAudio) {
     const dx = c.target.x - c.x,
       dz = c.target.z - c.z;
     game.occupy(
-      c,
+      { ...c, rememberWalkingView: true },
       Math.atan2(dx, -dz),
       Math.atan2(c.y + seatedEye - c.target.y, Math.hypot(dx, dz)),
     );
     chair = c;
     setOccupied(scene, c);
-    get("chairName").textContent = rowName(c) + " " + c.number + " 座";
+    get("chairName").textContent = seatName(c);
     bar.dataset.chair = c.id;
   }
   function available() {
@@ -203,8 +205,18 @@ export function recital(input: Input, scene: Scene, sound: GameAudio) {
   }
   function refresh() {
     if (chair && !game.seated) leave();
-    const hidden = !available();
+    const hall = available();
+    const hidden = !hall;
     if (sit.hidden !== hidden) sit.hidden = hidden;
+    if (hall) {
+      const { x, z } = game.player;
+      const next = nearestChair(hall, x, game.height, z);
+      if (offered !== next) {
+        offered = next;
+        preview.textContent = seatName(next);
+        sit.title = "就座 · " + seatName(next) + " (E)";
+      }
+    }
   }
   function key(e: KeyboardEvent) {
     if (e.target instanceof HTMLSelectElement && !["KeyE", "Escape"].includes(e.code)) return;

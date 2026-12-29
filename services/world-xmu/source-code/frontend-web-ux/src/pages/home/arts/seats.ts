@@ -2,7 +2,7 @@ import { BoxGeometry, BufferGeometry, Float32BufferAttribute } from "three";
 import { distantShapes } from "../detail-shapes";
 import { artsBox } from "./finish";
 import { base, north, west, type Site } from "./frame";
-import { chairRows, seatOffset } from "./chair-plan";
+import { chairRows, footWidth, seatOffset } from "./chair-plan";
 import { cushionPose } from "./chair-cushion";
 
 export { aisleOffset, course, houseCentre, rakeEnd, rakeStart } from "./chair-plan";
@@ -77,7 +77,7 @@ function stalls(s: Site, row: (typeof chairRows)[number]) {
   s.block(0, 0.04, width, 0.414, y, y + 1.064);
   for (let i = 0; i <= seats.length; i++) {
     const x = i * pitch - width / 2;
-    s.box(x, 0.043, 0.05, 0.23, y + 0.001, y + 0.039, "#353033");
+    s.box(x, 0.043, footWidth, 0.23, y + 0.001, y + 0.039, "#353033");
     s.c.box(x, y + 0.325, 0.041, 0.038, 0.599, 0.056, "#ada8a1", 0, 0, 0.071);
     s.c.box(x, y + 0.588, -0.007, 0.059, 0.072, 0.408, "#51291f", 0, 0, -0.036);
   }

@@ -1,4 +1,5 @@
 import { base, frame, ivory, level, west, type Site } from "./frame";
+import { galleryEdge, wingBack, wingFront, wingReturns, wings } from "./chair-plan";
 import {
   aisleOffset,
   auditoriumSeats,
@@ -23,7 +24,6 @@ const half = 10.05,
   r = cx + half;
 const rear = 32.58,
   back = 5.32;
-const galleryEdge = 8.27;
 
 function rakedStalls(s: Site) {
   // Looking down the hall, +Z goes towards the three control-room windows.
@@ -47,6 +47,15 @@ function rakedStalls(s: Site) {
       s.box(x, z - 0.013, 0.123, 0.012, h - 0.084, h - 0.045, mustard);
     }
   }
+  // The outside legs of the angled rows project beyond the straight stair.
+  // Build their platforms in the same local axes as the seats and armrests.
+  for (const row of wings) {
+    if (row.seats[0]!.row === 1) continue;
+    const h = row.y - base;
+    s.at(row.axes);
+    s.slab(row.start, row.end, wingFront, wingBack, h, 3, "#89482c", h - apron);
+  }
+  s.at(west);
   s.slab(l, r, rakeEnd, rear, upper, 4, "#8b4e32");
   s.zone(l, r, rakeEnd, rear, upper, "演出厅 · 后排   左右边廊可往观海露台");
   s.wall(cx, rear + 0.1, half * 2, 0.2, y, top, panel);
@@ -151,35 +160,30 @@ function side(s: Site, sign: number) {
   for (const z of [6.62, 17.2, 26.79]) {
     s.column(x + sign * 0.064, z, 0.354, upper, top - 0.31, "#ae7448", false);
   }
-  // The trim covers the slab edge, with two horizontal brass rails above.
+  // In the empty-house views the high timber skirt screens the gallery
+  // chairs. A slender rail above the coping stays below a seated sightline.
   const a = back + 0.24,
     b = rakeEnd;
   s.slab(Math.min(ix, x), Math.max(ix, x), a, b, upper, 4, "#986039", 0.2);
   s.zone(Math.min(ix, x), Math.max(ix, x), a, b, upper, "演出厅 · 上层边廊   向后走到过道");
   const w = b - a;
-  s.wall(ix, (a + b) / 2, 0.12, w, upper - 0.245, upper + 0.441, "#a96236");
-  s.box(ix, (a + b) / 2, 0.148, w, upper + 0.433, upper + 0.503, walnut);
-  for (const h of [0.689, 0.959])
-    s.box(ix, (a + b) / 2, 0.043, w, upper + h, upper + h + 0.048, "#a88452");
+  s.wall(ix, (a + b) / 2, 0.12, w, upper - 0.245, upper + 0.858, panel);
+  s.box(ix, (a + b) / 2, 0.148, w, upper + 0.858, upper + 0.898, walnut);
+  s.box(ix, (a + b) / 2, 0.043, w, upper + 1.006, upper + 1.038, "#a88452");
+  for (let z = a + 0.2; z < b; z += 0.412) {
+    s.box(ix - sign * 0.061, z, 0.022, 0.017, upper - 0.245, upper + 0.858, walnut);
+  }
   for (let j = 0; j <= 18; j++)
-    s.box(ix, a + (w * j) / 18, 0.041, 0.041, upper + 0.47, upper + 0.984, "#745231");
-  s.block(ix, (a + b) / 2, 0.135, w, upper + 0.436, upper + 1.05);
+    s.box(ix, a + (w * j) / 18, 0.032, 0.032, upper + 0.89, upper + 1.022, "#745231");
+  s.block(ix, (a + b) / 2, 0.135, w, upper + 0.858, upper + 1.05);
   s.wall((ix + x) / 2, a, 0.02 + half - galleryEdge, 0.102, upper, upper + 1.02, panel);
   // Fill the enclosed return beneath the high gallery. It tapers with the
   // shrinking side blocks, keeping the last stair at full usable width.
-  for (let j = 0; j < 6; j++) {
-    const lo = rakeStart + course * 2 * (j + 5),
-      hi = j === 5 ? rakeEnd : lo + course * 2;
-    const dx = Math.max(7.49, 8.55 - 0.31 * j);
-    s.wall(
-      cx + (sign * (half + dx)) / 2,
-      (lo + hi) / 2,
-      half - dx,
-      hi - lo,
-      y,
-      upper - 0.023,
-      panel,
-    );
+  for (const [lo, hi, dx] of wingReturns) {
+    s.wall(cx + (sign * (half + dx)) / 2, (lo + hi) / 2, half - dx, hi - lo, y, upper, panel);
+    for (let z = lo + 0.167; z < hi - 0.02; z += 0.412) {
+      s.box(cx + sign * (dx - 0.012), z, 0.036, 0.026, apron, upper, walnut);
+    }
   }
 }
 

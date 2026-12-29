@@ -25,6 +25,21 @@ export const rakeStart = 18.5;
 export const course = 0.46;
 export const rakeEnd = rakeStart + 24 * course;
 export const seatOffset = -0.126;
+export const galleryEdge = 8.27;
+// 426 / 两翼座席复核. The rear view establishes the direction of the fan,
+// not an exact angle. Pivot each bench at the lit aisle, including its tread.
+const fan = Math.PI / 10;
+export const wingFront = -0.54;
+export const wingBack = 0.24;
+export const footWidth = 0.05;
+// Inside of the woodwork below the side galleries. Leave the entrances clear.
+export const wingReturns = [
+  [16.48, 21.8, 9.03],
+  [21.8, 22.98, 8.76],
+  [22.98, 24.04, 8.52],
+  [24.04, 25.1, 8.27],
+  [25.1, rakeEnd, 7.49],
+] as const;
 
 const mainFloor = base + level(1) + 0.6;
 const upperFloor = base + level(2);
@@ -85,9 +100,12 @@ for (const [r, n] of centreRows.entries()) {
   addRow("main", "centre", r + 1, frame(west, houseCentre, z), rowY, n, seatPitch);
   const side = sideRows[r];
   if (side) {
-    const dx = aisleOffset(r) + 0.776 + (side * seatPitch) / 2;
-    addRow("main", "left", r + 1, frame(west, houseCentre - dx, z), rowY, side, seatPitch);
-    addRow("main", "right", r + 1, frame(west, houseCentre + dx, z), rowY, side, seatPitch);
+    const inside = aisleOffset(r) + 0.71;
+    for (const sign of [-1, 1]) {
+      const edge = frame(west, houseCentre + sign * inside, z - 0.052, sign * fan);
+      const axes = frame(edge, (sign * side * seatPitch) / 2, 0);
+      addRow("main", sign < 0 ? "left" : "right", r + 1, axes, rowY, side, seatPitch);
+    }
   }
 }
 addRow(
@@ -114,6 +132,19 @@ for (let r = 0; r < 8; r++) {
 
 export const chairRows: readonly Row[] = rows;
 export const chairs: readonly Chair[] = rows.flatMap((row) => row.seats);
+export const wings = rows
+  .filter(({ seats }) => {
+    const section = seats[0]!.section;
+    return section === "left" || section === "right";
+  })
+  .map((row) => {
+    // The last arm support is centred at the edge of the row. Support the
+    // entire foot on the wall side without encroaching on the lit aisle.
+    const half = (row.seats.length * row.pitch) / 2;
+    const lip = footWidth / 2 + 0.005;
+    const left = row.seats[0]!.section === "left";
+    return { ...row, start: left ? -half - lip : -half, end: left ? half : half + lip };
+  });
 
 function local(axes: Frame, x: number, z: number) {
   const dx = x - axes.x,
@@ -133,15 +164,19 @@ export function hallAt(x: number, y: number, z: number): Chair["hall"] | undefin
   const main = local(west, x, z);
   if (Math.abs(main.x - houseCentre) < 10.05 && main.z > 5.32 && main.z < 32.58) {
     const side = Math.abs(main.x - houseCentre);
-    if (main.z >= rakeEnd || (side > 8.27 && main.z > 5.56 && atHeight(y, upperFloor))) {
+    if (main.z >= rakeEnd || (side > galleryEdge && main.z > 5.56 && atHeight(y, upperFloor))) {
       return atHeight(y, upperFloor) ? "main" : undefined;
+    }
+    if (wingReturns.some(([lo, hi, dx]) => main.z >= lo && main.z < hi && side >= dx)) return;
+    if (side > 4.8) {
+      for (const row of wings) {
+        const p = local(row.axes, x, z);
+        if (p.x >= row.start && p.x <= row.end && p.z >= wingFront && p.z <= wingBack)
+          return atHeight(y, row.y) ? "main" : undefined;
+      }
     }
     let floor = mainFloor;
     if (main.z >= rakeStart) {
-      const blockedReturn = Math.floor((main.z - rakeStart) / (2 * course)) - 5;
-      if (blockedReturn >= 0 && side >= Math.max(7.49, 8.55 - 0.31 * Math.min(5, blockedReturn))) {
-        return;
-      }
       const step = Math.min(24, Math.max(1, Math.ceil((main.z - rakeStart + 1e-7) / course)));
       floor += 0.135 * step;
     } else if (main.z < 6.95 && side < 7.4) {
@@ -168,9 +203,16 @@ const byHall: Record<Chair["hall"], readonly Chair[]> = {
 
 export function nearestChair(hall: Chair["hall"], x: number, y: number, z: number): Chair {
   const available = byHall[hall];
+  // The stage and the galleries overlap in plan. A straight-line search from
+  // the piano used to reach through the floor, skipping all the stalls.
+  // Both side galleries and the back landing meet at the same height.
+  // Do not discard a closer seat just because the player crossed the join.
+  const upstairs = hall === "main" && atHeight(y, upperFloor);
   let closest = available[0]!;
   let distance = Infinity;
   for (const chair of available) {
+    if (!upstairs && (chair.section === "gallery-left" || chair.section === "gallery-right"))
+      continue;
     const squared = (x - chair.x) ** 2 + (y - chair.y) ** 2 + (z - chair.z) ** 2;
     // Equal distances keep the first entry in the stable row/number order.
     if (squared < distance - 1e-9) {
