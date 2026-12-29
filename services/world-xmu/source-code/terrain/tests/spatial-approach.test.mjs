@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { contact, inTrack, views } from "./spatial-approach-probe.mjs";
+import { groundProfile } from "../spatial/ground-profile.mjs";
+import { approachProfile, contact, inTrack, views } from "./spatial-approach-probe.mjs";
 import spec from "../../../test/dataset/321-海韵北区田径场/07-测试用例/公寓坡口与场边宽阶.json";
 import track from "../../../test/dataset/321-海韵北区田径场/地点.json";
 import recreation from "../../../data/osm/recreation.json";
@@ -10,6 +11,77 @@ import { terrainHeight } from "../../frontend-web-ux/src/pages/home/relief";
 import { trackSteps } from "../../frontend-web-ux/src/pages/home/track-approach";
 
 const distance = ([x, z], [a, b]) => Math.hypot(x - a, z - b);
+
+test("断面保留对角线拐点，折线反向后最陡升降互换", () => {
+  const sample = (x, z) => Math.max(0, x + z - 1);
+  const a = [0, 0.25],
+    b = [1, 0.25];
+  const f = groundProfile(a, b, sample, { cellM: 1 });
+  const r = groundProfile(b, a, sample, { cellM: 1 });
+  expect(f.count).toBe(3);
+  expect(f.maxGrade).toEqual({ fromM: 0.75, toM: 1, grade: 1 });
+  expect(r.minGrade).toEqual({ fromM: 0, toM: 0.25, grade: -1 });
+  expect(f.deltaM).toBe(-r.deltaM);
+  expect(f.maxResidualM).toBe(0);
+  const coarse = groundProfile(a, b, sample, { stepM: 1 });
+  expect(coarse.count).toBe(2);
+  expect(coarse.maxResidualM).toBe(0.1875);
+  expect(groundProfile(a, b, sample, { stepM: 0.3 }).end.xz).toEqual(b);
+});
+
+test("经过重复网格顶点时只计一次，沿格边和对角线也能反算", () => {
+  const h = (x, z) => x - 2 * z;
+  for (const [a, b, n] of [
+    [[-1, -1], [1, 1], 5],
+    [[-1, 1], [1, -1], 3],
+    [[0, -1], [0, 1], 3],
+    [[-1, 0], [1, 0], 3],
+  ]) {
+    for (const [p, q] of [
+      [a, b],
+      [b, a],
+    ]) {
+      const r = groundProfile(p, q, h, { cellM: 1 });
+      expect(r.count).toBe(n);
+      expect(r.deltaM).toBe(h(...q) - h(...p));
+      expect(r.minGrade.grade).toBeCloseTo(r.maxGrade.grade, 10);
+      expect(r.maxResidualM).toBeLessThan(1e-12);
+    }
+  }
+});
+
+test("断面不接收空坐标、缺值、退化区间或非法分辨率", () => {
+  for (const [a, b, option] of [
+    [[null, 0], [1, 0], { cellM: 1 }],
+    [[0, 0], [0, 0], { cellM: 1 }],
+    [[0, 0], [1, 0], { stepM: 0 }],
+    [[0, 0], [1, 0], { cellM: Infinity }],
+    [[0, 0], [1, 0], { stepM: 1e-9 }],
+  ])
+    expect(() => groundProfile(a, b, () => 0, option)).toThrow();
+  expect(() => groundProfile([0, 0], [1, 0], (x) => (x === 0.5 ? null : 0), { stepM: 1 })).toThrow(
+    "Missing",
+  );
+});
+
+test("在同一条完整投影路段比较两种间隔和三角面，避免把裁切点当作同位", () => {
+  const { way, nodes, fullCutXZ, gameCutXZ, clipOffsetM, current } = approachProfile();
+  expect(way).toBe(479151598);
+  expect(nodes).toEqual([4723005358, 4723005357]);
+  expect(gameCutXZ[0]).toBe(fullCutXZ[0]);
+  expect(clipOffsetM).toBeCloseTo(0.0445783, 6);
+  const [mesh, regular, fine] = current;
+  expect(mesh.end.xz).toEqual(context.junction.fullXZ);
+  expect(mesh.end.y).toBeLessThan(mesh.start.y);
+  expect(mesh.maxResidualM).toBeLessThan(1e-7);
+  expect(regular.spacingM).toBe(1);
+  expect(fine.spacingM).toBe(0.2);
+  for (const profile of [regular, fine]) {
+    expect(profile.count).toBe(Math.ceil(mesh.lengthM / profile.spacingM) + 1);
+    expect(profile.deltaM).toBe(mesh.deltaM);
+    expect(profile.minGrade.grade).toBeGreaterThanOrEqual(mesh.minGrade.grade - 1e-9);
+  }
+});
 
 test("运动场局部轴与运动地块方向相符，站位和目标都可以反算", () => {
   const [a, b, , , o] = recreation.sports_centre.w1587334089.outer[0];

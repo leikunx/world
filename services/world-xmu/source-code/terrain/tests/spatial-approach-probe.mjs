@@ -6,7 +6,11 @@ import recreation from "../../../data/osm/recreation.json";
 import { inside } from "../../frontend-web-ux/src/pages/home/geography";
 import { sportsPoint, sportsLocal } from "../../frontend-web-ux/src/pages/home/sports-coordinates";
 import { haiyunApproach } from "../../frontend-web-ux/src/pages/home/haiyun-tour";
-import { terrainHeight } from "../../frontend-web-ux/src/pages/home/relief";
+import { grid, gridHeight, road, terrainHeight } from "../../frontend-web-ux/src/pages/home/relief";
+import { sportsEdgeStep } from "../../frontend-web-ux/src/pages/home/sports-edge";
+import { groundProfile } from "../spatial/ground-profile.mjs";
+import context from "../../../data/survey/spatial/haiyun-context.json";
+import osm from "../../../data/osm/siming.json";
 
 const decimals = (v) => +v.toFixed(6);
 const track = recreation.track.r20294581;
@@ -47,6 +51,38 @@ export function views() {
 
 export function inTrack([x, z]) {
   return inside(track.outer[0], x, z) && !inside(track.inner[0], x, z);
+}
+
+// Follow the final segment of the full exported road, from the X cut to the junction.
+// The clipped client line and the full export round their vertices independently.
+export function approachProfile() {
+  const ref = context.junction.ways.find((v) => v.way === 479151598);
+  const full = osm.roads.find(([id]) => id === ref.way)[3];
+  const a = full.at(-2),
+    b = full.at(-1);
+  const [x, z] = road(ref.way).at(-1);
+  const t = (x - a[0]) / (b[0] - a[0]);
+  if (
+    !(t > 0 && t < 1) ||
+    ref.rawNodes.at(-1) !== context.junction.node ||
+    b[0] !== context.junction.fullXZ[0] ||
+    b[1] !== context.junction.fullXZ[1]
+  )
+    throw Error("Recheck the road cut and endpoint");
+  if (![grid.x, grid.z, grid.step].every((n) => Number.isInteger(n / sportsEdgeStep)))
+    throw Error("Grid no longer aligns with the edge mesh");
+  const cut = [x, a[1] + t * (b[1] - a[1])];
+  return {
+    way: ref.way,
+    nodes: ref.rawNodes.slice(-2),
+    gameCutXZ: [x, z],
+    fullCutXZ: cut,
+    clipOffsetM: Math.abs(cut[1] - z),
+    baseGridY: [gridHeight(...cut), gridHeight(...b)],
+    current: [{ cellM: sportsEdgeStep }, { stepM: 1 }, { stepM: 0.2 }].map((sampling) =>
+      groundProfile(cut, b, terrainHeight, sampling),
+    ),
+  };
 }
 
 function foot(game, x, z) {
@@ -162,6 +198,7 @@ if (import.meta.main) {
     frame: "SIM-1",
     unit: "game m",
     fieldMeasurement: false,
+    roadProfile: approachProfile(),
     details: [await probe(false), await probe(true)],
   };
   console.log(JSON.stringify(result, null, 2));
