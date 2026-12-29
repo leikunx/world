@@ -1,6 +1,7 @@
 import { staticRays } from "./camera-occlusion";
 import { expect, test } from "bun:test";
-import { CanvasTexture, MeshLambertMaterial, Raycaster, Scene, Vector3 } from "three";
+import { CanvasTexture, MathUtils, MeshLambertMaterial, Raycaster, Scene, Vector3 } from "three";
+import survey from "../../../data/survey/terrain/ground.json" with { type: "json" };
 import { Campus } from "../src/pages/home/campus";
 import { Game, distance, type Point } from "../src/pages/home/game";
 import { map } from "../src/pages/home/geography";
@@ -8,6 +9,7 @@ import { GradedPaving } from "../src/pages/home/graded-paving";
 import { gradeTiles } from "../src/pages/home/grades";
 import { haiyunSports } from "../src/pages/home/haiyun-sports";
 import { sportsPoint } from "../src/pages/home/haiyun-sports-grade";
+import { unpack } from "../src/pages/home/heightmap";
 import { perimeter } from "../src/pages/home/perimeter";
 import { grid, gridHeight, terrainHeight } from "../src/pages/home/relief";
 import { walkClear } from "../src/pages/home/walking-route";
@@ -39,6 +41,29 @@ test("the refined verge keeps the drive centre, sports levels and existing 318 s
   }
 });
 
+// gridHeight already includes the sports grading. Use the untouched source
+// grid, with a separate plane equation for the two halves of each survey cell.
+function ungradedSurvey() {
+  const heights = unpack(survey.cm);
+  const { x, z, step, cols } = survey.grid;
+  const stride = cols + 1;
+  return (worldX: number, worldZ: number) => {
+    const column = (worldX - x) / step,
+      row = (worldZ - z) / step;
+    const i = Math.floor(column),
+      j = Math.floor(row),
+      k = j * stride + i;
+    const u = column - i,
+      v = row - j;
+    const nw = heights[k]!,
+      ne = heights[k + 1]!,
+      sw = heights[k + stride]!,
+      se = heights[k + stride + 1]!;
+    // Start on the NW face and change slope only beyond its NE–SW edge.
+    return nw + u * (ne - nw) + v * (sw - nw) + Math.max(0, u + v - 1) * (nw + se - ne - sw);
+  };
+}
+
 function normalChanges(sample: typeof terrainHeight, start: number, end: number) {
   const changes: number[] = [];
   const prev = new Vector3(),
@@ -54,18 +79,26 @@ function normalChanges(sample: typeof terrainHeight, start: number, end: number)
     }
   }
   changes.sort((a, b) => a - b);
-  return changes[Math.floor(changes.length * 0.95)]!;
+  return { p95: changes[Math.floor(changes.length * 0.95)]!, peak: changes.at(-1)! };
 }
 
-test("the dominant bank facets along both court and track are smoother", () => {
+test("the court and track verge smooths the source facets without folds at the joins", () => {
+  const original = ungradedSurvey();
   for (const [start, end] of [
     [100, 175],
     [198, 248],
     [249, 300],
-  ] as const)
-    expect(normalChanges(terrainHeight, start, end)).toBeLessThan(
-      normalChanges(gridHeight, start, end) * 0.65,
-    );
+  ] as const) {
+    const reference = normalChanges(original, start, end);
+    const surface = normalChanges(terrainHeight, start, end);
+    expect(reference.p95).toBeGreaterThan(0);
+    expect(surface.p95).toBeLessThan(reference.p95 * 0.65);
+  }
+  // Include the joins at v=175–198 and v=248–249 in one continuous scan.
+  // A single broken seam can escape the three percentile comparisons.
+  const continuous = normalChanges(terrainHeight, 100, 300);
+  expect(MathUtils.radToDeg(continuous.p95)).toBeLessThan(8);
+  expect(MathUtils.radToDeg(continuous.peak)).toBeLessThan(27);
 });
 
 function rayHeights(scene: Scene) {
