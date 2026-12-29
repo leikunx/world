@@ -1,0 +1,169 @@
+{
+  "version": "1.0.0",
+  "frame": "SIM-1",
+  "source": {
+    "raw": "data/osm/raw/siming.osm",
+    "sha256": "33ed2d215b2b2dad52c1208b9d02a9e365f50788dffe6567e6ebb1ae98286d0b",
+    "retrievedAtUTC": "2026-12-21T03:17:36+00:00",
+    "license": "© OpenStreetMap contributors, https://www.openstreetmap.org/copyright (ODbL 1.0)",
+    "licenseURL": "https://opendatacommons.org/licenses/odbl/1-0/"
+  },
+  "field": {
+    "surveyed": false,
+    "horizontalErrorM": null,
+    "verticalErrorM": null,
+    "deckElevationM": null,
+    "clearanceM": null,
+    "stairDimensions": null
+  },
+  "bridge": {
+    "way": 300926349,
+    "rawNodes": [3050294961, 3050294963, 3050294959, 3050294962, 3050294958, 3050294960],
+    "rawTags": {
+      "bridge": "yes",
+      "highway": "footway",
+      "layer": "1"
+    },
+    "gameWidthM": 2.4,
+    "gameLayer": 1,
+    "rawPlanM": 214.3864
+  },
+  "vertices": [
+    {
+      "node": 3050294961,
+      "lonLat": [118.088281, 24.4407433],
+      "gameXZ": [-1188.2, -414.6],
+      "offsetM": 0.01322
+    },
+    {
+      "node": 3050294963,
+      "lonLat": [118.0883537, 24.4412706],
+      "gameXZ": [-1180.8, -473.0],
+      "offsetM": 0.02174
+    },
+    {
+      "node": 3050294959,
+      "lonLat": [118.0883301, 24.4410926],
+      "gameXZ": [-1183.2, -453.3],
+      "offsetM": 0.01173
+    },
+    {
+      "node": 3050294962,
+      "lonLat": [118.0885875, 24.4410739],
+      "gameXZ": [-1157.1, -451.2],
+      "offsetM": 0.0285
+    },
+    {
+      "node": 3050294958,
+      "lonLat": [118.088634, 24.4414384],
+      "gameXZ": [-1152.4, -491.6],
+      "offsetM": 0.00309
+    },
+    {
+      "node": 3050294960,
+      "lonLat": [118.0885565, 24.440821],
+      "gameXZ": [-1160.3, -423.2],
+      "offsetM": 0.04572
+    },
+    {
+      "node": 5336455441,
+      "lonLat": [118.0882741, 24.4406974],
+      "gameXZ": [-1188.9, -409.5],
+      "offsetM": 0.02642
+    },
+    {
+      "node": 4663120218,
+      "lonLat": [118.0884499, 24.4413516],
+      "gameXZ": [-1171.1, -482.0],
+      "offsetM": 0.03914
+    },
+    {
+      "node": 1941112403,
+      "lonLat": [118.0884323, 24.4406785],
+      "gameXZ": [-1172.8, -407.4],
+      "offsetM": 0.05789
+    },
+    {
+      "node": 5336455442,
+      "lonLat": [118.0885439, 24.4415814],
+      "gameXZ": [-1161.5, -507.4],
+      "offsetM": 0.0494
+    }
+  ],
+  "stairs": [
+    {
+      "way": 552775542,
+      "rawNodes": [3050294961, 5336455441],
+      "rawTags": {
+        "highway": "steps",
+        "incline": "down"
+      },
+      "low": 5336455441,
+      "high": 3050294961,
+      "streetWays": [183695166],
+      "gameLayer": 0,
+      "rawPlanM": 5.1318
+    },
+    {
+      "way": 552775544,
+      "rawNodes": [3050294963, 4663120218],
+      "rawTags": {
+        "highway": "steps",
+        "incline": "down"
+      },
+      "low": 4663120218,
+      "high": 3050294963,
+      "streetWays": [551716657],
+      "gameLayer": 0,
+      "rawPlanM": 13.2523
+    },
+    {
+      "way": 552775546,
+      "rawNodes": [1941112403, 3050294960],
+      "rawTags": {
+        "highway": "steps",
+        "incline": "up"
+      },
+      "low": 1941112403,
+      "high": 3050294960,
+      "streetWays": [183695166, 436816941],
+      "gameLayer": 0,
+      "rawPlanM": 20.1913
+    },
+    {
+      "way": 552775548,
+      "rawNodes": [3050294958, 5336455442],
+      "rawTags": {
+        "highway": "steps",
+        "incline": "down"
+      },
+      "low": 5336455442,
+      "high": 3050294958,
+      "streetWays": [436816941],
+      "gameLayer": 0,
+      "rawPlanM": 18.2843
+    }
+  ],
+  "below": [
+    {
+      "way": 551716657,
+      "rawSegment": [4663120218, 4663120601],
+      "rawLayer": null,
+      "projectedXZ": [-1174.3147, -452.5903],
+      "gameSegmentIndex": 2,
+      "gameLayer": 0,
+      "gameXZ": [-1174.2662, -452.5812],
+      "offsetM": 0.04936
+    },
+    {
+      "way": 436816941,
+      "rawSegment": [1941112403, 1223211091],
+      "rawLayer": null,
+      "projectedXZ": [-1167.9184, -452.0827],
+      "gameSegmentIndex": 2,
+      "gameLayer": 0,
+      "gameXZ": [-1167.9207, -452.0706],
+      "offsetM": 0.01228
+    }
+  ]
+}

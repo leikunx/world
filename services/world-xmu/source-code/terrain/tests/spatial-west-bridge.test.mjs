@@ -3,6 +3,28 @@ import { approaches, scene, crossing, layered, landing, inspect } from "./spatia
 import { road } from "../../frontend-web-ux/src/pages/home/relief";
 import { distanceToSegment } from "../../frontend-web-ux/src/pages/home/geography";
 import streets from "../../../data/survey/spatial/streets.json";
+import original from "../../../data/survey/spatial/west-bridge.json";
+
+test("原件升降方向与游戏两端对应，主跨平面交点不共用桥节点", () => {
+  const refs = new Map(original.vertices.map((r) => [r.node, r.gameXZ]));
+  const span = original.bridge;
+  expect(span.rawNodes.map((n) => refs.get(n))).toEqual(road(span.way));
+  for (const arm of approaches(scene(false))) {
+    const row = original.stairs.find((s) => s.way === arm.way);
+    expect(row.rawNodes.map((n) => refs.get(n))).toEqual(road(arm.way));
+    expect(refs.get(row.low)).toEqual(arm.street);
+    expect(refs.get(row.high)).toEqual(arm.tip);
+  }
+  for (const row of original.below) {
+    expect(row.rawSegment.some((n) => span.rawNodes.includes(n))).toBe(false);
+    const line = road(row.way);
+    const p = crossing(line);
+    expect(p.map((v) => +v.toFixed(4))).toEqual(row.gameXZ);
+    expect(
+      distanceToSegment(...p, line[row.gameSegmentIndex], line[row.gameSegmentIndex + 1]),
+    ).toBeLessThan(1e-7);
+  }
+});
 
 test("梯路两端分别核回街道节点和桥臂，观测机位不可当作接桥点", () => {
   const arms = approaches(scene(false));

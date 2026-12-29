@@ -30,6 +30,19 @@ bun --no-env-file test ./source-code/terrain/tests/spatial-street-views.test.mjs
 
 ## 西村天桥的接地与分层
 
+### 原始梯路与桥下交点
+
+[桥梯核对表](../data/survey/spatial/west-bridge.json)与[街道表](../data/survey/spatial/streets.json)共用同一 OSM 快照和 SIM-1 变换。独立登记桥面，街道表仍为 24 路。原件 w300926349 按西南、西北、西侧接点、东侧接点、东北、东南的顺序记录。按原序复投累计 214.3864 米，其中两侧有折返。勿将整条折线长度当作一次过桥里程。
+
+梯路按原件节点顺序读 `incline`。东南 w552775546 为 up，另三条为 down。按低端到高端统一方向后，四处高端各与桥面共用一个节点。低端中西南接生活街，西北接 w551716657，东北接 w436816941，东南同时接后者和生活街 w183695166。地图只给相对升降。实际落脚处另查游戏支撑面。
+
+| 桥下路与原段节点                      | 原件复投交点 X,Z      | 游戏折线交点 X,Z      | 两点平距 |
+| ------------------------------------- | --------------------- | --------------------- | -------: |
+| w551716657，n4663120218 → n4663120601 | −1174.3147, −452.5903 | −1174.2662, −452.5812 |  0.04936 |
+| w436816941，n1941112403 → n1223211091 | −1167.9184, −452.0827 | −1167.9207, −452.0706 |  0.01228 |
+
+从整份原件检索与主跨 n3050294959 → n3050294962 内部严格相交的 highway 线段，排除触端和共线。只命中上表两条，均不与桥面共点。原件桥面标 `layer=1`，两条桥下路都缺该标签，`rawLayer` 保留空值。游戏路表另记为 0。表内平距由未舍入交点计算。桥和四梯共 10 个节点，复投和游戏顶点最大平距 0.05789 米，含取整影响。现场净空、梯段尺寸、标高和误差未知。
+
 ### 延伸梯段后的现状
 
 [64e0a6c51](https://github.com/leikunx/world/commit/64e0a6c512aa13017944be88d411ce150a65cd8e) 把四臂改为分段楼梯。用[装配后的支撑面](../source-code/frontend-web-ux/src/pages/home/west-village-bridge.ts)查入口。以原地图接桥端为零点，沿桥臂向外查 −2 到 24，每 0.2 查询一次，须命中唯一入口板。再从板的两个横向边中点取远离主跨的一端，核对轴线、支撑高度和入口标记。板长均为 1.05。以下均为 SIM-1 游戏米。延伸量、步高和位置出自模型，现场误差未知。
@@ -66,6 +79,8 @@ bun --no-env-file test ./source-code/terrain/tests/spatial-street-views.test.mjs
 [旧版程序](https://github.com/leikunx/world/blob/2c9b64881/services/world-xmu/source-code/terrain/tests/spatial-west-bridge.mjs)只加载单桥。以下为[新版程序](../source-code/terrain/tests/spatial-west-bridge.mjs)，按装配入口复测。检查限定在当前直线桥臂与入口搜索范围内。遇到转弯、入口拆分或超出范围时需重新核对。
 
 ```sh
+python3 -B source-code/terrain/spatial/west_bridge.py
+python3 -B source-code/terrain/tests/spatial-west-bridge.py
 bun --no-env-file source-code/terrain/tests/spatial-west-bridge.mjs
 bun --no-env-file test ./source-code/terrain/tests/spatial-west-bridge.test.mjs ./source-code/frontend-web-ux/tests/bridge-decks.test.ts ./source-code/frontend-web-ux/tests/west-village-bridge.test.ts
 ```
