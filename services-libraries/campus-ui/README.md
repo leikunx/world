@@ -248,3 +248,21 @@ addSize(2, "Full");
 ```
 
 The button applies its value synchronously before calling `showSettings`. Selecting the current value still applies it. A thrown error stops the redraw. Keep labels, persistence and model changes in the host.
+
+## Time a guided tour
+
+```ts
+import { TourTimeline } from "@libraries/campus-ui/tour-clock";
+
+class TourClock extends TourTimeline {
+  protected readonly durationMs = 90_000;
+}
+
+const clock = new TourClock();
+clock.resume(performance.now());
+const progress = clock.advance(performance.now());
+```
+
+Set a positive duration in milliseconds. Pass animation frame timestamps from the same time origin to `advance` and draw the returned fraction. Stop scheduling frames on pause or when the fraction reaches 1. On resume, pass the current time to `resume` before drawing again. A frame queued before that time keeps the paused position.
+
+Use `reset` to clear progress and `resume` to set the start time for the next route. Keep route selection, camera samples and any skip controls in the service. A subclass that adjusts `elapsed` for a skip should call `resume` at the skip timestamp.

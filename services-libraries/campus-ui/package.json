@@ -19,7 +19,8 @@
     "./responsive.css": "./src/responsive.css",
     "./postcards": "./src/postcards.ts",
     "./radar": "./src/radar.ts",
-    "./choices": "./src/choices.ts"
+    "./choices": "./src/choices.ts",
+    "./tour-clock": "./src/tour-clock.ts"
   },
   "files": [
     "src"
