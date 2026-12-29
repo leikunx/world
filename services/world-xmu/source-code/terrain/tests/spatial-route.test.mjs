@@ -8,11 +8,12 @@ import field from "../../../not-code/思明坡梯实景/海韵来源.json";
 import buildings from "../../../not-code/思明坡梯实景/海韵楼号来源.json";
 
 test("海韵影像逐项匹配原页、发布日期和实际出帧，定位秒不能替代画面秒", () => {
-  const videos = evidence.sources.filter((s) => s.kind === "observation");
-  expect(videos.map((s) => s.id)).toEqual(["v1", "v2", "v11"]);
+  const clips = evidence.sources.filter((s) => s.kind === "observation");
+  expect(new Set(clips.map((s) => s.path)).size).toBe(3);
+  const seen = new Set();
   const indexes = [...field.来源, ...buildings.来源];
-  for (const video of videos) {
-    const rows = indexes.filter((row) => row.编号 === video.id.toUpperCase());
+  for (const video of clips) {
+    const rows = indexes.filter((row) => row.编号 === video.id.split("-")[0].toUpperCase());
     expect(rows.length).toBeGreaterThan(0);
     const frames = new Set();
     for (const row of rows) {
@@ -24,15 +25,29 @@ test("海韵影像逐项匹配原页、发布日期和实际出帧，定位秒�
     }
     const cited = video.locator.match(/\d+\.\d+/g) ?? [];
     expect(cited.length).toBeGreaterThan(0);
-    expect(new Set(cited).size).toBe(cited.length);
-    for (const t of cited) expect(frames.has(t), video.id + " @ " + t).toBe(true);
-    if (video.id === "v2") {
-      expect(cited).toEqual(expect.arrayContaining(["563.076", "564.010", "820.243", "827.476"]));
+    for (const t of cited) {
+      const frame = video.path + " @ " + t;
+      expect(frames.has(t), frame).toBe(true);
+      expect(seen.has(frame), frame).toBe(false);
+      seen.add(frame);
     }
   }
   expect(field.路线.终点).toBe(evidence.requirement.toPlace);
   expect(field.路线.现场总级数).toBeNull();
   expect(field.路线.坡脚相对平台高差米).toBeNull();
+});
+
+test("同片楼间辨向片段仅用于 HY1，不跨切镜给场边阶梯定数", () => {
+  const verifyClip = (id, marks, targets) => {
+    const clip = evidence.sources.find((s) => s.id === id);
+    expect(clip.locator.match(/\d+\.\d+/g)).toEqual(expect.arrayContaining(marks));
+    expect(evidence.edges.filter((e) => e.basis.includes(id)).map((e) => e.id)).toEqual(targets);
+  };
+  verifyClip("v1-dining", ["7.200", "7.833", "9.400", "9.833", "9.867"], ["HY1"]);
+  verifyClip("v2-turn", ["563.076", "564.010"], ["HY1"]);
+  verifyClip("v1", ["22.767", "22.800", "22.833"], ["HY1", "HY2", "track"]);
+  verifyClip("v2", ["820.243", "827.476"], ["HY1", "crossing", "HY2", "track"]);
+  expect(evidence.edges.find((e) => e.id === "HY2").steps).toBeNull();
 });
 
 test("实景只支持次序和可见属性，真实几何、开放及实走仍待核", () => {
