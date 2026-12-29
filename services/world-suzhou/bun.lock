@@ -132,7 +132,7 @@
 
     "@img/sharp-win32-x64": ["@img/sharp-win32-x64@0.34.5", "https://ms-feed-25.pkgs.visualstudio.com/1es-public/_packaging/npm-public/npm/registry/@img/sharp-win32-x64/-/sharp-win32-x64-0.34.5.tgz", { "os": "win32", "cpu": "x64" }, "sha1-qB/7AOaSZ80KHWJurtuKhDCysvg="],
 
-    "@libraries/city-runtime": ["@libraries/city-runtime@file:../../services-libraries/city-runtime", {}],
+    "@libraries/city-runtime": ["@libraries/city-runtime@file:../../services-libraries/city-runtime", { "peerDependencies": { "three": "0.187.0" } }],
 
     "@libraries/development-automation": ["@libraries/development-automation@file:../../services-libraries/development-automation", {}],
 

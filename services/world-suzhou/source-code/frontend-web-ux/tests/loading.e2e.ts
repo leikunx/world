@@ -147,6 +147,9 @@ test("cold canal loads nearby furniture only after play and craft, repeat uses t
   const playable = await begin(page);
   await furnished(page);
   const cold = await timings(page);
+  const mesh = cold.filter((r) => /^mesh-[\w-]{8}\.js$/.test(r.file));
+  expect(mesh).toHaveLength(1);
+  expect(cold.some((r) => r.file.startsWith("planar-"))).toBe(false);
   const base = cold.find((r) => r.file.startsWith("riverside-"))!;
   expect(base.start).toBeGreaterThanOrEqual(playable);
   expect(base.transfer).toBeGreaterThan(0);
@@ -168,7 +171,12 @@ test("cold canal loads nearby furniture only after play and craft, repeat uses t
   const repeatTime = await begin(page);
   await furnished(page);
   const repeat = await timings(page);
-  for (const row of [base, ...furniture, cold.find((r) => r.file.startsWith("street-"))!]) {
+  for (const row of [
+    mesh[0]!,
+    base,
+    ...furniture,
+    cold.find((r) => r.file.startsWith("street-"))!,
+  ]) {
     const cached = repeat.find((r) => r.file === row.file)!;
     expect(cached.transfer, row.file).toEqual(0);
     expect(cached.bytes).toEqual(row.bytes);

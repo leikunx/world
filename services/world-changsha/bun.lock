@@ -79,7 +79,7 @@
 
     "@gltf-transform/core": ["@gltf-transform/core@4.5.1", "https://ms-feed-25.pkgs.visualstudio.com/1es-public/_packaging/npm-public/npm/registry/@gltf-transform/core/-/core-4.5.1.tgz", { "dependencies": { "property-graph": "^4.1.0" } }, "sha512-OWgBYssKHKoXMIrMb2N20jXqWRnMP9HdtcTFQBEAJtz4P+OOxx5fozl5eAeK7nktIs5uDE/lu4NbkE5VCZaR9g=="],
 
-    "@libraries/city-runtime": ["@libraries/city-runtime@file:../../services-libraries/city-runtime", {}],
+    "@libraries/city-runtime": ["@libraries/city-runtime@file:../../services-libraries/city-runtime", { "peerDependencies": { "three": "0.187.0" } }],
 
     "@libraries/development-automation": ["@libraries/development-automation@file:../../services-libraries/development-automation", {}],
 

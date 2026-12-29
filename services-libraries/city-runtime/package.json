@@ -11,7 +11,9 @@
     "./sky-view": "./src/sky-view.ts",
     "./cockpit": "./src/cockpit.ts",
     "./cockpit.css": "./src/cockpit.css",
-    "./tests/sky-play": "./tests/sky-play.ts"
+    "./tests/sky-play": "./tests/sky-play.ts",
+    "./planar": "./src/planar.ts",
+    "./mesh": "./src/mesh.ts"
   },
   "files": [
     "src",
@@ -20,5 +22,8 @@
   ],
   "scripts": {
     "test": "bun test tests"
+  },
+  "peerDependencies": {
+    "three": "0.187.0"
   }
 }

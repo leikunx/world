@@ -22,5 +22,9 @@ test("park data, the island and the riverside keep independent groups", () => {
   expect(local("GLTFLoader.js")).toBe("geometry-reader");
   expect(local("atlas.ts")).toBeUndefined();
   expect(select("/other/park.ts", graph)).toBeUndefined();
+  const shared = (file: string) =>
+    select("/node_modules/@libraries/city-runtime/src/" + file, graph);
+  expect(shared("mesh.ts")).toBe("terrain");
+  expect(shared("planar.ts")).toBeUndefined();
   expect(scans).toBe(1);
 });

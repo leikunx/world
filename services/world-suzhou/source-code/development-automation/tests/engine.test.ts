@@ -22,5 +22,12 @@ test("keep the large roof out of the plaza and separate walking from the white p
   expect(local("GLTFLoader.js")).toBe("geometry-reader");
   expect(local("white.ts")).toBeUndefined();
   expect(select("/other/roofs.ts", graph)).toBeUndefined();
+  const shared = (file: string) =>
+    select("/node_modules/@libraries/city-runtime/src/" + file, graph);
+  expect(local("mesh.ts")).toBeUndefined();
+  expect(shared("mesh.ts")).toBeUndefined();
+  expect(select("/services-libraries/city-runtime/src/mesh.ts", graph)).toBeUndefined();
+  expect(select("/other/mesh.ts", graph)).toBeUndefined();
+  expect(shared("planar.ts")).toBeUndefined();
   expect(scans).toBe(1);
 });
