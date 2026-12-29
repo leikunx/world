@@ -183,3 +183,21 @@ export function safariXcrun(spawn: SpawnXcrun): Xcrun {
     return text.trim();
   };
 }
+
+// For XCTest suites that let the test target open the page and inherit diagnostics.
+export function xctestXcrun(
+  spawn: (
+    args: string[],
+    options: { stdout: Output; stderr: "inherit" },
+  ) => Pick<ReturnType<SpawnXcrun>, "stdout" | "exited">,
+): Xcrun {
+  return async (args, capture = false) => {
+    const child = spawn(args, { stdout: capture ? "pipe" : "inherit", stderr: "inherit" });
+    const [text, code] = await Promise.all([
+      child.stdout ? new Response(child.stdout).text() : "",
+      child.exited,
+    ]);
+    if (code) throw Error("Failed to run xcrun " + args[0] + " " + args[1]);
+    return text.trim();
+  };
+}

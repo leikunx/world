@@ -66,6 +66,18 @@ Register each locally started server immediately, before starting the next one. 
 
 Run `bun test tests/ios-simulator.test.ts` for the in-memory contract. It uses a fake executor and needs no Apple SDK.
 
+### Let the XCTest target open the page
+
+For suites like Changsha and Suzhou, import `xctestXcrun` from the same subpath. The adapter inherits stderr and captures stdout only on request. It reads the output and waits for exit concurrently. It adds no time limit. Keep the environment, temporary working directory, target and preview address in each service.
+
+```ts
+const run = xctestXcrun((args, options) =>
+  Bun.spawn(["xcrun", ...args], { cwd: work, env, ...options }),
+);
+```
+
+Use `bun test tests/ios-xctest.test.ts` for in-memory command checks.
+
 ### Capture Safari diagnostics
 
 If the suite uses ten-minute boot and XCTest limits and a 90-second Safari startup limit, import `safariXcrun` from the same subpath. Pass a launcher that owns the working directory and the service environment.
