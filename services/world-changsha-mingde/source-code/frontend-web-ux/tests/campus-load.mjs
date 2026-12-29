@@ -3,6 +3,7 @@
 // The compass must update from the rendered camera, including during a drag.
 // Use --routes for the URL checks or --zoom for an independent first zoom.
 import assert from "node:assert/strict";
+import { dragCampus } from "@libraries/development-automation/tests/campus-drag";
 import { chromium } from "@playwright/test";
 const viewer = {
   ready: "mingde-campus-interactive",
@@ -243,26 +244,7 @@ for (const phone of [false, true]) {
           visible: world.width > 250 && world.height > 250,
         };
       }, viewer);
-      const { x, y } = start;
-      const touch = async (type, x) =>
-        cdp.send("Input.dispatchTouchEvent", {
-          type,
-          touchPoints: type === "touchEnd" ? [] : [{ x, y, id: 1 }],
-        });
-      if (phone) await touch("touchStart", x);
-      else {
-        await page.mouse.move(x, y);
-        await page.mouse.down();
-      }
-      for (let i = 1; i <= 92; i++) {
-        const pos = x + Math.round(Math.sin(i / 13) * Math.min(140, x * 0.66));
-        if (phone) await touch("touchMove", pos);
-        else await page.mouse.move(pos, y);
-        if (i === 2)
-          await page.waitForFunction(() => window.trial.entered > 0, null, { timeout: 4500 });
-      }
-      if (phone) await touch("touchEnd", 0);
-      else await page.mouse.up();
+      await dragCampus(page, cdp, phone, start);
       const metrics = await page.evaluate(() => {
         const trial = window.trial;
         trial.stop = true;

@@ -233,6 +233,18 @@ For services with `index.html` and `white.html`, add `mapPageEntry("map-entry", 
 
 In development, `/map` and `/map.html` select `/index.html`. Both `/sky-view` and `/sky-view/` select `/white.html`. Query strings pass through unchanged. The middleware leaves other URLs alone and calls the next handler once. Keep the Rollup inputs, API proxy, production routes and any redirects in the service.
 
+## Exercise the first campus drag
+
+```js
+import { dragCampus } from "@libraries/development-automation/tests/campus-drag";
+
+await dragCampus(page, cdp, phone, start);
+```
+
+Use a fresh Playwright page with a CDP session for touch. Pass the canvas point `start` with `x` and `y` in CSS pixels. Before calling, start the site's frame sampler and set `window.trial.entered` to zero. Update it when the rendered compass first moves.
+
+The helper sends 92 steps. After step two it waits up to 4,500 ms for a positive entry time. An interrupted press or drag still attempts one release and reports the first error. Keep browser lifetime, selectors, sampling, performance limits and assertions in the service.
+
 ## Test build output against the service preview
 
 In the service's `source-code/development-automation/tests/preview-assets.test.ts`, register the shared Bun tests with the local handler.

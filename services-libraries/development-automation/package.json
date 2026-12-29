@@ -16,11 +16,13 @@
     "./sculta": "./src/sculta.ts",
     "./vite": "./src/vite.ts",
     "./verify-client-files": "./src/verify-client-files.ts",
+    "./tests/campus-drag": "./tests/campus-drag.mjs",
     "./tests/sculta-history": "./tests/sculta-history.ts",
     "./tests/preview-assets": "./tests/preview-assets.ts"
   },
   "files": [
     "src",
+    "tests/campus-drag.mjs",
     "tests/preview-assets.ts",
     "tests/sculta-history.ts"
   ],
