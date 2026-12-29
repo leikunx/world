@@ -430,7 +430,7 @@ export function moduleGroup(id: string) {
   // Only the streamed district constructs the waterfront. Keep the short
   // path used by early pedestrians and the shared tower shells independent.
   if (
-    /^(bridge-illumination|bridge-walkways|huandao-verge|hulishan|hulishan-bank|road-surfaces|sea-horizon|seaside-sections)\.ts$/.test(
+    /^(bridge-illumination|bridge-walkways|west-village-bridge|huandao-verge|hulishan|hulishan-bank|road-surfaces|sea-horizon|seaside-sections)\.ts$/.test(
       file,
     )
   )

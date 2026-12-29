@@ -257,24 +257,47 @@ function streetTrees(c: Campus, len: number, w: number, id: number) {
           underBridge(at.x + 4, at.z))
       )
         continue;
-      c.solid(x, z, 0.42, 0.42, 4.56);
-      c.support(x, 2.28, z, 0.21, 4.56, 0.21, "#58483a", 0, post);
-      for (const [k, height] of heights.entries()) {
-        const a = 2.4 * k + j;
-        c.add(
-          canopy,
-          x + 1.75 * Math.cos(a),
-          height,
-          z + 1.75 * Math.sin(a),
-          6.34,
-          5.42,
-          1,
-          "#7a9057",
-          a,
-          0,
-          Math.sin(a),
-        );
+      // Along Yanwu Road a tree can stand beside the stairs while half its
+      // crown crosses the deck. Reserve headroom under the lowest leaf card.
+      let lift = 0;
+      if (decks && (id === 436816941 || id === 551716657) && at.z > -508 && at.z < -406) {
+        const base = terrainHeight(at.x, at.z);
+        for (let u = -5; u <= 5; u += 2.5)
+          for (let offset = -5; offset <= 5; offset++) {
+            const p = c.project(x + u, z + offset);
+            const deck = decks.sample(p.x, p.z, undefined, 300926349);
+            if (deck) lift = Math.max(lift, deck.y - base + 0.7);
+          }
       }
+      c.solid(x, z, 0.42, 0.42, 4.56 + lift);
+      c.support(x, (4.56 + lift) / 2, z, 0.21, 4.56 + lift, 0.21, "#58483a", 0, post);
+      if (lift) {
+        const previous = c.base;
+        c.base = terrainHeight(at.x, at.z);
+        // Use the same branching crown as the campus avenues, anchored
+        // at the top of the clear bole. It does not advance the campus RNG.
+        const scale = 1.31 + (heights[0]! - 4.65) * 0.14;
+        const base = lift + 3.94;
+        c.base += base - 2.52 * scale;
+        c.crown(x, z, scale, (2.52 * scale) / 0.62);
+        c.base = previous;
+      } else
+        for (const [k, height] of heights.entries()) {
+          const a = 2.4 * k + j;
+          c.add(
+            canopy,
+            x + 1.75 * Math.cos(a),
+            height,
+            z + 1.75 * Math.sin(a),
+            6.34,
+            5.42,
+            1,
+            "#7a9057",
+            a,
+            0,
+            Math.sin(a),
+          );
+        }
       c.add(disk, x, 0.053, z, 0.744, 0.139, 0.746, "#767256");
       if (c.high && j % 3 > 1.6) {
         c.add(post, x + 4, 4, z, 0.112, 8, 0.112, "#616867");

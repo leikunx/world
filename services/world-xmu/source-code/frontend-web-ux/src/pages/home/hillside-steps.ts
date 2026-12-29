@@ -9,10 +9,13 @@ import { terrainHeight } from "./relief";
 // Trace each mapped flight along its own centreline. Bound the rise in a
 // single step and keep the shallow landing slabs level across the path.
 const ridgeStairs = new Set([301007738, 301007740, 301007743, 301007744, 151338236, 425104201]);
+// Model the four West Village stairs with the elevated deck, instead of
+// a second set of ground-level treads leading out into Yanwu Road.
+const villageStairs = new Set([552775542, 552775544, 552775546, 552775548]);
 
 function flights() {
   return map.roads.flatMap(([id, width, , path]) => {
-    if (!steppedPaths.has(id)) return [];
+    if (!steppedPaths.has(id) || villageStairs.has(id)) return [];
     return path.slice(1).map(([x1, z1], index) => {
       const [x0, z0] = path[index]!;
       const span = Math.hypot(x1 - x0, z1 - z0);

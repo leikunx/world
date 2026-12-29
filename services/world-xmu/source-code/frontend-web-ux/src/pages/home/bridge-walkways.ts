@@ -4,6 +4,7 @@ import type { Campus } from "./campus";
 import { road, terrainHeight } from "./relief";
 import { deckCenter, lookout } from "./yanwu-ramps";
 import type { Outline } from "./geography";
+import { villageCrossing } from "./west-village-bridge";
 
 // A constant viaduct elevation left the short garden bridges hanging five
 // metres above the path and the hillside walk buried in the terrain. Keep
@@ -17,6 +18,8 @@ export function walkway(
 ) {
   const approach = width >= 3,
     w = approach ? 2.4 : width;
+  const high = deckCenter(id) + 0.68;
+  if (id === 300926349) return villageCrossing(c, id, path, w, high);
   const decks = c.game.bridges!;
   const xyz: number[] = [],
     rgb: number[] = [],
@@ -24,20 +27,14 @@ export function walkway(
   const stone = new T.Color("#bcbcb4"),
     kerb = new T.Color("#d7d2c4"),
     metal = new T.Color("#777f7f");
-  const view = lookout(id),
-    crossing = id === 300926349;
+  const view = lookout(id);
   const name = approach
     ? "高架桥"
     : view
       ? "演武大桥观景步道"
-      : crossing
-        ? "人行天桥"
-        : id === 1240889848
-          ? "山间栈道"
-          : "南普陀步桥";
-  const high = deckCenter(id) + 0.68;
-  // The two arms of the pedestrian crossing double back on themselves
-  // at the junctions. Build each approach once and connect the crossbar.
+      : id === 1240889848
+        ? "山间栈道"
+        : "南普陀步桥";
   if (approach) {
     // Four outlying viaducts stop at the map cut. A short foot ramp
     // beyond either end connects the existing slab to the playable terrain.
@@ -54,11 +51,6 @@ export function walkway(
         true,
       );
     }
-  } else if (crossing) {
-    const [a, b, c, d, e, f] = path;
-    build([a!, c!, b!], true, false);
-    build([c!, d!], false, false);
-    build([e!, d!, f!], false, true);
   } else build(path, !view || id === 1178645233, id !== 1178645233);
 
   const geometry = new T.BufferGeometry();
@@ -91,10 +83,10 @@ export function walkway(
     const total = lengths.reduce((a, b) => a + b, 0);
     const first = terrainHeight(...path[0]!) + 0.035,
       last = terrainHeight(...path.at(-1)!) + 0.035;
-    const run = crossing ? 23 : 13;
+    const run = 13;
     function level(x: number, z: number, s: number) {
       const ground = terrainHeight(x, z) + 0.035;
-      if (!crossing && !view && !approach)
+      if (!view && !approach)
         return ground + (id === 1240889848 ? 0.5 : 0.33) * Math.min(1, s / 3, (total - s) / 3);
       const ramp =
         high -
@@ -115,7 +107,7 @@ export function walkway(
       const len = lengths[i]!,
         tx = (u - x) / len,
         tz = (v - z) / len;
-      const count = Math.ceil(len / (view || crossing || approach ? 4 : 1));
+      const count = Math.ceil(len / (view || approach ? 4 : 1));
       for (let k = 0; k < count; k++) {
         const a = k === 0 && i === 0 && !start ? -0.45 : (len * k) / count;
         const b =
@@ -163,12 +155,7 @@ export function walkway(
         // Leave the side of the through path open at a T junction.
         for (const sign of [-1, 1]) {
           const side = sign * (w / 2 - 0.075);
-          const junction =
-            id === 488970153 && sign === 1
-              ? road(488970155)[0]
-              : crossing && (start || finish) && sign === 1
-                ? path[1]
-                : undefined;
+          const junction = id === 488970153 && sign === 1 ? road(488970155)[0] : undefined;
           if (junction && Math.hypot(px - junction[0], pz - junction[1]) < 3.5) continue;
           if (view)
             works?.edge(
