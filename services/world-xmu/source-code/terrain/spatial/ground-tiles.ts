@@ -1,0 +1,312 @@
+// SIM-1 连续地面分块原型。输入 x,z 和相对游戏零面的高度，单位米。
+// 只存地面。楼面、桥、台阶和门槛留在独立的通行图中。
+import { createHash } from "node:crypto";
+
+export type Point = [number, number];
+export type Extent = { x: number; z: number; w: number; d: number };
+export type Spec = Extent & { q: 1 | 5 }; // q 个间隔 / 米
+export type Ground = (x: number, z: number) => number | null;
+export type Tile = { spec: Spec; raw: Int16Array };
+export const missing = -32768,
+  headerBytes = 64,
+  cmPerM = 100;
+export const edges = ["west", "east", "north", "south"] as const;
+export type Edge = (typeof edges)[number];
+export const opposite: Record<Edge, Edge> = {
+  west: "east",
+  east: "west",
+  north: "south",
+  south: "north",
+};
+export const id = (s: Spec) => [s.x, s.z, s.w, s.d, s.q].join("/");
+export const count = (s: Spec) => (s.w * s.q + 1) * (s.d * s.q + 1);
+function verifyExtent(b: Extent) {
+  if (
+    ![b.x, b.z, b.w, b.d].every(Number.isSafeInteger) ||
+    b.w <= 0 ||
+    b.d <= 0 ||
+    Math.max(Math.abs(b.x), Math.abs(b.z), Math.abs(b.x + b.w), Math.abs(b.z + b.d), b.w, b.d) >
+      1000000
+  )
+    throw Error("范围必须是有效的 SIM-1 整米边界");
+}
+function verifySpec(s: Spec) {
+  verifyExtent(s);
+  if ((s.q !== 1 && s.q !== 5) || s.w > 32 || s.d > 32)
+    throw Error("分块只允许 1 m 或 0.2 m，单边最多 32 m");
+}
+// 只处理严格凸的单环。多块取并集，边界接触不计为正面积交叠。
+// 先检验矩形的两条轴，再检验每条有向边。矩形在法向的最大值须在环的内侧。
+function region(ring: Point[], b: Extent) {
+  if (
+    ring.length < 3 ||
+    ring.some(
+      (p) =>
+        p.length !== 2 ||
+        !p.every(Number.isFinite) ||
+        p[0] < b.x ||
+        p[0] > b.x + b.w ||
+        p[1] < b.z ||
+        p[1] > b.z + b.d,
+    )
+  )
+    throw Error("选区须有三个以上有效点并位于指定域内");
+  const xs = ring.map((p) => p[0]),
+    zs = ring.map((p) => p[1]);
+  const minX = Math.min(...xs),
+    maxX = Math.max(...xs),
+    minZ = Math.min(...zs),
+    maxZ = Math.max(...zs);
+  let winding = 0;
+  const planes = ring.map(([x, z], i) => {
+    const j = (i + 1) % ring.length;
+    const [x1, z1] = ring[j]!;
+    const nx = z - z1,
+      nz = x1 - x;
+    for (const [k, p] of ring.entries()) {
+      if (k === i || k === j) continue;
+      const side = nx * (p[0] - x) + nz * (p[1] - z);
+      if (!winding) winding = Math.sign(side);
+      if (!winding || winding * side <= 0) throw Error("选区须严格凸，不可重复首点");
+    }
+    return { x, z, nx: winding * nx, nz: winding * nz };
+  });
+  return (x: number, z: number, w: number, d: number) => {
+    if (maxX <= x || minX >= x + w || maxZ <= z || minZ >= z + d) return false;
+    return planes.every(
+      (p) => p.nx * (x + (p.nx > 0 ? w : 0) - p.x) + p.nz * (z + (p.nz > 0 ? d : 0) - p.z) > 0,
+    );
+  };
+}
+export function plan(b: Extent, side: number, regions: Point[][] | "all" = []) {
+  verifyExtent(b);
+  if (!Number.isSafeInteger(side) || side < 1 || side > 32) throw Error("无效块边长");
+  const nx = Math.ceil(b.w / side),
+    nz = Math.ceil(b.d / side);
+  if (nx * nz > 2e6) throw Error("请缩小范围后分批计算");
+  const rings = regions === "all" ? [] : regions.map((r) => region(r, b));
+  const out: Spec[] = [];
+  for (let i = 0; i < nz; i++)
+    for (let j = 0; j < nx; j++) {
+      const x = b.x + j * side,
+        z = b.z + i * side,
+        w = Math.min(side, b.w - j * side),
+        d = Math.min(side, b.d - i * side);
+      const fine = regions === "all" || rings.some((intersects) => intersects(x, z, w, d));
+      out.push({ x, z, w, d, q: fine ? 5 : 1 });
+    }
+  // 先计算 1 m 整网，再按每个精细块的内部与独有边分别加点。
+  let unique = (b.w + 1) * (b.d + 1),
+    stored = 0,
+    fineArea = 0,
+    fineTiles = 0,
+    largest = 0;
+  for (const [i, s] of out.entries()) {
+    stored += count(s);
+    largest = Math.max(largest, count(s));
+    if (s.q === 1) continue;
+    const { w, d } = s;
+    fineTiles++;
+    fineArea += w * d;
+    unique += (5 * w - 1) * (5 * d - 1) - (w - 1) * (d - 1);
+    // 边界端点已在整米网内。与左侧、上侧细块共用的边只计一次。
+    const west = i % nx > 0 && out[i - 1]!.q === 5;
+    const north = i >= nx && out[i - nx]!.q === 5;
+    unique += 4 * (w + d + (west ? 0 : d) + (north ? 0 : w));
+  }
+  const bytes = (n: number) => ({ int16cm: 2 * n, float32: 4 * n });
+  const billed = (n: number, k: number) => ({
+    int16cm: 2 * n + headerBytes * k,
+    float32: 4 * n + headerBytes * k,
+  });
+  return {
+    specs: out,
+    summary: {
+      extent: b,
+      sideM: side,
+      nx,
+      nz,
+      tiles: out.length,
+      fineTiles,
+      fineAreaM2: fineArea,
+      uniqueNodes: unique,
+      storedNodes: stored,
+      repeatedNodes: stored - unique,
+      sharedPayloadBytes: bytes(unique),
+      independentBytes: billed(stored, out.length),
+      largestFileBytes: billed(largest, 1),
+    },
+  };
+}
+
+export function make(s: Spec, get: Ground): Tile {
+  verifySpec(s);
+  const raw = new Int16Array(count(s));
+  let k = 0;
+  for (let j = 0; j <= s.d * s.q; j++)
+    for (let i = 0; i <= s.w * s.q; i++) {
+      const h = get((s.x * s.q + i) / s.q, (s.z * s.q + j) / s.q);
+      if (h === null) {
+        raw[k++] = missing;
+        continue;
+      }
+      if (!Number.isFinite(h) || h < -327.67 || h > 327.67)
+        throw Error("无效高度或高度超出厘米编码范围");
+      raw[k++] = Math.round(h * cmPerM);
+    }
+  return { spec: { ...s }, raw };
+}
+function digest(b: Buffer) {
+  return createHash("sha256").update(b.subarray(0, 32)).update(b.subarray(headerBytes)).digest();
+}
+export function encode(t: Tile) {
+  const { spec: s, raw } = t;
+  verifySpec(s);
+  if (!(raw instanceof Int16Array) || raw.length !== count(s)) throw Error("载荷错长");
+  const b = Buffer.alloc(headerBytes + 2 * raw.length);
+  b.write("XMT1", 0, "ascii");
+  b[4] = 1;
+  b[5] = 1;
+  b[6] = s.q;
+  b[7] = 1; // version, SIM-1, q, Int16LE
+  b.writeInt32LE(s.x, 8);
+  b.writeInt32LE(s.z, 12);
+  b.writeUInt16LE(s.w, 16);
+  b.writeUInt16LE(s.d, 18);
+  b.writeUInt16LE(s.w * s.q + 1, 20);
+  b.writeUInt16LE(s.d * s.q + 1, 22);
+  b.writeInt16LE(missing, 24);
+  b.writeUInt16LE(cmPerM, 26);
+  b.writeUInt32LE(raw.length, 28);
+  for (const [i, value] of raw.entries()) b.writeInt16LE(value, headerBytes + i * 2);
+  digest(b).copy(b, 32);
+  return b;
+}
+export function decode(b: Buffer, expected?: Spec): Tile {
+  if (
+    b.length < headerBytes ||
+    b.toString("latin1", 0, 4) !== "XMT1" ||
+    b[4] !== 1 ||
+    b[5] !== 1 ||
+    b[7] !== 1 ||
+    b.readInt16LE(24) !== missing ||
+    b.readUInt16LE(26) !== cmPerM
+  )
+    throw Error("未知格式、坐标系、空值或单位");
+  const s: Spec = {
+    x: b.readInt32LE(8),
+    z: b.readInt32LE(12),
+    w: b.readUInt16LE(16),
+    d: b.readUInt16LE(18),
+    q: b[6] as 1 | 5,
+  };
+  verifySpec(s);
+  if (
+    b.readUInt16LE(20) !== s.w * s.q + 1 ||
+    b.readUInt16LE(22) !== s.d * s.q + 1 ||
+    b.readUInt32LE(28) !== count(s) ||
+    b.length !== headerBytes + count(s) * 2
+  )
+    throw Error("载荷尺寸与头部不符");
+  if (!digest(b).equals(b.subarray(32, 64))) throw Error("块摘要不匹配");
+  if (expected && id(expected) !== id(s)) throw Error("与请求的分块位置或分辨率不一致");
+  const raw = new Int16Array(count(s));
+  for (let i = 0; i < raw.length; i++) raw[i] = b.readInt16LE(headerBytes + i * 2);
+  return { spec: s, raw };
+}
+export function node(t: Tile, i: number, j: number) {
+  const s = t.spec;
+  if (
+    !Number.isInteger(i) ||
+    !Number.isInteger(j) ||
+    i < 0 ||
+    j < 0 ||
+    i > s.w * s.q ||
+    j > s.d * s.q
+  )
+    throw Error("索引越界");
+  const v = t.raw[j * (s.w * s.q + 1) + i];
+  if (v === undefined) throw Error("块数据缺失");
+  return v === missing ? null : v / cmPerM;
+}
+const snap = (v: number) => (Math.abs(v - Math.round(v)) < 1e-9 ? Math.round(v) : v);
+export function lookup(t: Tile, x: number, z: number) {
+  const s = t.spec,
+    a = snap((x - s.x) * s.q),
+    b = snap((z - s.z) * s.q);
+  if (!Number.isFinite(a + b) || a < 0 || b < 0 || a > s.w * s.q || b > s.d * s.q)
+    throw Error("查询不在块内");
+  const i = Math.min(Math.floor(a), s.w * s.q - 1),
+    j = Math.min(Math.floor(b), s.d * s.q - 1),
+    u = a - i,
+    v = b - j;
+  const items: [number, number, number][] =
+    u + v <= 1
+      ? [
+          [i, j, 1 - u - v],
+          [i + 1, j, u],
+          [i, j + 1, v],
+        ]
+      : [
+          [i + 1, j + 1, u + v - 1],
+          [i + 1, j, 1 - v],
+          [i, j + 1, 1 - u],
+        ];
+  let y = 0;
+  for (const [a, b, w] of items) {
+    if (w < 1e-10) continue;
+    const h = node(t, a, b);
+    if (h === null) return null;
+    y += w * h;
+  }
+  return y;
+}
+export function edgePoint(s: Spec, edge: Edge, m: number): Point {
+  if (!edges.includes(edge)) throw Error("未知方向");
+  const v = edge === "west" || edge === "east";
+  if (!Number.isFinite(m) || m < 0 || m > (v ? s.d : s.w)) throw Error("边里程无效");
+  return [s.x + (v ? (edge === "east" ? s.w : 0) : m), s.z + (v ? m : edge === "south" ? s.d : 0)];
+}
+export function adjacent(s: Spec, n: Spec, e: Edge) {
+  if (!edges.includes(e)) throw Error("未知方向");
+  const v = e === "west" || e === "east";
+  const [x, z] = edgePoint(s, e, 0),
+    [a, b] = edgePoint(n, opposite[e], 0);
+  return x === a && z === b && (v ? s.d === n.d : s.w === n.w);
+}
+
+// 两侧按同一平面位置取样。1e-9 仅用于抵消浮点尾差，相同缺值不能当成通过。
+export function compareSeam(a: Tile, b: Tile, edge: Edge) {
+  if (!adjacent(a.spec, b.spec, edge)) throw Error("两块没有完整共边");
+  const length = edge === "east" || edge === "west" ? a.spec.d : a.spec.w;
+  const q = Math.max(a.spec.q, b.spec.q),
+    samples = q * length + 1;
+  let missingBoth = 0,
+    missingOne = 0,
+    compared = 0,
+    different = 0;
+  let maxDifferenceM: number | null = null;
+  for (let i = 0; i < samples; i++) {
+    const [x, z] = edgePoint(a.spec, edge, i / q);
+    const left = lookup(a, x, z),
+      right = lookup(b, x, z);
+    if (left === null || right === null) {
+      if (left === right) missingBoth++;
+      else missingOne++;
+      continue;
+    }
+    compared++;
+    const delta = Math.abs(left - right);
+    maxDifferenceM = Math.max(maxDifferenceM ?? 0, delta);
+    if (delta > 1e-9) different++;
+  }
+  return {
+    samples,
+    compared,
+    missingBoth,
+    missingOne,
+    different,
+    maxDifferenceM,
+    status: different || missingOne ? "mismatch" : missingBoth ? "unknown" : "match",
+  };
+}
