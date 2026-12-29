@@ -1,0 +1,131 @@
+#course {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  text-align: center;
+  filter: drop-shadow(0 2px 4px #33260e55);
+}
+#course span {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: #403117;
+  border-radius: 25px;
+  background: #ffda83;
+  padding: 6px 11px;
+}
+#course:after {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 30px;
+  background: #ffda83;
+}
+#toast {
+  position: fixed;
+  top: 24%;
+  z-index: 4;
+  color: white;
+  background: #0e3239ed;
+  border-radius: 28px;
+  max-width: 85vw;
+  font-weight: 600;
+  font-size: 13px;
+  pointer-events: none;
+  white-space: normal;
+}
+#pad,
+.touch {
+  display: none;
+}
+#pad {
+  width: var(--pad);
+  height: var(--pad);
+  position: relative;
+  touch-action: none;
+  background: radial-gradient(circle, #132d4448, #102d4299);
+  border: 2px solid #ffffff80;
+  border-radius: 50%;
+}
+#pad button[data-key] {
+  position: absolute;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  width: 33%;
+  height: 33%;
+  min-height: 0;
+  touch-action: none;
+}
+#pad button:after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-left: 2px solid;
+  border-top: 2px solid;
+  transform: rotate(-45deg);
+}
+#pad [data-key="KeyW"] {
+  top: 0;
+  left: 33%;
+  transform: rotate(90deg);
+}
+#pad [data-key="KeyS"] {
+  bottom: 0;
+  left: 33%;
+  transform: rotate(-90deg);
+}
+#pad [data-key="KeyA"] {
+  left: 0;
+  top: 33%;
+}
+#pad [data-key="KeyD"] {
+  right: 0;
+  top: 33%;
+  transform: rotate(180deg);
+}
+#stick {
+  position: absolute;
+  pointer-events: none;
+  left: 32%;
+  top: 32%;
+  width: 36%;
+  height: 36%;
+  border-radius: 50%;
+  background: #f7fcfcf0;
+  box-shadow: 0 2px 8px #061b264d;
+}
+dialog {
+  width: min(480px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  border: none;
+  padding: 0;
+  border-radius: 22px;
+  background: #f8fbf9;
+  color: #153d39;
+  box-shadow: 0 20px 60px #0a222d33;
+}
+dialog::backdrop {
+  background: #0a252d66;
+}
+.sheetTop {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #f8fbf9;
+  justify-content: space-between;
+  padding: 17px 20px 12px;
+}
+#content {
+  padding: 0 20px 20px;
+  line-height: 1.65;
+}
+#content h3 {
+  font-size: 14px;
+  margin: 14px 0 6px;
+}
+#content p {
+  margin: 6px 0 12px;
+  color: #45665f;
+  font-size: 13px;
+}

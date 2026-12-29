@@ -1,0 +1,8 @@
+#content input {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid #b4c8c2;
+  background: white;
+  user-select: text;
+}

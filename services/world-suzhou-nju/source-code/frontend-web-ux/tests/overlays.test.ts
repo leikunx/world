@@ -17,4 +17,8 @@ test("the recovery panel shares the opening layer and map labels accept orbit ge
   expect(css).toMatch(/#content input\s*\{[^}]*font-size:\s*16px/);
   expect(css).toMatch(/#atlas,\s*#play\s*\{[^}]*pointer-events:\s*none/);
   expect(css).toContain("100svh");
+  expect(css).toMatch(/#pad\s*\{[^}]*touch-action:\s*none/);
+  expect(css).toMatch(/#stick\s*\{[^}]*pointer-events:\s*none/);
+  expect(css).toMatch(/#content \.list\s*\{[^}]*overflow:\s*auto/);
+  expect(css).toMatch(/#play #cancelTask\s*\{[^}]*min-height:\s*32px/);
 });

@@ -1,0 +1,14 @@
+#play #cancelTask {
+  flex-shrink: 0;
+  width: 32px;
+  min-height: 32px;
+  background: #ffffff1d;
+}
+/* While a route uses the centre of the top row, keep the live controls
+   beside the camera switch, below the toolbar. */
+@media (min-width: 761px) {
+  #task:not([hidden]) ~ .xmu-online #onlineDock {
+    top: calc(var(--t) + var(--button) + 10px);
+    right: calc(var(--r) + 157px);
+  }
+}

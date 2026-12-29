@@ -16,4 +16,8 @@ test("the map leaves its gesture surface exposed and keeps the route cancel butt
   expect(css).toMatch(/#play #cancelTask\s*\{[^}]*min-height:\s*32px/);
   expect(css).toMatch(/#atlas,\s*#play\s*\{[^}]*pointer-events:\s*none/);
   expect(css).toContain("--journey-row");
+  expect(css).toMatch(/#toast\s*\{[^}]*pointer-events:\s*none/);
+  expect(css).toMatch(/#pad button\[data-key\]\s*\{[^}]*touch-action:\s*none/);
+  expect(css).toMatch(/#content input\s*\{[^}]*user-select:\s*text/);
+  expect(css).not.toMatch(/#content input\s*\{[^}]*font-size:/);
 });
