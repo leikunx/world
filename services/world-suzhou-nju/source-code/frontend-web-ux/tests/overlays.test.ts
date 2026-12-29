@@ -21,4 +21,7 @@ test("the recovery panel shares the opening layer and map labels accept orbit ge
   expect(css).toMatch(/#stick\s*\{[^}]*pointer-events:\s*none/);
   expect(css).toMatch(/#content \.list\s*\{[^}]*overflow:\s*auto/);
   expect(css).toMatch(/#play #cancelTask\s*\{[^}]*min-height:\s*32px/);
+  expect(css).toMatch(/#task\s*\{[^}]*max-width:\s*33vw/);
+  expect(css).toMatch(/100dvh\s*-\s*100svh/);
+  expect(css).not.toContain("--journey-row");
 });

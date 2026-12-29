@@ -15,7 +15,8 @@
     "./frames": "./src/frames.ts",
     "./places": "./src/places.ts",
     "./checkpoints": "./src/checkpoints.ts",
-    "./pointer": "./src/pointer.ts"
+    "./pointer": "./src/pointer.ts",
+    "./responsive.css": "./src/responsive.css"
   },
   "files": [
     "src"

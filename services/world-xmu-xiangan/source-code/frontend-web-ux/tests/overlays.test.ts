@@ -20,4 +20,7 @@ test("the map leaves its gesture surface exposed and keeps the route cancel butt
   expect(css).toMatch(/#pad button\[data-key\]\s*\{[^}]*touch-action:\s*none/);
   expect(css).toMatch(/#content input\s*\{[^}]*user-select:\s*text/);
   expect(css).not.toMatch(/#content input\s*\{[^}]*font-size:/);
+  expect(css).toMatch(/#play #onlineDock\s*\{[^}]*top:\s*calc\(var\(--journey-row\)\s*\+\s*1px\)/);
+  expect(css).toMatch(/#task\s*\{[^}]*max-width:[^}]*150px/);
+  expect(css).not.toContain("100svh");
 });

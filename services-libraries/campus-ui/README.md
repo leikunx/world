@@ -2,7 +2,7 @@
 
 ## Overlay styles
 
-Import the sections in order from the page's main CSS entry. The bundler inlines them. The application still owns the HTML and the selectors for the loaders, gesture surface, compass and narrow layouts.
+Import the sections in order from the page's main CSS entry. The bundler inlines them. The application still owns the HTML and the selectors for the loaders, gesture surface, compass and local layout overrides.
 
 ```css
 @import "@libraries/campus-ui/base.css";
@@ -16,6 +16,7 @@ Import the sections in order from the page's main CSS entry. The bundler inlines
 @import "@libraries/campus-ui/controls.css";
 @import "./input.css";
 @import "@libraries/campus-ui/actions.css";
+@import "@libraries/campus-ui/responsive.css";
 ```
 
 Choose only the sections that fit the existing page. Keep the local files next to the CSS entry. Omit `heading.css` if there is no separate heading layer.
@@ -25,7 +26,8 @@ Choose only the sections that fit the existing page. Keep the local files next t
 - `navigation.css` styles the label buttons, bottom navigation, scale and small map. The host sets hit testing on `#markers` itself.
 - `play.css` styles the radar, controls, compass, intro and current task. Put the local cancel button and any extra toolbar positioning in `route-controls.css`.
 - `controls.css` styles the route marker, toast, touch pad and dialog. Keep text field sizing and selection in the host’s `input.css`.
-- `actions.css` styles lists, photo grids, buttons and hover or coarse-pointer interaction. Keep page-specific breakpoints after all imports.
+- `actions.css` styles lists, photo grids, buttons and hover or coarse-pointer interaction.
+- `responsive.css` adapts the campus header, map toolbar, place card and play controls to narrow or short screens and honors reduced motion. Import it last, then apply local breakpoints for task placement, online controls, flight instruments and any landscape safe-area overrides.
 
 Check the service's built CSS, compressed variants, and portrait and landscape gestures. For a build-on-change preview, watch the directory of the resolved `@libraries/campus-ui/base.css` too. Refresh file dependencies in each service after changes. Run `bun test tests` here for the independent CSS checks.
 
