@@ -1024,7 +1024,7 @@ async function start(
     waitFor(
       Promise.all([loadBuses(), panel]).then(([, m]) => {
         if (request === menuGeneration() && menu.open && buses)
-          m.openTransit(game, buses, arrived, tickets);
+          m.openTransit(game, buses, arrived, tickets, (point) => input.followPoint(point, false));
       }),
     );
   };

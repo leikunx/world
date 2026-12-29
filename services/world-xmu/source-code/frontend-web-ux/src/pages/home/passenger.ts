@@ -95,18 +95,10 @@ export class Passenger {
       station,
       line,
       (bus, leg) => this.board(bus, leg),
-      (point, id) => {
+      (point) => {
         document.querySelector<HTMLDialogElement>("#busMap[open]")?.close();
         this.input.menu.close();
-        this.input.followPoint(
-          {
-            ...point,
-            name: nameOf(id) + "候车区",
-            key: id + "-wait",
-            entrance: this.transit.stops.get(id),
-          },
-          false,
-        );
+        this.input.followPoint(point, false);
       },
       !!this.input.classWalk?.active,
     );

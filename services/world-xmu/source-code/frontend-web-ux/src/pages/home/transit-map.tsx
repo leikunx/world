@@ -1,5 +1,6 @@
 /** @jsxImportSource ../../shared/dom */
-import { distance, type Game } from "./game";
+import { distance, type Game, type WalkTarget } from "./game";
+import { waitingTarget } from "./ride-walk";
 import { mainland, map, type Outline } from "./geography";
 import { lines, platforms, type Line, type PlatformId } from "./transit-lines";
 import type { Kerb } from "./transit-path";
@@ -45,7 +46,8 @@ function Panel() {
         <button id="busRide" aria-haspopup="dialog">
           乘车
         </button>
-        <button id="busGo">步行到站</button>
+        <button id="busGuide">步行到站</button>
+        <button id="busGo">直接到站</button>
       </div>
       <p className="busNote">
         游戏演示包含高峰和节假日线路。站位及区间走向为估算，出行请查厦门公交公告。© OpenStreetMap
@@ -63,6 +65,7 @@ export function openTransit(
   t: Transit,
   arrived: (message: string, goal?: number, destination?: string) => void,
   tickets: ShowTickets,
+  guide: (point: WalkTarget) => void,
 ) {
   const panel = Panel() as HTMLDialogElement;
   document.body.append(panel);
@@ -209,6 +212,16 @@ export function openTransit(
     choose(p, p.services.some((s) => s.line === focus) ? focus : undefined);
   };
   el("busRide").onclick = () => tickets(selected.id, focus?.number);
+  el("busGuide").hidden = !game.walkingOnGround;
+  el("busGuide").onclick = () => {
+    const point = waitingTarget(t, selected.id);
+    if (!point) {
+      status.textContent = "候车区暂时无法通行。";
+      return;
+    }
+    panel.close();
+    guide(point);
+  };
   el("busGo").onclick = () => {
     for (const sign of [1, -1]) {
       const { point, yaw } = waitingPoint(selected, sign);
@@ -216,7 +229,7 @@ export function openTransit(
       game.stampArrival = -1;
       panel.close();
       const station = platforms[selected.id][0];
-      arrived("已步行到 " + station, -1, station.endsWith("站") ? station : station + "站");
+      arrived("已到达 · " + station, -1, station.endsWith("站") ? station : station + "站");
       return;
     }
     status.textContent = "站旁暂时没有安全落点，请稍后重试";

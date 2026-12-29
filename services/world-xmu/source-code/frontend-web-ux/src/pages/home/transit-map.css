@@ -129,6 +129,7 @@
   margin-top: 13px;
 }
 #busGo,
+#busGuide,
 #busRide {
   border-radius: 12px;
   background: #ffcf68;
@@ -185,6 +186,7 @@
     padding-top: 10px;
   }
   #busGo,
+  #busGuide,
   #busRide {
     padding: 10px 14px;
   }
@@ -192,6 +194,10 @@
 
 #busRide {
   background: #99efd5;
+}
+#busGo {
+  color: #edf7f5;
+  background: #254752;
 }
 .busFooter {
   gap: 8px;

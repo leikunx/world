@@ -5,11 +5,11 @@ import {
   findDeparture,
   stoppedAt,
   upcoming,
-  waitingRadius,
   type DepartureIssue,
   type Leg,
 } from "./ride-journey";
-import type { Point } from "./game";
+import type { WalkTarget } from "./game";
+import { waitingTarget } from "./ride-walk";
 import { platforms, type PlatformId } from "./transit-stops";
 
 const artwork = `<svg aria-hidden="true" viewBox="0 0 160 80">
@@ -42,7 +42,7 @@ export function chooseRide(
   station: PlatformId,
   preferred: string | undefined,
   take: (b: Bus, l: Leg) => void,
-  guide: (point: Point & { waitingRadius: number }, id: PlatformId) => void,
+  guide: (point: WalkTarget) => void,
   walkingChallenge: boolean,
 ) {
   const { routes, fleet } = transit;
@@ -120,13 +120,6 @@ export function chooseRide(
   selector.onchange = show;
   show();
   get("rideBack").onclick = get("rideCancel").onclick = () => panel.close();
-  function waitingPlace(id: PlatformId) {
-    const legs = id === station ? options : directions(routes, id);
-    for (const point of transit.waitingPlaces(id)) {
-      const radius = waitingRadius(point, legs, fleet.buses);
-      if (radius > 0) return { ...point, waitingRadius: radius };
-    }
-  }
   function recover(issue: DepartureIssue) {
     go.disabled = selector.disabled = false;
     msg.textContent = failureMessages[issue] + warning;
@@ -139,20 +132,20 @@ export function chooseRide(
           ({ id }) =>
             id !== station &&
             directions(routes, id).some((leg) => leg.route === route) &&
-            waitingPlace(id),
+            waitingTarget(transit, id),
         )?.id;
-    if (!id || !waitingPlace(id)) return;
+    if (!id || !waitingTarget(transit, id)) return;
     recovery.textContent = local ? "去候车区" : "步行去" + platforms[id][0];
     recovery.hidden = false;
     go.hidden = local;
     recovery.onclick = () => {
-      const point = waitingPlace(id);
+      const point = waitingTarget(transit, id);
       if (!point) {
         msg.textContent = "候车区暂时无法通行。";
         return;
       }
       panel.close();
-      guide(point, id);
+      guide(point);
     };
     if (local) recovery.focus({ preventScroll: true });
   }
