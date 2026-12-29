@@ -60,3 +60,17 @@ export function cityContext(
     throw error;
   }
 }
+
+export function atlasRequests(atlas: Pick<HTMLDialogElement, "open">, blocked: () => boolean) {
+  let latest = 0;
+  return (swap = false) => {
+    if (atlas.open !== swap || blocked()) return;
+    const ticket = ++latest;
+    return {
+      canDraw: () => ticket === latest && atlas.open === swap && !blocked(),
+      // Opening the dialog does not invalidate an error from its own draw.
+      // Dismissing a dialog does invalidate a pending swap inside it.
+      canReport: () => ticket === latest && (!swap || atlas.open),
+    };
+  };
+}

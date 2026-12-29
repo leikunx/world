@@ -1,5 +1,10 @@
 import { startTelemetry } from "@libraries/telemetry";
-import { cityContext, createCityPage, pageElement as ui } from "@libraries/city-runtime/page";
+import {
+  atlasRequests,
+  cityContext,
+  createCityPage,
+  pageElement as ui,
+} from "@libraries/city-runtime/page";
 import "@libraries/city-runtime/cockpit.css";
 import { findPlace, localName, nearest, poseOf, type Place } from "./geography";
 import { arrive } from "./arrival";
@@ -117,27 +122,28 @@ async function travel(place: Place, signal: AbortSignal) {
   label();
   if (!game) await start();
 }
-let request = 0;
+const requestMap = atlasRequests(atlas, () => guide.open || paused.open || loading);
 async function showMap() {
   const area = new URLSearchParams(location.search).get("area");
   const city = !inTown(p) || (mapRoute && !game && !!area);
   await openMap(city, city ? (area ?? undefined) : undefined);
 }
 async function openMap(city: boolean, area?: string, swap = false) {
-  if ((!swap && atlas.open) || guide.open || paused.open || loading) return;
-  const ticket = ++request;
+  const request = requestMap(swap);
+  if (!request) return;
   game?.reset();
   try {
     const drawMap = city
       ? (await import("./region/atlas")).drawCity
       : (await import("./map")).drawMap;
-    if (ticket !== request || atlas.open !== swap || guide.open || paused.open || loading) return;
+    if (!request.canDraw()) return;
     atlas.classList.toggle("regional", city);
     drawMap(atlas, p, travel, () => void openMap(!city, undefined, true), area);
     if (!atlas.open) atlas.showModal();
     ui("waiting").hidden = true;
     startTelemetry("world-suzhou", ["/", "/map"]);
   } catch (error) {
+    if (!request.canReport()) return;
     if (!game) failure(error);
     else notice("游览图载入失败");
   }

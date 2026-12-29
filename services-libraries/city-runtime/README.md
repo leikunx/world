@@ -263,6 +263,8 @@ const gl = cityContext(canvas, loading, "WebGL 2 required");
 const [scene, districts] = await loading;
 ```
 
+Create one `atlasRequests(dialog, blocked)` function per dialog. Have `blocked` read the live guide, pause and loading state. Call the function before importing a map, passing `true` only to replace a map in an open dialog. If it returns no request, skip the import. Check `request.canDraw()` after loading and `request.canReport()` before displaying an error. This keeps a late import from drawing over a newer choice or replacing it with a retry prompt. Keep each dynamic import and the map-specific drawing code in the service.
+
 The scene decides whether to switch views. Its `aerial()` result after `toggle()` controls the page state and the button's accessible name, pressed state and V shortcut hint. Bind the same callback to the scene's keyboard action.
 
 ## Schedule resource parts

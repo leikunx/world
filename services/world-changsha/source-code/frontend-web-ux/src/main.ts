@@ -1,5 +1,10 @@
 import { startTelemetry } from "@libraries/telemetry";
-import { cityContext, createCityPage, pageElement as ui } from "@libraries/city-runtime/page";
+import {
+  atlasRequests,
+  cityContext,
+  createCityPage,
+  pageElement as ui,
+} from "@libraries/city-runtime/page";
 import "@libraries/city-runtime/cockpit.css";
 import { begin } from "./views";
 import { findPlace, localName, nearest, poseOf, type Place } from "./geography";
@@ -80,17 +85,20 @@ async function travel(place: Place, signal: AbortSignal) {
   label();
   if (!game) await start();
 }
+const requestMap = atlasRequests(atlas, () => guide.open || paused.open || loading);
 async function showMap() {
-  if (atlas.open || guide.open || paused.open || loading) return;
+  const request = requestMap();
+  if (!request) return;
   game?.reset();
   try {
     const { drawMap } = await import("./map");
-    if (atlas.open || guide.open || paused.open || loading) return;
+    if (!request.canDraw()) return;
     drawMap(atlas, p, travel);
     atlas.showModal();
     ui("waiting").hidden = true;
     startTelemetry("world-changsha", ["/", "/map"]);
   } catch (error) {
+    if (!request.canReport()) return;
     if (!game) failure(error);
     else notice("游览图载入失败");
   }
