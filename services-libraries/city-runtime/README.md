@@ -214,6 +214,17 @@ Each selection aborts the previous trip. Use the supplied signal to stop obsolet
 
 Use `close` for explicit dismissal. Use `cancel` when leaving this map or handling a native cancel event. The service owns dialog events, location and route changes. Pointer and focus events call `describe(place)` on entry and `describe()` on exit.
 
+Import `observeMap` from the same entry to track the current field. It ignores empty sizes and queued close events from an earlier map. On dismissal it cancels the trip and disconnects the observer. Call the returned function before switching maps within an open dialog.
+
+```ts
+const stop = observeMap(dialog, field, cancel, (width, height) => {
+  view.resize(width, height);
+  redraw();
+});
+```
+
+If your page starts a scene on dialog close, check `dialog.open` first. A reopened dialog still owns the page.
+
 ## Pan and zoom a city map
 
 Call `bindMapGestures` from `@libraries/city-runtime/map-gestures` once per map surface in the lazy map module.

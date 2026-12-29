@@ -48,3 +48,34 @@ export function mapSelection<Place>(
   }
   return { cancel, close };
 }
+
+export function observeMap(
+  atlas: HTMLDialogElement,
+  field: HTMLElement,
+  cancel: () => void,
+  resize: (width: number, height: number) => void,
+) {
+  let active = true;
+  const observer = new ResizeObserver(() => {
+    if (!active || !atlas.open || !atlas.contains(field)) return;
+    const { clientWidth, clientHeight } = field;
+    if (clientWidth && clientHeight) resize(clientWidth, clientHeight);
+  });
+  function stop() {
+    if (!active) return;
+    active = false;
+    try {
+      cancel();
+    } finally {
+      observer.disconnect();
+      atlas.removeEventListener("close", closed);
+    }
+  }
+  function closed() {
+    // An earlier close event can arrive after this field has been mounted.
+    if (!atlas.open || !atlas.contains(field)) stop();
+  }
+  observer.observe(field);
+  atlas.addEventListener("close", closed);
+  return stop;
+}

@@ -1,5 +1,5 @@
 import { bindMapGestures } from "@libraries/city-runtime/map-gestures";
-import { mapSelection } from "@libraries/city-runtime/map-selection";
+import { mapSelection, observeMap } from "@libraries/city-runtime/map-selection";
 import { inTown } from "./region/stops";
 import { localName, places, type Place, type Point, type Pose } from "./geography";
 import { survey } from "./map-drawing";
@@ -231,19 +231,8 @@ export function drawMap(
     if (e.key === "-") zoom(1 / 1.5);
   };
   bindMapGestures(field, view, change);
-  const observer = new ResizeObserver(() => {
-    if (!atlas.open || !field.clientWidth || !field.clientHeight) return;
-    view.resize(field.clientWidth, field.clientHeight);
+  const cleanup = observeMap(atlas, field, cancel, (width, height) => {
+    view.resize(width, height);
     frame(framing);
   });
-  observer.observe(field);
-  function cleanup() {
-    cancel();
-    observer.disconnect();
-    atlas.removeEventListener("close", closedAtlas);
-  }
-  function closedAtlas() {
-    if (!atlas.open || !atlas.contains(field)) cleanup();
-  }
-  atlas.addEventListener("close", closedAtlas);
 }

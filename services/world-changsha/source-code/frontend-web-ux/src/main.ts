@@ -96,6 +96,8 @@ async function showMap() {
   }
 }
 atlas.onclose = () => {
+  // A close from the previous map may arrive after the dialog reopens.
+  if (atlas.open) return;
   if (!game && !loading) {
     const url = new URL(location.href);
     url.pathname = "/";

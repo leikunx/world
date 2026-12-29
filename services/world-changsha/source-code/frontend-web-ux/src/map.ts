@@ -1,4 +1,4 @@
-import { mapSelection } from "@libraries/city-runtime/map-selection";
+import { mapSelection, observeMap } from "@libraries/city-runtime/map-selection";
 import { localName, places, type Place, type Pose } from "./geography";
 import { baseDrawing, islandDrawing, streetLines } from "./map-drawing";
 import { gestures } from "./map-gestures";
@@ -275,18 +275,8 @@ export function drawMap(
     }
   };
   gestures(field, view, changed);
-  const observer = new ResizeObserver(() => {
-    if (!atlas.open || !field.clientWidth || !field.clientHeight) return;
-    view.resize(field.clientWidth, field.clientHeight);
+  observeMap(atlas, field, cancel, (width, height) => {
+    view.resize(width, height);
     frame(mode);
   });
-  observer.observe(field);
-  atlas.addEventListener(
-    "close",
-    () => {
-      cancel();
-      observer.disconnect();
-    },
-    { once: true },
-  );
 }
