@@ -55,3 +55,35 @@ export function createRadar(
 
   return { drawMap, updateBearing };
 }
+
+// One marker per game. Keep camera projection, terrain and captions in the host.
+export function courseMarker(
+  marker: HTMLElement,
+  pose: () => Point,
+  project: (target: Point, height: number) => { x: number; y: number; z: number },
+  caption: (meters: number) => string,
+) {
+  const label = marker.querySelector("span")!;
+  return (target?: Point) => {
+    if (!target) {
+      if (!marker.hidden) marker.hidden = true;
+      return;
+    }
+    const d = distance(target, pose());
+    const dot = project(target, Math.max(2.8, Math.min(14, d * 0.08)));
+    const width = innerWidth;
+    const height = innerHeight;
+    const x = ((dot.x + 1) * width) / 2;
+    const y = ((1 - dot.y) * height) / 2;
+    const offscreen =
+      dot.z > 1 || dot.z < -1 || x < 65 || x > width - 65 || y < 110 || y > height - 55 || d < 3;
+    if (marker.hidden !== offscreen) marker.hidden = offscreen;
+    if (offscreen) return;
+    const left = Math.round(x) + "px";
+    const top = Math.round(y) + "px";
+    if (marker.style.left !== left) marker.style.left = left;
+    if (marker.style.top !== top) marker.style.top = top;
+    const text = caption(Math.round(d));
+    if (label.textContent !== text) label.textContent = text;
+  };
+}

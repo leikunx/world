@@ -19,6 +19,7 @@ import { elevation, loadPaths } from "./elevation";
 import { Run, gates, isProgress, mergeProgress, shuttle, type JourneyData } from "./journeys";
 import { traveler, openingActor } from "./traveler";
 import { radar } from "./radar";
+import { courseMarker } from "@libraries/campus-ui/radar";
 import { loadRadar, radarImage } from "./resources";
 import { postcardActions } from "@libraries/campus-ui/postcard-actions";
 import { soundSession } from "@libraries/campus-ui/sound-session";
@@ -442,41 +443,20 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
     radarDraw(p, path, point, name, assist);
     return transient;
   }
+  const course = courseMarker(
+    el("course"),
+    () => control.pose(),
+    (p, height) => dot.set(p.x, elevation(p.x, p.z) + height, p.z).project(camera),
+    (meters) =>
+      (run ? gates[run.index].name : path.length > 1 ? "转弯" : guided ? short(guided) : "终点") +
+      " · " +
+      meters +
+      " m",
+  );
   function afterFrame() {
     // A locked pointer can stop turning without releasing a button.
     if (!frames.moving) control.save();
-    const point = guidePoint(),
-      marker = el("course");
-    if (!point || !active || ride >= 0) {
-      if (!marker.hidden) marker.hidden = true;
-      return;
-    }
-    const d = distance(point, control.pose());
-    dot
-      .set(point.x, elevation(point.x, point.z) + Math.max(2.8, Math.min(14, d * 0.08)), point.z)
-      .project(camera);
-    const x = ((dot.x + 1) * innerWidth) / 2,
-      y = ((1 - dot.y) * innerHeight) / 2;
-    const offscreen =
-      dot.z > 1 ||
-      dot.z < -1 ||
-      x < 65 ||
-      x > innerWidth - 65 ||
-      y < 110 ||
-      y > innerHeight - 55 ||
-      d < 3;
-    if (marker.hidden !== offscreen) marker.hidden = offscreen;
-    if (!marker.hidden) {
-      marker.style.left = Math.round(x) + "px";
-      marker.style.top = Math.round(y) + "px";
-      write(
-        marker.querySelector("span")!,
-        (run ? gates[run.index].name : path.length > 1 ? "转弯" : guided ? short(guided) : "终点") +
-          " · " +
-          Math.round(d) +
-          " m",
-      );
-    }
+    course(active && ride < 0 ? guidePoint() : undefined);
   }
   async function loadEffects(context: AudioContext) {
     const [, effects] = await Promise.all([context.resume(), import("./sound")]);

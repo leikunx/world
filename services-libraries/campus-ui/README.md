@@ -312,6 +312,8 @@ const remaining = updateBearing(player, routePoints, destination);
 
 Omit the chart until it loads. Redraw when the chart becomes available. Keep the zoom, redraw policy, player heading and distance label local. Call `updateBearing` independently when turning. It points to the first waypoint and returns the distance along the supplied points. With an empty route it uses the destination directly.
 
+For the on-screen waypoint, create `courseMarker(element, pose, project, caption)` once with a stable element containing a span. Pass the current target to the returned function after drawing, or omit it to hide the marker. Project the target at the supplied height above local terrain and return normalized device coordinates. The service supplies the caption from the rounded distance in meters. An unchanged frame keeps the previous text and pixel position.
+
 ## Add a row of settings
 
 Import `choiceRow` from `@libraries/campus-ui/choices` in the scene that owns the settings. Create the row while rendering the open sheet. Each call to the returned function adds a button, reading the current selection at that point.
