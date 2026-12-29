@@ -1,4 +1,5 @@
 import { BufferAttribute, BufferGeometry, Vector3 } from "three";
+import { apartmentNumbers, apartmentWings, galleries, type Block } from "./east-plan";
 import { sportsAxis, sportsLocal, sportsPoint } from "./sports-coordinates";
 import { approachMix, approachGrade, descentStart } from "./track-approach";
 
@@ -28,7 +29,69 @@ function roadMix(u: number, v: number) {
   );
 }
 
-function sportsEdgeVertex(x: number, z: number, sample: HeightAt) {
+// At the downhill gables the survey bank cuts through the building pads.
+// Bound the bearing by the actual wing and its projecting ground courses.
+// A half-metre triangle can reach one diagonal beyond a rotated wall.
+const diagonal = sportsEdgeStep * Math.SQRT2;
+const feather = 2.5;
+
+function bearing([x, z, yaw, width, depth]: Block, [cx, cz]: Block, hall = false, street = false) {
+  const c = Math.cos(yaw),
+    s = Math.sin(yaw);
+  const a = width / 2 + diagonal + (hall ? 1 : 0.21);
+  const b = depth / 2 + diagonal + (hall ? 0 : 0.9);
+  const dx = (a + feather) * Math.abs(c) + (b + feather) * Math.abs(s);
+  const dz = (a + feather) * Math.abs(s) + (b + feather) * Math.abs(c);
+  return {
+    x,
+    z,
+    dx,
+    dz,
+    cx,
+    cz,
+    recess: hall ? 0.3 : 0.08,
+    weight(east: number, south: number) {
+      const u = (east - x) * c - (south - z) * s;
+      const v = (east - x) * s + (south - z) * c;
+      const edge = Math.max(Math.abs(u) - a, Math.abs(v) - b);
+      // No. 9's street-facing rear wall already rests on the original
+      // survey. Stop inside that face, clear of the dining approach.
+      return sportsEase(1 - edge / feather) * (street ? sportsEase(v + depth / 2) : 1);
+    },
+  };
+}
+
+const bearings = apartmentWings.flatMap((wing, index) => {
+  const number = apartmentNumbers[index]!;
+  if (![9, 10, 12, 14, 15].includes(number)) return [];
+  const [x, z, yaw, width, depth] = wing;
+  // Only the last twelve metres at the eastern end are on the cut.
+  const along = Math.sign(Math.cos(yaw)) * (width / 2 - 6);
+  const end: Block = [x + along * Math.cos(yaw), z - along * Math.sin(yaw), yaw, 12, depth];
+  return [bearing(end, wing, false, number === 9 && along < 0)];
+});
+for (const { number, lot, origin } of galleries)
+  if (number === 10 || number === 14) bearings.push(bearing(lot, origin, true));
+
+const padEast = Math.max(...bearings.map((p) => p.x + p.dx));
+const padSouth = Math.max(...bearings.map((p) => p.z + p.dz));
+
+function supportedHeight(x: number, z: number, y: number, sample: HeightAt) {
+  // Read the same live slab datum as the building. Never cache heights
+  // across a transfer or promote a missing cell to a visible platform.
+  if (x >= padEast || z >= padSouth || !y) return y;
+  let floor = y;
+  for (const pad of bearings) {
+    if (Math.abs(x - pad.x) >= pad.dx || Math.abs(z - pad.z) >= pad.dz) continue;
+    const mix = pad.weight(x, z);
+    if (!mix) continue;
+    const level = sample(pad.cx, pad.cz) - pad.recess;
+    floor = Math.max(floor, y + (level - y) * mix);
+  }
+  return floor;
+}
+
+function vergeHeight(x: number, z: number, sample: HeightAt) {
   const [u, v] = sportsLocal(x, z);
   const ground = sample(x, z);
   const mix = approachMix(u, v);
@@ -39,10 +102,15 @@ function sportsEdgeVertex(x: number, z: number, sample: HeightAt) {
   return base + (approach - base) * mix;
 }
 
+function sportsEdgeVertex(x: number, z: number, sample: HeightAt) {
+  return supportedHeight(x, z, vergeHeight(x, z, sample), sample);
+}
+
 // Refine complete coarse cells, so the unchanged perimeter has the same
 // elevation and diagonal as the surrounding survey. Both the height query
 // and paving use the same half-metre triangles as the rendered ground.
-const [west, north] = [sportsPoint(roadLimit, start)[0], sportsPoint(0, start)[1]];
+const west = Math.min(sportsPoint(roadLimit, start)[0], ...bearings.map((p) => p.x - p.dx));
+const north = Math.min(sportsPoint(0, start)[1], ...bearings.map((p) => p.z - p.dz));
 const [east, south] = [sportsPoint(10, end)[0], -426];
 
 const cos = Math.cos(sportsAxis),
@@ -60,7 +128,10 @@ export function sportsEdgeCell(x: number, z: number, step: number) {
     far = v + step * (cos + sin);
   if (left < 10 && right > -26 && v < 329 && far > 246) return true;
   if (left < 0 && right > descentStart && v < 328 && far > 253) return true;
-  return left < terraceLimit && right > roadLimit && v < end && far > start;
+  if (left < terraceLimit && right > roadLimit && v < end && far > start) return true;
+  return bearings.some(
+    (p) => x < p.x + p.dx && x + step > p.x - p.dx && z < p.z + p.dz && z + step > p.z - p.dz,
+  );
 }
 
 // The road and the playing fields already mask their grass. Cover only
@@ -127,7 +198,8 @@ export function replaceSportsEdge(tile: BufferGeometry, grid: Grid, sample: Heig
     if (existing !== undefined) return existing;
     const x = x0 + (column * div + i) * fine;
     const z = z0 + (row * div + j) * fine;
-    const y = sportsEdgeVertex(x, z, sample);
+    const verge = vergeHeight(x, z, sample);
+    const y = supportedHeight(x, z, verge, sample);
     const index = positions.length / 3;
     positions.push(x, y - 0.034, z);
     uvs.push((x - grid.x) / (grid.cols * step), (z - grid.z) / (grid.rows * step));
@@ -147,7 +219,7 @@ export function replaceSportsEdge(tile: BufferGeometry, grid: Grid, sample: Heig
       c.addScaledVector(a, 1 - v).addScaledVector(b, 1 - u);
     }
     const [lateral, length] = sportsLocal(x, z);
-    const blend = Math.max(approachMix(lateral, length), roadMix(lateral, length));
+    const blend = y > verge ? 1 : Math.max(approachMix(lateral, length), roadMix(lateral, length));
     if (blend > 0) {
       slope
         .set(
