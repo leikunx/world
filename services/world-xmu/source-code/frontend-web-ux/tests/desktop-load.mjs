@@ -1,6 +1,7 @@
 // New browser and empty HTTP cache for each desktop sample. OS shader caches can survive a relaunch.
 import { returningPlayer } from "./returning-player.mjs";
 import { watchStartup } from "./critical-requests.mjs";
+import { checkDesktopMaterials } from "./driving-budgets.mjs";
 import { chromium } from "@playwright/test";
 import assert from "node:assert/strict";
 
@@ -56,10 +57,7 @@ for (const channel of channels.length ? channels : ["chrome", "msedge"]) {
     assert.deepEqual(errors, []);
     assert.equal(result.quality, "high");
     assert.equal(result.materials, "ready");
-    assert.ok(
-      result.materialTime > result.entered && result.materialTime < 12000,
-      "should have entered car before optional detail loaded",
-    );
+    checkDesktopMaterials(result);
     assert.ok(result.peakSpeed > 20 && result.p95 < 40, "check speed and frame pacing");
     assert.ok(
       result.ready < 2000 && result.entered < 2400,

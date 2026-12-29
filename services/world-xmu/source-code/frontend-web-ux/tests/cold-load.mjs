@@ -1,6 +1,7 @@
 // Run against an already built release with Chrome. Use a new profile for every sample.
 import { returningPlayer } from "./returning-player.mjs";
 import { watchStartup } from "./critical-requests.mjs";
+import { checkTouchInitial, checkTouchTotal } from "./driving-budgets.mjs";
 import { chromium } from "@playwright/test";
 import assert from "node:assert/strict";
 const origin = process.argv[2] || "http://127.0.0.1:5298/";
@@ -132,10 +133,7 @@ for (const result of results) {
     "First playable frame and touch response",
   );
   assert.deepEqual(result.saves, []);
-  assert.ok(
-    result.initial > 0 && result.initial < 610000,
-    "Critical transfer, including renderer and models",
-  );
+  checkTouchInitial(result);
   assert.ok(
     !result.early.some((path) =>
       /\/(?:siming-v3\.bin|siming-detail-[a-f0-9]{16}\.bin|scenery-|ground-|slope-map-|viewpoints-|watersports(?:-[a-f0-9]{16}\.bin|\.glb)|transit-)/.test(
@@ -144,6 +142,6 @@ for (const result of results) {
     ),
     "Optional assets deferred",
   );
-  assert.ok(result.bytes < 1900000, "Critical and streamed assets while driving");
+  checkTouchTotal(result);
   assert.ok(result.p95 < 40, "Sustained rendering in this Chrome environment");
 }

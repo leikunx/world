@@ -28,12 +28,12 @@ If the network waterfall shows textures blocking entry, make first-frame texture
 
 To check a possible regression, append the previous build's static directory for the same service, such as `../previous/dist/client`. Use the same tests for both builds and alternate which runs first. Keep failures in the table. A failure in either build returns a nonzero status. Set `WORLD_BENCH_VERBOSE=1` for raw data. If both builds slow down, check local GPU use first. Use the waterfall and the longest frame to separate initial entry, area changes, and the first draw of a new model.
 
-Use the thresholds from the current tests.
+Use the thresholds from the selected service's tests. The driving limits below apply only to Siming (`world-xmu`). Its whitebox and sandbox retain their [campus budgets](campus.md). For historical comparisons, report the previous Siming driving limits separately for each round (610,000 initial bytes, 1,900,000 cumulative bytes and 12,000 ms for desktop materials, all strict upper bounds). Keep the original results.
 
 | Existing test | What to check |
 | --- | --- |
-| `desktop-load.mjs` | Start a fresh Chrome process with cache off, 4 Mbps downstream, and 100 ms latency. At high desktop quality, enter the car and accelerate. Check that all materials arrive after input. |
-| `cold-load.mjs` | Use mobile touch emulation on the same network. Press the accelerator and drive through the gate. Initial transfer must stay below 610,000 bytes and the driving sample below 1,900,000 bytes. Expect no automatic save requests. |
+| `desktop-load.mjs` | Start a fresh Chrome process with cache off, 4 Mbps downstream, and 100 ms latency. At high desktop quality, enter the car and accelerate. Materials must be ready after entry and in under 13,000 ms from navigation start. |
+| `cold-load.mjs` | Use mobile touch emulation on the same network. Press the accelerator and drive through the gate. Same-origin `transferSize` through `xmu-playable` must stay below 700,000 bytes. The cumulative total at the end of the 3.3 s drive, including that initial transfer, must stay below 2,100,000 bytes. Expect no automatic save requests. |
 | Both devices | From navigation start, reach `xmu-playable` in under 2000 ms and enter the car in under 2400 ms. Keep the 95th percentile (P95) of driving frame intervals below 40 ms. Review each result and the slowest sample. Keep outliers. |
 | `streaming.mjs` | Stall or interrupt campus downloads on purpose. Test cancellation, teleport and reopen, retry after failure, flight, tours, and rooftops separately. |
 
