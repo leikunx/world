@@ -15,3 +15,5 @@ const output = { manualChunks: threeChunks(), onlyExplicitManualChunks: true };
 ```
 
 For custom groups, call the returned function with Rollup's `(id, graph)` and override its result in the service. It follows included static imports under `node_modules/three/src/`, keeps cycles together and assigns `engine-1`, `engine-2`, etc. All other modules return `undefined`. The 91,000-byte target includes 90 bytes per module on top of the estimated JS size. It does not split an individual cycle. Keep the service's independent final check for every emitted file, including compressed variants, strictly below 100,000 bytes.
+
+To preserve an existing layout, pass the service's estimates and filename prefix to the same factory. For instance, `threeChunks({ targetBytes: 97_500, moduleOverhead: 65, prefix: "three-", cacheEmpty: true })` starts at `three-1`. Use `cacheEmpty` only when the first graph is final even if no included Three.js sources are present. The default retries an empty graph on the next request.

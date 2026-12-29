@@ -9,12 +9,26 @@ interface ModuleGraph {
   } | null;
 }
 
+interface ThreeChunkOptions {
+  targetBytes?: number;
+  moduleOverhead?: number;
+  prefix?: string;
+  // Some build adapters supply the final graph on the very first call.
+  cacheEmpty?: boolean;
+}
+
 // Keep static dependencies before their consumers, and never split a cycle
 // containing class initializers. Each Rollup build owns its own assignments.
-export function threeChunks() {
+export function threeChunks({
+  targetBytes = 91_000,
+  moduleOverhead = 90,
+  prefix = "engine-",
+  cacheEmpty = false,
+}: ThreeChunkOptions = {}) {
   const groups = new Map<string, string>();
+  let initialized = false;
   return (id: string, graph: ModuleGraph) => {
-    if (!groups.size) {
+    if (!initialized) {
       const engine = new Set(
         [...graph.getModuleIds()]
           .filter(
@@ -43,19 +57,20 @@ export function threeChunks() {
             (sum, name) =>
               sum +
               Buffer.byteLength(size.transformSync(graph.getModuleInfo(name)!.code ?? "")) +
-              90,
+              moduleOverhead,
             0,
           );
-          if (bytes && bytes + cost > 91_000) {
+          if (bytes && bytes + cost > targetBytes) {
             part++;
             bytes = 0;
           }
           bytes += cost;
-          for (const name of cluster) groups.set(name, "engine-" + part);
+          for (const name of cluster) groups.set(name, prefix + part);
         }
         return root;
       }
       for (const key of engine) visit(key);
+      initialized = cacheEmpty || groups.size > 0;
     }
     return groups.get(id);
   };

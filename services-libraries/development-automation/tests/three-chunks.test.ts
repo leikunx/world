@@ -81,3 +81,37 @@ test("an initially empty graph can supply included engine sources later", () => 
   expect(chunk(a, graph({}))).toBeUndefined();
   expect(chunk(a, graph({ [a]: node("") }))).toBe("engine-1");
 });
+
+test("custom estimates split only above the target and retain the requested prefix", () => {
+  for (const delta of [0, 1]) {
+    const modules = graph({ [b]: node(source(47370 + delta)), [a]: node(source(50000)) });
+    const chunk = threeChunks({ prefix: "three-", targetBytes: 97_500, moduleOverhead: 65 });
+    expect(chunk(b, modules)).toBe(delta ? "three-2" : "three-1");
+    expect(chunk(a, modules)).toBe("three-1");
+  }
+});
+
+test("an adapter may treat even an empty first graph as final", () => {
+  const chunk = threeChunks({ cacheEmpty: true });
+  const modules = graph({ [a]: node("", [], false) });
+  expect(chunk(a, modules)).toBeUndefined();
+  expect(chunk(other, modules)).toBeUndefined();
+  expect(modules.scans()).toBe(1);
+  expect(chunk(a, graph({ [a]: node("") }))).toBeUndefined();
+});
+
+test("separate cycles keep the lower dependency before both consumers", () => {
+  const modules = graph({
+    [a]: node(source(48000), [b, d]),
+    [b]: node(source(48000), [a, c]),
+    [c]: node(source(48000), [d]),
+    [d]: node(source(48000), [c]),
+  });
+  const chunk = threeChunks({ prefix: "three-", targetBytes: 97_500, moduleOverhead: 65 });
+  expect([a, b, c, d].map((id) => chunk(id, modules))).toEqual([
+    "three-2",
+    "three-2",
+    "three-1",
+    "three-1",
+  ]);
+});
