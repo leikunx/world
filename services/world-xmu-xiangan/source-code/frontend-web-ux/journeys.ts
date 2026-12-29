@@ -1,43 +1,12 @@
-import { distance, landmarks, spawn, type Point } from "./places";
+import { CheckpointRun } from "@libraries/campus-ui/checkpoints";
+import { landmarks, spawn } from "./places";
 
 export const gates = landmarks.slice(0, 3).map((p) => ({ ...p.landing!, name: p.name }));
 export const seconds = 48;
 
-// A run counts visits in order only. Pauses neither earn nor spend time.
-export class Run {
-  index = 0;
-  private accumulated = 0;
-  private since: number | null = null;
+export class Run extends CheckpointRun {
   constructor(now: number) {
-    this.since = now;
-  }
-  elapsed(now: number) {
-    return (this.accumulated + (this.since == null ? 0 : Math.max(0, now - this.since))) / 1000;
-  }
-  pause(now: number) {
-    if (this.since == null) return;
-    this.accumulated += Math.max(0, now - this.since);
-    this.since = null;
-  }
-  resume(now: number) {
-    this.since ??= now;
-  }
-  get active() {
-    return this.since != null;
-  }
-  advance(p: Point, now: number) {
-    if (!this.active || this.index >= gates.length) return;
-    if (this.elapsed(now) >= seconds) {
-      this.pause(now);
-      return "expired";
-    }
-    if (distance(p, gates[this.index]) > 5) return;
-    this.index++;
-    if (this.index === gates.length) {
-      this.pause(now);
-      return "finish";
-    }
-    return "pass";
+    super(now, { gates, seconds, radius: 5 });
   }
 }
 

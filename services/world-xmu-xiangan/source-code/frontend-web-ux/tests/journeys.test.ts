@@ -243,6 +243,16 @@ describe("checkpoint timing", () => {
     expect(run.elapsed(32000)).toBe(12);
     expect(run.active).toBe(false);
   });
+  test("the five metre boundary follows each of the three campus landings", () => {
+    const run = new Run(0);
+    expect(gates.map((gate) => gate.name)).toEqual(["南门", "南门台阶", "德旺图书馆"]);
+    for (const [i, gate] of gates.entries()) {
+      const time = (i + 1) * 15000;
+      expect(run.advance({ x: gate.x, z: gate.z + 5.01 }, time)).toBeUndefined();
+      expect(run.advance({ x: gate.x, z: gate.z + 5 }, time)).toBe(i === 2 ? "finish" : "pass");
+    }
+    expect(run.elapsed(60000)).toBe(45);
+  });
   test("expiry, retry, malformed progress and duplicate stamps", () => {
     expect(new Run(0).advance(gates[0], seconds * 1000)).toBe("expired");
     expect(new Run(0).index).toBe(0);

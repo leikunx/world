@@ -75,6 +75,20 @@ test("time trial requires the three in order and excludes pauses", () => {
   expect(new Run(0).advance(spawn, seconds * 1000)).toBe("expired");
   expect(distance(shuttle.at(-1)!, gates[2])).toBe(0);
 });
+test("the library must be reached before 48 seconds of active play", () => {
+  const attempt = (arrival: number) => {
+    const trial = new Run(0);
+    expect(trial.advance(gates[0], 12000)).toBe("pass");
+    trial.pause(14000);
+    trial.resume(74000);
+    expect(trial.advance(gates[1], 90000)).toBe("pass");
+    const result = trial.advance(shuttle.at(-1)!, arrival);
+    expect(trial.elapsed(120000)).toBe((arrival - 60000) / 1000);
+    return result;
+  };
+  expect(attempt(107999)).toBe("finish");
+  expect(attempt(108000)).toBe("expired");
+});
 test("tour clock ignores queued frames that predate resume and never overshoots", () => {
   const time = new TourClock();
   time.resume(10);

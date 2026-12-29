@@ -107,3 +107,16 @@ Pass the full catalogue in display order, the landmarks eligible for nearby acti
 Use `findPlace` for links. It trims and lowercases the input, checks keys, names and whole aliases, then tries a name prefix. Use `searchPlaces(input, category)` for the results list. It ignores case and whitespace in the search text and keeps the original ordering. An empty category includes all entries.
 
 `nearest(point, list)` measures from each landing or centre, breaking ties in list order. It defaults to the landmarks. An empty list gives no place and infinite distance. `approach` tests the entrance, other sides and progressively wider rings around the entrance. It calls the local ground check only inside the site. Handle an undefined destination without moving the player.
+
+## Time an ordered route
+
+```ts
+import { CheckpointRun } from "@libraries/campus-ui/checkpoints";
+
+const run = new CheckpointRun(performance.now(), { gates, seconds: 60, radius: 4 });
+const event = run.advance(position, performance.now());
+```
+
+Supply the route in visit order, a time limit in seconds and a radius in map units. Each gate and the current position need an `x` and a `z`. Keep the route fixed for the attempt. Pass millisecond timestamps from the same clock to `advance`, `pause`, `resume` and `elapsed`. The elapsed time is in seconds and excludes pauses.
+
+Only the next gate counts. Reaching its boundary is enough. At the deadline, expiry takes priority over arrival. An update returns `"pass"` for an intermediate gate, `"finish"` at the last one, `"expired"` on timeout or `undefined` without a change. After a finish or timeout, use a new run for the next attempt. Keep records, controls and feedback in the service.

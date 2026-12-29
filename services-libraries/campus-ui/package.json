@@ -13,7 +13,8 @@
     "./actions.css": "./src/actions.css",
     "./atlas": "./src/atlas.ts",
     "./frames": "./src/frames.ts",
-    "./places": "./src/places.ts"
+    "./places": "./src/places.ts",
+    "./checkpoints": "./src/checkpoints.ts"
   },
   "files": [
     "src"
