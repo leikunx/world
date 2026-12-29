@@ -7,7 +7,8 @@
     ".": "./src/index.ts",
     "./asset-parts": "./src/asset-parts.ts",
     "./three-chunks": "./src/three-chunks.ts",
-    "./ios-simulator": "./src/ios-simulator.ts"
+    "./ios-simulator": "./src/ios-simulator.ts",
+    "./dev-server": "./src/dev-server.ts"
   },
   "files": [
     "src"

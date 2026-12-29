@@ -59,3 +59,14 @@ await withTestPhone(run, async ({ boot, test, onCleanup }) => {
 Register each locally started server immediately, before starting the next one. Leave borrowed servers alone. The service owns the preview, Safari readiness checks, Swift sources, scheme and assertions. Await the phone operations. A session accepts a single new device ID. On exit it waits for outstanding operations, stops owned servers in reverse order, attempts shutdown and deletes only that device. Shutdown is best effort because the device may already be off. A later cleanup error cannot replace the first failure.
 
 Run `bun test tests/ios-simulator.test.ts` for the in-memory contract. It uses a fake executor and needs no Apple SDK.
+
+## Run a local Vite server with a separate API
+
+Import `serveDevelopment` from `@libraries/development-automation/dev-server`. The service starts its own API and supplies the Vite factory and the API's stop callback. Keep the local host, ports, options and shutdown flags in the service.
+
+```ts
+const api = await startBackend(true);
+await serveDevelopment(() => createServer(options), () => api.stop(true));
+```
+
+If creation, listening or URL printing fails, the adapter tries to stop the API, then close any Vite server already returned. It rethrows the startup failure. After a successful start, SIGINT and SIGTERM share a single shutdown. On SIGINT, it lets Vite finish the initial static imports before closing the server. SIGTERM bypasses or interrupts this wait because Vite cancels its idle notification on close. Shutdown closes Vite first, still attempts the API on a close error and preserves the first failure. Existing signal handlers owned by a service or by Vite stay in place. The adapter imports no Vite runtime.
