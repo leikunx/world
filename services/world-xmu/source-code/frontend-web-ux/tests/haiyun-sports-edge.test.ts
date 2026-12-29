@@ -33,7 +33,12 @@ test("the refined verge keeps the drive centre, sports levels and existing 318 s
   }
   for (let v = 3.5; v <= 85; v += 0.5) {
     const at = sportsPoint(6.35, v);
-    expect(terrainHeight(...at)).toBe(gridHeight(...at));
+    const expected = gridHeight(...at);
+    // A flat coarse face returns its vertex directly. Recombining the same
+    // height with three fine-triangle weights can round by one binary64 ULP.
+    const ulp = Number.EPSILON * 2 ** Math.floor(Math.log2(Math.abs(expected)));
+    const error = Math.abs(terrainHeight(...at) - expected);
+    expect(error, `318 screen v=${v}`).toBeLessThanOrEqual(ulp);
   }
   for (const [index, [x, z]] of reviewPoses.entries()) {
     const rise = Math.abs(terrainHeight(x, z) - gridHeight(x, z));
