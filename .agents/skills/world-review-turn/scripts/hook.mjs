@@ -1,16 +1,11 @@
-// Hooks must never turn an instrumentation failure into an extra model turn.
+// Existing sessions may have cached the old prompt, tool and Stop commands.
+// Only an interruption should reach the local review database.
 const event = await Bun.stdin.json().catch(() => null);
-// Older sessions can retain tool callbacks after the project drops them.
-// Skip the metrics module and its SQLite transaction for those clients.
-if (event?.hook_event_name === "PreToolUse" || event?.hook_event_name === "PostToolUse") {
-  process.exit(0);
+if (event?.hook_event_name === "Interrupt") {
+  try {
+    const { handle } = await import("./metrics.mjs");
+    handle(event);
+  } catch {
+    // Interruption cleanup must never block cancellation or echo the event.
+  }
 }
-let result;
-try {
-  const { handle } = await import("./metrics.mjs");
-  result = handle(event);
-} catch {
-  // Do not echo the input, tool response, path or exception.
-}
-if (event?.hook_event_name === "Stop") console.log(JSON.stringify(result ?? {}));
-else if (typeof result === "string") console.log(result);
