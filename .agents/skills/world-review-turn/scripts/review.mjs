@@ -47,7 +47,7 @@ export function review(args, base = root, now = Date.now()) {
   if (past ? !options.category.includes(ticket) : !["finish", "show"].includes(op) || !keyPattern.test(ticket)) throw Error();
   if (op !== "finish" && rest.length) throw Error();
   const verdict = op === "finish" && parse(rest);
-  return withStore(base, false, db => {
+  return withStore(base, db => {
     if (past) return history(db, ticket);
     const row = db.query("SELECT state FROM active WHERE ticket = ?").get(ticket);
     if (!row) return;

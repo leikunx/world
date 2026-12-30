@@ -8,13 +8,11 @@
 - Keep user saves, keys, environment files, virtual environments, local goal history and transient captures out of Git. Do not replace source models, reference media or map data with build output.
 - Use commit titles of the form `<type> [<machine>]: [<scope>] [<areas>] <summary>`. Use the configured ClawNet name where available, otherwise the local machine name. Service scopes use the form `services.world-xmu`.
 
-## 让用户少重复提醒
+## 工作范围与验证
 
-主代理每次收到用户输入（包括任务中的追加消息）先按 [`$world-improve-workflow`](.agents/skills/world-improve-workflow/SKILL.md) 静默检查一次。明确、低风险且可复用的改进优先修正脚本、测试或所属技能并验证。仅跨服务约定写入本文件。尊重只读和讨论模式，不固化一次性要求。范围不清或风险较高时先提议。
+本文件只记录跨服务约定。尊重只读、讨论和中断要求，不固化一次性要求。范围不清或风险较高时先提议。
 
 **开工前先看整体目标和投入产出。** 找出影响交付的最大缺口，比较各项工作能带来的用户收益、风险和耗时。有分数目标时先估计用时、可能提分、上限和转向条件，区分计分变化与实际改善。优先用最小的可靠验证决定下一步。扩大范围、重试或批量派工前再判断一次。日常修改按影响范围复测，遵守[整体验收条件](.agents/skills/world-verify-and-refine/references/retest.md)，保留必做检查和发布门槛。
-
-主代理每次最终回复前按 [`$world-review-turn`](.agents/skills/world-review-turn/SKILL.md) 在当前轮内静默复盘一次，包括普通问答。逐条核对用户提醒，保留有效做法，检查重复工作、测试价值与可避免的等待。只在本机保存脱敏统计和改进验证结果。追加消息合并处理，子代理不单独复盘。遵守只读、讨论和中断要求。
 
 ## 子代理分工
 
