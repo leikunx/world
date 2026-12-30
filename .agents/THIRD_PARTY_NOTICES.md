@@ -281,3 +281,32 @@ files with asset-specific notices.
   water-optics and procedural-materials skill example directories.
 - Supporting rock maps, HDR environments, paper artwork and floor maps remain
   in the development gallery; audio and the reference photograph are omitted.
+
+## CitroLabs/ego-lite
+
+The World setup helpers in `skills/world-setup-project-env/scripts/ego-browser.ts`
+and `ego-windows.ps1` adapt the download locations, installation layout and
+publisher checks from the [ego lite installers](https://github.com/citrolabs/ego-lite/tree/80ada7a1203cc4e5a52b5f9b4485dffd1f1fc2d9/skills/ego-browser/scripts).
+The browser and its Codex skill are distributed by CitroLabs.
+
+MIT License
+
+Copyright (c) 2026 CitroLabs
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -1,6 +1,6 @@
 ---
 name: world-setup-project-env
-description: Set up a World checkout or fork, onboard contributors, diagnose Bun and service dependencies, launch a local game, or prepare Blender, Sculta, Python and GLB export.
+description: Set up a World checkout or fork, onboard contributors, check Bun and service dependencies, set up ego lite for browser tasks, launch a local game, or prepare Blender, Sculta, Python and GLB export.
 ---
 
 # Set up the World development environment
@@ -17,9 +17,22 @@ Work on the development machine. Find the repository root with `git rev-parse --
 | Stage | Command and expected result |
 | --- | --- |
 | New service with no package yet | `bun .agents/skills/world-setup-project-env/scripts/check.ts` checks the root Bun version. Then run `bun run build:plan` to review existing services. The new name will appear only after registration. |
-| Existing service or new package | Run `bun .agents/skills/world-setup-project-env/scripts/check.ts world-xmu` with the target package name. For a first install, missing dependencies, or changes to a local package, follow the next section and check again. This works before deployment registration. |
+| Existing service or new package | Run `bun .agents/skills/world-setup-project-env/scripts/check.ts world-xmu` with the target package name. For a first install, missing dependencies, or changes to a local package, [install service dependencies](#install-javascript-dependencies-in-each-service) and check again. This works before deployment registration. |
 | Build the whole repository | `bun .agents/skills/world-setup-project-env/scripts/check.ts --all` checks every service in `nginx-routing/production.json`. Install only where needed, then repeat. |
 | Make or edit models | Read [modeling setup](references/modeling.md). Start new buildings with Blender using [$world-create-blender-model](../world-create-blender-model/SKILL.md). Run `bun .agents/skills/world-setup-project-env/scripts/check.ts --blender`. Add the service name before the flag if the package exists. Skip modeling tools when the page uses existing GLBs. |
+
+## ego lite
+
+Use the [app's own skill](https://lite.ego.app/document/en/docs/codex) for browser work. Start with `ego-browser skill` and use `ego-browser nodejs` as directed. Skip browser setup for unrelated tasks. If the command or skill is missing, run `bun --silent run ego:ensure` from the repository root on a Mac or Windows workstation. For a read-only check, run `bun --silent run ego:check`. Both use the [same helper](scripts/ego-browser.ts).
+
+| Result | Action |
+| --- | --- |
+| `OK` (0) | The CLI can print its guide and the user skill file exists. If Codex cannot see it, check that the app's `ego-browser` skill is enabled and open a new session. |
+| `MISSING` (1) | Only the check reports this. The ensure command installs the signed download from ego lite. |
+| `SETUP` (2) | Follow the printed instructions. Let the user finish first launch and choose any profile import. Restart the terminal and Codex for PATH and skill discovery, then check again. |
+| `ERROR` (1) | Check the reported cause. Leave a broken installation in place. If the signature, platform or local policy prevents installation, consult the [vendor guide](https://lite.ego.app/document/en/docs/quick-start). |
+
+On macOS the helper checks the Citro Labs signing identity and Gatekeeper before placing the app in `~/Applications`. On Windows use a non-elevated terminal. The [PowerShell helper](scripts/ego-windows.ps1) checks Authenticode and the publisher. Only the user can respond to a Windows permission prompt. Do not repeat a declined installation. Neither command changes Codex settings or browser profiles.
 
 ## Install JavaScript dependencies in each service
 

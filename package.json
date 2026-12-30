@@ -11,6 +11,8 @@
     "test": "bun run --parallel --no-exit-on-error test:deployment test:xmu",
     "test:xmu": "bun run --cwd services/world-xmu test",
     "test:changed": "bun run --cwd services/world-xmu test:changed",
+    "ego:check": "bun --no-env-file .agents/skills/world-setup-project-env/scripts/ego-browser.ts",
+    "ego:ensure": "bun --no-env-file .agents/skills/world-setup-project-env/scripts/ego-browser.ts --install",
     "build": "bun deployment/scripts/build.ts",
     "build:plan": "bun run build --plan",
     "build:dev": "bun run test:deployment && bun run build --verify",

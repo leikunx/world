@@ -135,6 +135,8 @@ bun run --cwd services/world-changsha dev # http://127.0.0.1:5306/
 
 | Command from the repository root | Action |
 | --- | --- |
+| `bun --silent run ego:check` | Check the ego-browser command and user skill without installing or downloading anything |
+| `bun --silent run ego:ensure` | Install signed ego lite on macOS or Windows only when missing. Follow the [first-run instructions](.agents/skills/world-setup-project-env/SKILL.md#ego-lite). |
 | `bun run build:plan` | List selected services and canonical origins without writing files |
 | `bun run build --service world-xmu` | Build the selected service with its public origin |
 | `bun run build:dev --service world-xmu` | Run deployment and shared tests once, then fully check, build, test and verify the selected service |
