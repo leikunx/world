@@ -19,7 +19,7 @@ import * as T from "three";
 import { Campus, post, round, roof } from "./campus";
 import { map, span, inside, edgeDistance, type Outline } from "./geography";
 import { segments, walls } from "./terrain";
-import { libraryId, libraryWalls } from "./library-steps";
+import { libraryId, libraryObstacle } from "./library-steps";
 import { walks } from "./walk-surfaces";
 
 const white = "#e8e4d6",
@@ -291,9 +291,10 @@ export function buildings(c: Campus) {
       chemistrySite(c);
       continue;
     }
+    if (id === libraryId) c.game.obstacles.push(libraryObstacle(p, height));
     // The Arts outline encloses open stairs and the courtyard below the bridge.
     // The separate teaching wings supply their own ground-level collisions.
-    if (
+    else if (
       id !== 1486350758 &&
       // Both replacement shells own their openings and wall segments.
       id !== 560033573 &&
@@ -306,13 +307,7 @@ export function buildings(c: Campus) {
     )
       walls(
         c.game,
-        id === libraryId
-          ? libraryWalls(p)
-          : id === 154987231
-            ? scienceWalls(p)
-            : id === 1486350759
-              ? lawPortico(p)
-              : p,
+        id === 154987231 ? scienceWalls(p) : id === 1486350759 ? lawPortico(p) : p,
         height,
       );
     // The shared pagoda geometry below uses these registered footprints.

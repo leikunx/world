@@ -11,14 +11,14 @@ const chow = "邹至庄经济研究院";
 const chowKey = "chow-institute";
 // Stand 0.8 m behind the recorded reading spot to retain the whole sign on phones.
 const chowStop = { x: -1053.08, z: -548.62 };
-const library = { x: -834, z: -433.3 };
+const library = { x: -772.570567, z: -460.527344 };
 const libraryReference = "图书馆楼外参考点";
 const gate = qunxianGateApproach.inside;
 const yixuan = { x: -991.7, z: -479.6, yaw: 0.1974 };
 const starts = [
   { name: "群贤校门", player: { ...gate.point, yaw: gate.awayYaw } },
   { name: "亦玄馆", player: yixuan },
-  { name: "图书馆", player: { ...library, yaw: 0 } },
+  { name: "图书馆", player: { ...library, yaw: -1.198170334 } },
 ];
 
 test.use({ viewport: { width: 1124, height: 662 }, reducedMotion: "no-preference" });

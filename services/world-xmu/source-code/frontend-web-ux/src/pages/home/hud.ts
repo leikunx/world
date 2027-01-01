@@ -34,6 +34,7 @@ import {
 } from "../../../../backend-service/landmarks";
 import { nanputuoStop } from "./nanputuo-stop";
 import { buildingApproach } from "./building-approach";
+import { libraryFrame, libraryLocal } from "./library-frame";
 import { touchActions } from "./touch-actions";
 import { afterPlayable } from "./daylight";
 import { canWarm, prepareModules, prepareTravel } from "../../shared/warm";
@@ -76,6 +77,15 @@ import { museumApproach } from "./museum-approach";
 import { scienceProgramme } from "./science-programme";
 import { ClassroomLectern, classroomActivityAt } from "./classroom-lectern";
 const el = (id: string) => document.getElementById(id)!;
+function libraryLocation(x: number, z: number) {
+  if (Math.abs(x - libraryFrame.x) > 36 || Math.abs(z - libraryFrame.z) > 24) return;
+  const { u, v } = libraryLocal(x, z);
+  // Limit the label to the flight, the apron and the view across the road.
+  if (v < -0.69 || v > 34) return;
+  const halfWidth = v < 0 ? 2.45 : v <= 9.905 ? 11.55 : 7.28;
+  if (Math.abs(u) > halfWidth) return;
+  return v <= 12.64 ? "图书馆 · 正门" : "图书馆";
+}
 function text(id: string, value: string) {
   const node = el(id);
   if (node.textContent !== value) node.textContent = value;
@@ -892,12 +902,7 @@ export class Input {
       this.arrival = undefined;
       if (!this.waypoint?.navigate) this.waypoint = undefined;
     }
-    const library =
-      this.g.walkingOnGround &&
-      !this.g.underground &&
-      Math.abs(x + 834) < 10.4 &&
-      z > -449.4 &&
-      z < -424;
+    const library = outdoor ? libraryLocation(x, z) : undefined;
     const nearby = this.nearbyFront;
     const frontage =
       nearby && this.g.walkingOnGround && !this.g.underground && distance(this.g.player, nearby) < 3
@@ -918,9 +923,7 @@ export class Input {
       exteriorName(door) ??
       temple?.label ??
       (library && !this.arrival?.reference
-        ? z < -436.5
-          ? "图书馆 · 南门"
-          : "图书馆"
+        ? library
         : museum === "b382375"
           ? "鲁迅纪念馆 · 集美一"
           : museum === "b382373"
@@ -1292,11 +1295,15 @@ export class Input {
       };
       const entry = guideEntries.get(name)?.entry;
       const angle = Number(el("sceneGuide").dataset.angle);
-      const point = entry
-        ? ((entry.id === "furong-murals"
-            ? muralWalkPose(angle, muralOffset(el("viewfinder").dataset.muralOffset))
-            : undefined) ?? walkFromScene(entry, angle))
-        : (stairStarts[name] ?? start[name] ?? start[name.split(" · ")[0]!]);
+      // Opposite-verge and elevated library lenses share one safe walking start.
+      const library = entry?.id === "library" || name === "思明校区图书馆总馆";
+      const point = library
+        ? stairStarts.思明校区图书馆总馆
+        : entry
+          ? ((entry.id === "furong-murals"
+              ? muralWalkPose(angle, muralOffset(el("viewfinder").dataset.muralOffset))
+              : undefined) ?? walkFromScene(entry, angle))
+          : (stairStarts[name] ?? start[name] ?? start[name.split(" · ")[0]!]);
       if (!point) return;
       if (this.g.driving) {
         el("endView").click();
@@ -1320,6 +1327,17 @@ export class Input {
           if (entry.chapters?.[angle]?.level) this.g.roomView = true;
         }
         el("endView").click();
+        if (library)
+          return this.followPoint(
+            {
+              ...point[0],
+              key: "b382413",
+              name: "图书馆",
+              entrance: libraryFrame,
+              pitch: point[2],
+            },
+            true,
+          );
         const site = entry?.chapters?.[angle]?.name ?? entry?.name ?? name;
         const tips: Record<string, string> = {
           艺术学院: "左前方上弧阶，右前方穿柱廊去雕塑工作室。",

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { libraryLocal } from "../src/pages/home/library-frame";
 import { library } from "../src/pages/home/library-steps";
 
 const landmark = /\/(library-letters|jiannan-letters|haiyun-gables)(?:-[\w-]{8})?\.glb$/;
@@ -21,14 +22,15 @@ test("Data Saver skips approach downloads and still loads the library on arrival
   );
   await page.evaluate(async () => {
     const game = window.game;
-    if (!game.teleport({ x: -834, z: -378 }, 0)) throw Error("No library approach");
+    if (!game.teleport({ x: -721.065556, z: -440.39469 }, -1.19817))
+      throw Error("No library approach");
     for (let i = 0; i < 6; i++) await new Promise(requestAnimationFrame);
   });
   const approach = await page.evaluate(() => window.game.player.z);
-  expect(approach).toBeCloseTo(-378, 1);
+  expect(approach).toBeCloseTo(-440.39469, 1);
   expect(requests).toHaveLength(0);
   const response = page.waitForResponse(landmark);
-  await page.evaluate(() => window.game.teleport({ x: -834, z: -406 }, 0));
+  await page.evaluate(() => window.game.teleport({ x: -747.144043, z: -450.588439 }, -1.19817));
   expect((await response).ok()).toBe(true);
   expect(requests).toHaveLength(1);
   expect(requests[0]).toContain("library-letters");
@@ -62,16 +64,18 @@ test("walk from the library photo to the glass doors and down to the road", asyn
   await page.locator("#visitSite").click();
   await expect(page.locator("#viewfinder")).toBeHidden();
   await page.keyboard.down("w");
-  await page.waitForFunction(() => window.game.player.z < -448.2);
+  await page.waitForFunction(() => window.game.player.x < -786.45);
   await page.keyboard.up("w");
   await page.waitForFunction(() => window.game.speed === 0);
   const atDoor = await page.evaluate(() => ({ ...window.game.player, height: window.game.height }));
   expect(atDoor.height).toBeCloseTo(library.base + 2, 3);
-  expect(atDoor.x).toBeCloseTo(library.x, 2);
-  await expect(page.locator("#location")).toHaveText("图书馆南门");
-  expect(atDoor.z).toBeGreaterThan(-448.36);
+  const door = libraryLocal(atDoor.x, atDoor.z);
+  expect(door.u).toBeCloseTo(0, 2);
+  await expect(page.locator("#location")).toHaveText("图书馆 · 正门");
+  expect(door.v).toBeGreaterThan(-0.36);
+  expect(door.v).toBeLessThan(-0.2);
   await page.keyboard.down("s");
-  await page.waitForFunction(() => window.game.player.z > -431);
+  await page.waitForFunction(() => window.game.player.x > -770);
   await page.keyboard.up("s");
   expect(await page.evaluate(() => window.game.height)).toBeLessThan(library.base - 2);
   expect(errors).toEqual([]);

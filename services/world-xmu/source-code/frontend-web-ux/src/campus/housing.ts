@@ -1,4 +1,5 @@
 import { InstancedMesh, type Group } from "three";
+import { alignLibrary } from "../pages/home/library-facade";
 import { placeInstances } from "../pages/home/place-instances";
 import binding from "../../../../data/survey/terrain/buildings.json" with { type: "json" };
 
@@ -20,7 +21,8 @@ export function alignHousing(model: Group, partial = !!import.meta.env?.PROD) {
     const redrawn: number[] | undefined = partial
       ? mesh.userData.redrawn
       : (source?.redrawn as Record<number, number[]> | undefined)?.[index];
-    if (!housing && !redrawn) return;
+    const library = alignLibrary(mesh);
+    if (!housing && !redrawn && !library) return;
     const runs: number[] | undefined = partial
       ? mesh.userData.placements
       : (source?.placements as Record<number, number[]> | undefined)?.[index];

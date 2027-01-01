@@ -9,7 +9,9 @@ import { map, span, type Outline } from "../frontend-web-ux/src/pages/home/geogr
 import { segments } from "../frontend-web-ux/src/pages/home/terrain";
 import { bank } from "../frontend-web-ux/src/pages/home/kindergarten-bank";
 import { lawBank } from "../frontend-web-ux/src/pages/home/law-bank";
-import { library } from "../frontend-web-ux/src/pages/home/library-steps";
+import { libraryFrame, needsLibrary } from "../frontend-web-ux/src/pages/home/library-frame";
+import { libraryPlacement } from "../frontend-web-ux/src/pages/home/library-facade";
+import { library, libraryId } from "../frontend-web-ux/src/pages/home/library-steps";
 import { needsDeck } from "../frontend-web-ux/src/pages/home/training-dock";
 import { canopy, leaf } from "../frontend-web-ux/src/pages/home/plants";
 import {
@@ -67,6 +69,31 @@ function survey(game: Game) {
       !(shape === cube && w * d > 0.1 && (h < 0.6 || !c.lot) && game.walks?.nearby(p.x, p.z))
     )
       return;
+    let heading = yaw + c.axis;
+    // The regional survey reads the source lot directly, bypassing GLB
+    // grading. Fit these instances before centimetre quantisation. The
+    // south windows and the new forecourt have their own world positions.
+    if (c.lot === "OSM " + libraryId) {
+      const entrance = libraryPlacement(p.x, p.z);
+      if (entrance) {
+        p.x = entrance.x;
+        p.z = entrance.z;
+        // Side windows face across the facade. Only their depth shrinks.
+        const { scale } = libraryFrame;
+        if (Math.abs(Math.sin(heading)) > 0.5) d *= scale;
+        else {
+          w *= Math.hypot(Math.cos(roll) * scale, Math.sin(roll));
+          roll = Math.atan2(Math.sin(roll), Math.cos(roll) * scale);
+        }
+        heading += libraryFrame.yaw;
+        if (shape === cube && y === h / 2) {
+          // Keep the top fixed, including the tallest of the upper treads.
+          const extra = h > library.upper.count * library.upper.rise ? 1.6 : 0.2;
+          h += extra;
+          y -= extra / 2;
+        }
+      }
+    }
     const height = y + (c.base ?? terrainHeight(p.x, p.z));
     const item: SceneryItem = [
       index,
@@ -77,7 +104,7 @@ function survey(game: Game) {
       cm(h),
       cm(d),
       color,
-      angle(yaw + c.axis),
+      angle(heading),
       angle(roll),
       angle(pitch),
     ];
@@ -97,7 +124,7 @@ function survey(game: Game) {
     }
     if (!shape.boundingBox) shape.computeBoundingBox();
     transform.position.set(p.x, height, p.z);
-    transform.rotation.set(pitch, yaw + c.axis, roll, "YXZ");
+    transform.rotation.set(pitch, heading, roll, "YXZ");
     transform.scale.set(w, h, d);
     transform.updateMatrix();
     bounds.copy(shape.boundingBox!).applyMatrix4(transform.matrix);
@@ -194,8 +221,7 @@ function restricted(game: Game, x: number, z: number) {
     needsDeck(x, z, 24) ||
     game.footbridge?.project(x, z) ||
     game.bridges?.nearby(x, z) ||
-    (Math.abs(x - library.x) < library.halfWidth + pad &&
-      Math.abs(z - library.z) < library.lower.first + pad) ||
+    needsLibrary(x, z, pad) ||
     [bank, lawBank].some(
       (b) => x >= b.west - pad && x <= b.east + pad && z >= b.north - pad && z <= b.south + pad,
     )

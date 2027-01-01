@@ -1,4 +1,5 @@
 import { lianxingStairStart } from "./lianxing-approach";
+import { libraryFrame, libraryPoint } from "./library-frame";
 import { qinyeStairStart } from "./qinye-front";
 import { sportsStairStarts } from "./sports-front";
 import { hall } from "./shangxian";
@@ -30,7 +31,7 @@ export const stairStarts: Record<string, ReturnType<typeof start>> = {
   ...sportsStairStarts,
   建南大会堂: start(hall.x, hall.z, hall.yaw, 0, 5.65, -0.14),
   自钦楼: start(plaza.x, plaza.z, plaza.yaw, 0, 11.5, -0.11),
-  思明校区图书馆总馆: start(-834, -448, 0, 0, 14.7, -0.13),
+  思明校区图书馆总馆: [libraryPoint(0, libraryFrame.start), -libraryFrame.yaw, -0.13],
 };
 const pins: Record<string, string> = {
   b382436: "联兴楼",
@@ -50,5 +51,7 @@ export function stairVisit(key: string) {
   const site = stairStarts[pins[key] ?? ""];
   if (!site) return;
   const [{ x, z }, yaw] = site;
+  // Aim at the arch itself even when the player stops off the centre line.
+  if (key === "b382413") return { walk: [x, z], look: [libraryFrame.x, libraryFrame.z] };
   return { walk: [x, z], look: [x + 8 * Math.sin(yaw), z - 8 * Math.cos(yaw)] };
 }

@@ -58,7 +58,7 @@ export function landmarkChecks(origin, playable, modelCount) {
     try {
       await page.goto(new URL("/?scene=library&angle=3", origin).href);
       await playable(page);
-      await expect(page.locator("#sceneName")).toHaveText("图书馆南门");
+      await expect(page.locator("#sceneName")).toHaveText("图书馆正门");
       await page.locator('#world[data-library-letters="loading"]').waitFor();
       await page.locator("#nextView").tap();
       await expect(page.locator("#caption")).toContainText("1 / 3");
@@ -72,6 +72,29 @@ export function landmarkChecks(origin, playable, modelCount) {
     }, first);
     assert.ok(after);
     assert.deepEqual(transfers(requests), modelParts(name));
+  }
+
+  // A save at the new stair is inside the gate's nominal radius. The
+  // playable frame must already have the fitted apron, even without a step
+  // or a background fetch. Raised letters can still arrive after that frame.
+  async function libraryReturn(page) {
+    await page.goto(new URL("/?place=思明校区图书馆总馆&angle=3", origin).href);
+    await playable(page);
+    await page.locator("#visitSite").tap();
+    await expect(page.locator("#viewfinder")).toBeHidden();
+    await page.locator("#pause").tap();
+    await page.locator("#save").tap();
+    const player = () =>
+      page.evaluate(() => JSON.parse(localStorage.getItem("world-xmu:save:v1")).state.player);
+    const saved = await player();
+    assert(Math.hypot(saved.x + 772.570567, saved.z + 460.527344) < 0.01);
+    await page.goto(new URL("/?prefetch=0&quality=high", origin).href);
+    await playable(page);
+    assert.equal(await page.locator("#world").getAttribute("data-buildings"), "ready");
+    await expect(page.locator("#location")).toHaveText("图书馆");
+    await page.locator("#pause").tap();
+    await page.locator("#save").tap();
+    assert.deepEqual(await player(), saved);
   }
 
   async function simingVisits(page, requests) {
@@ -141,5 +164,5 @@ export function landmarkChecks(origin, playable, modelCount) {
     modelCount(requests, "songen-bays", 1);
   }
 
-  return [meteredLandmarks, libraryAfterFirstFrame, simingVisits, aerialToStreet];
+  return [meteredLandmarks, libraryAfterFirstFrame, libraryReturn, simingVisits, aerialToStreet];
 }

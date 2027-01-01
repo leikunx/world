@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { lawHeight, lawSteps } from "../src/pages/home/haibin-plan";
-import { library, libraryHeight, libraryProfile } from "../src/pages/home/library-steps";
+import { libraryPoint } from "../src/pages/home/library-frame";
+import { libraryHeight, libraryProfile } from "../src/pages/home/library-steps";
 import { terrainHeight } from "../src/pages/home/relief";
 
 test("law steps interpolate from the road and retain the contact height and upper landing", () => {
@@ -17,16 +18,19 @@ test("law steps interpolate from the road and retain the contact height and uppe
 });
 
 test("library camera follows the lower road and joins the upper landing", () => {
-  const { x, z } = library;
   const { base, steps } = libraryProfile();
   const first = steps[0]!;
-  const foot = z + first.front;
-  const road = terrainHeight(x, foot);
-  const middle = foot - first.run / 2;
-  expect(libraryHeight(x, middle)).toBeCloseTo(base + first.top, 7);
-  expect(libraryHeight(x, middle, true)).toBeCloseTo((road + base + first.top) / 2, 7);
+  const { x, z } = libraryPoint(0, first.front);
+  const road = terrainHeight(x, z);
+  const height = (v: number, smooth = false) => {
+    const p = libraryPoint(0, v);
+    return libraryHeight(p.x, p.z, smooth);
+  };
+  const middle = first.front - first.run / 2;
+  expect(height(middle)).toBeCloseTo(base + first.top, 7);
+  expect(height(middle, true)).toBeCloseTo((road + base + first.top) / 2, 7);
 
-  const landing = z + steps.at(-1)!.front - 0.57;
-  expect(libraryHeight(x, landing + 0.001, true)).toBeCloseTo(base + 2, 3);
-  expect(libraryHeight(x, landing - 0.001, true)).toBe(libraryHeight(x, landing - 0.001));
+  const landing = steps.at(-1)!.front - 0.57;
+  expect(height(landing + 0.001, true)).toBeCloseTo(base + 2, 3);
+  expect(height(landing - 0.001, true)).toBe(height(landing - 0.001));
 });

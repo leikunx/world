@@ -50,7 +50,10 @@ test("the Phoenix café still uses the existing library frontage", () => {
   const query = "图书馆凤凰花咖啡屋";
   const [library] = searchPlaces(query, "");
   expect(library?.key).toBe("b382413");
-  expect(walkTarget(library!)).toMatchObject({ key: "b382413", x: -834, z: -433.3 });
+  const target = walkTarget(library!);
+  expect(target.key).toBe("b382413");
+  expect(target.x).toBeCloseTo(-772.570567, 5);
+  expect(target.z).toBeCloseTo(-460.527344, 5);
   expect(matchingCafes(library!.key, query)[0]?.origin.url).toBe(
     "https://zchqc.xmu.edu.cn/info/1362/3241.htm",
   );

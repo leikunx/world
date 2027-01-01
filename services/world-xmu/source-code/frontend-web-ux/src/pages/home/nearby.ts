@@ -67,7 +67,9 @@ export function landmarkVisits(scene: Scene, canvas: HTMLCanvasElement, camera: 
     { name: "baicheng-plaque", centers: [[-283.3, 155]], range: 71, radius: 4.6, height: 12.66 },
     { name: "south-plaque", centers: [[-1088.73, -14.99]], range: 69, radius: 3.1, height: 1.24 },
     { name: "luxun-plaque", centers: [[-924.85, -225.28]], range: 64, radius: 3.5, height: 5.29 },
-    { name: "library-letters", centers: [[library.x, library.z]], range: 82, radius: 12 },
+    // The new entrance is only 57 m from the gate spawn. Keep it in the
+    // optional prefetch band until the player actually approaches the library.
+    { name: "library-letters", centers: [[library.x, library.z]], range: 72, radius: 12 },
     { name: "jiannan-letters", centers: [[hall.x, hall.z]], range: 135, radius: 35 },
     {
       name: "haiyun-gables",

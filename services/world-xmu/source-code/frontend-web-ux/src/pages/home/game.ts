@@ -18,7 +18,7 @@ import { characterForSave, defaultCharacter, defaultOutfit, egret, outfitForSave
 import type { BridgeContact, BridgeDecks } from "./bridge-decks";
 import type { BaichengWalk } from "./baicheng-walk";
 import { nearbyObstacles } from "./obstacle-grid";
-import { library, libraryHeight } from "./library-steps";
+import { libraryHeight, onLibrarySteps } from "./library-steps";
 import { stairSurface } from "./hillside-steps";
 import { kindergartenSurface, onEntranceSteps } from "./kindergarten-steps";
 import { pathHeight, trailLevels } from "./reservoir-path";
@@ -645,13 +645,7 @@ export class Game {
       }
       if (driving && onEntranceSteps(x, z, r)) return true;
       if (mooringBlocked(x, z, r) || (driving && dockHeight(x, z) !== undefined)) return true;
-      if (
-        driving &&
-        Math.abs(x - library.x) < library.halfWidth + r &&
-        z > library.z &&
-        z < library.z + library.lower.first + r
-      )
-        return true;
+      if (driving && onLibrarySteps(x, z, r)) return true;
       if (
         x < bounds.west + r ||
         x > bounds.east - r ||

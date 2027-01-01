@@ -303,7 +303,8 @@ export function moduleGroup(id: string) {
   )
     return "three";
   if (/^(model|siming|hero|changfeng)-transfer\.ts$/.test(file)) return "launch";
-  if (file === "opening-route.ts") return "launch";
+  // The launcher must choose the library survey before loading any scenery.
+  if (file === "opening-route.ts" || file === "library-frame.ts") return "launch";
   // Both camera and chassis motion run with the streets loaded from the first frame.
   // The first radar and proximity prompts also read the building approaches.
   if (
@@ -335,6 +336,8 @@ export function moduleGroup(id: string) {
     )
   )
     return "gates";
+  // The building transforms are also used on regional save restores.
+  if (file === "library-facade.ts") return "gates";
   // Game recovery and the camera share the link plan below both consumers.
   if (/^chemistry-(plan|link-plan|link-status)\.ts$/.test(file)) return "gates";
   // Both opening model adjustments and balconies already load the gate heights.

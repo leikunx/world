@@ -1,9 +1,18 @@
 import { expect, test, type Page } from "@playwright/test";
 import { Game } from "../src/pages/home/game";
-import { seedSave } from "./local-progress";
+import { seedSave, stored } from "./local-progress";
 
 const gate = { name: "大南校门", key: "b392865", x: -756, z: -520, aimX: -745.8, aimZ: -510 };
-const library = { name: "图书馆", key: "b382413", x: -834, z: -433.3, aimX: -834, aimZ: -448 };
+// SIM-1 estimate independent of the runtime frame. From the midpoint of
+// 409154036's east edge, travel 10.5 m out for the stop and 4.2 m in to aim.
+const library = {
+  name: "图书馆",
+  key: "b382413",
+  x: -772.570567,
+  z: -460.527344,
+  aimX: -786.261773,
+  aimZ: -465.879062,
+};
 
 test.use({ viewport: { width: 1360, height: 800 } });
 
@@ -52,6 +61,12 @@ async function walkAndLook(page: Page, stop: typeof gate) {
   expect(end.walking).toBe(true);
   expect(end.first).toBe(false);
   expect(Math.hypot(end.player.x - stop.x, end.player.z - stop.z)).toBeLessThan(3);
+  await expect
+    .poll(async () => {
+      const saved = (await stored(page))?.state?.player;
+      return saved ? Math.hypot(saved.x - stop.x, saved.z - stop.z) : Infinity;
+    })
+    .toBeLessThan(3);
   if (stop === library) await expect(target).toContainText("阅览室暂未开放");
   console.log(stop.name, JSON.stringify(end));
   await page.screenshot({ path: test.info().outputPath(stop.key + "-arrival.jpg"), quality: 91 });
@@ -119,11 +134,12 @@ test("图书馆高拱在对街、半阶和门口保持可见，前廊显示开�
   await expect(world).toHaveAttribute("data-buildings", "ready", { timeout: 25000 });
   await expect(world).toHaveAttribute("data-materials", "ready", { timeout: 25000 });
   // Independent first-person reference views. Only the separate route test
-  // qualifies the approach as walked.
+  // qualifies the approach as walked. The first is beyond the opposite curb
+  // of 155906971. The two staggered views face the same arch from the steps.
   for (const [tag, x, z, yaw, pitch] of [
-    ["approach", -834.4, -426.49, 0.021206, -0.377267],
-    ["stairs", -832.5, -442.02, -0.337091, -0.644611],
-    ["porch", -833, -446.24, -0.624246, -0.333805],
+    ["approach", -754.688176, -453.537345, -1.198170334, -0.377267],
+    ["stairs", -780.309888, -464.679912, -1.371983837, -0.644611],
+    ["porch", -784.36771, -465.890275, -1.576715929, -0.333805],
   ] as const) {
     const delta = await page.evaluate(
       ({ x, z, yaw, pitch }) => {
@@ -137,7 +153,7 @@ test("图书馆高拱在对街、半阶和门口保持可见，前廊显示开�
     expect(delta).toBeLessThan(0.1);
     if (tag === "approach") await expect(page.locator("#location")).toHaveText("图书馆");
     else {
-      await expect(page.locator("#location")).toHaveText("图书馆 · 南门");
+      await expect(page.locator("#location")).toHaveText("图书馆 · 正门");
       await expect(page.locator("#target")).toContainText("阅览室暂未开放");
     }
     await page.evaluate(async () => {

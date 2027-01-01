@@ -1,4 +1,5 @@
 import * as T from "three";
+import { alignLibrary } from "./library-facade";
 import { placeInstances } from "./place-instances";
 import binding from "../../../../../data/survey/terrain/buildings.json" with { type: "json" };
 
@@ -24,6 +25,7 @@ export function gradeBuildings(scene: T.Group, partial = false) {
     const placements: number[] | undefined = partial
       ? node.userData.placements
       : (source?.placements as Record<number, number[]> | undefined)?.[index];
+    alignLibrary(node, true);
     placeInstances(matrix, node.count, placements);
     const colors = node.instanceColor?.array;
     let read = 0,

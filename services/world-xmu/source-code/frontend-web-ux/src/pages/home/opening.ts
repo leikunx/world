@@ -1,4 +1,5 @@
 import * as T from "three";
+import { libraryLocal } from "./library-frame";
 import { gateGardens } from "./gate-gardens";
 import { Campus, roof, type FoliageMaterials } from "./campus";
 import { dananGate } from "./danan-gate";
@@ -127,12 +128,16 @@ export function street(c: Campus, id: number, w: number, p: Outline) {
             (id === 167145465 &&
               (Math.hypot(at.x + 467.65, at.z + 374.59) < 1 ||
                 Math.hypot(at.x + 286.55, at.z - 71.14) < 1));
-          c.tree(
-            px + (fork ? 6 : junction ? -7 : byChengfeng ? 5 : moved ? 8 : 0),
-            pz,
-            id !== 167145464 && i % 3 !== 1,
-            1.46,
-          );
+          // Keep the two oblique library sightlines clear between the tree rows.
+          // Slide along the verge so neither the road nor the steps lose width.
+          let offset = fork ? 6 : junction ? -7 : byChengfeng ? 5 : moved ? 8 : 0;
+          if (id === 155906971) {
+            const { u } = libraryLocal(at.x, at.z);
+            if (u > -7 && u < 0) offset = side < 0 ? -12.5 : -6;
+            else if (side < 0 && u > 0 && u < 10) offset = 7;
+            else if (side < 0 && u > -21 && u < -15) offset = -5;
+          }
+          c.tree(px + offset, pz, id !== 167145464 && i % 3 !== 1, 1.46);
         }
       }
     c.place();

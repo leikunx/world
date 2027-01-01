@@ -1,5 +1,6 @@
 import type { GuidedScene } from "./scene-guide";
 import { fieldLevel, tunnelFloor } from "./heightmap";
+import { libraryFrame, libraryPoint } from "./library-frame";
 import { terrainHeight } from "./relief";
 
 // East and south in metres, then vertical field of view and lighting.
@@ -184,7 +185,8 @@ const compositions: readonly GuidedScene[] = [
   {
     id: "library",
     fitPortrait: true,
-    name: "图书馆南门",
+    name: "图书馆正门",
+    aliases: ["图书馆南门"],
     area: "思明校区",
     note: "从花坛之间拾级而上，穿过石拱就到图书馆正门。抬头可以看见中英文馆名。",
     views: [
@@ -206,6 +208,24 @@ const compositions: readonly GuidedScene[] = [
   },
 ];
 
+// Both sets of original lenses use the former south arch as their origin.
+// Map eye and aim together before sampling the terrain under each point.
+export function libraryShot(view: GuidedScene["views"][number]) {
+  const [x, y, z, tx, ty, tz, fov, light] = view;
+  const eye = libraryPoint((x + 834) * libraryFrame.scale, z + 448);
+  const aim = libraryPoint((tx + 834) * libraryFrame.scale, tz + 448);
+  return [
+    eye.x,
+    terrainHeight(eye.x, eye.z) + y,
+    eye.z,
+    aim.x,
+    terrainHeight(aim.x, aim.z) + ty,
+    aim.z,
+    fov,
+    light,
+  ] as const;
+}
+
 // Tier heights already include the rise from the track. The tunnel cameras
 // follow the pavement below the hill. The high view over Baicheng is
 // composed relative to the gate, above both road decks.
@@ -218,7 +238,9 @@ export const postcardScenes: readonly GuidedScene[] = compositions.map((scene) =
         : undefined;
   return {
     ...scene,
-    views: scene.views.map(([x, y, z, tx, ty, tz, fov, light]) => {
+    views: scene.views.map((view) => {
+      if (scene.id === "library") return libraryShot(view);
+      const [x, y, z, tx, ty, tz, fov, light] = view;
       const gate = scene.id === "baicheng" ? terrainHeight(-283.3, 155) : undefined;
       const eye = floor ?? (y > 10 ? gate : undefined) ?? terrainHeight(x, z);
       const target = floor ?? gate ?? terrainHeight(tx, tz);

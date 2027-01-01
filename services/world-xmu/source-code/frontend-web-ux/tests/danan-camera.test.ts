@@ -11,7 +11,8 @@ import { libraryForecourt } from "../src/pages/home/library-forecourt";
 import { terrainHeight } from "../src/pages/home/relief";
 
 const gateLanding = { x: -755.97, z: -520.26 };
-const libraryLanding = { x: -834.39, z: -433.31 };
+// Keep the original 39 cm lateral stopping error in the new entrance frame.
+const libraryLanding = { x: -772.721866, z: -460.167749 };
 const gateStops = [gateLanding, { x: -755.7, z: -519.9 }, { x: -756.2, z: -518.76 }];
 const gateYaw = 2.36043;
 const gatePitch = -0.19;
@@ -85,8 +86,8 @@ test("default third person clears both R03 landings through a full turn in eithe
     for (const point of [...gateStops, libraryLanding]) {
       const rig = cameraAt(aspect, point.x, point.z);
       const gate = point !== libraryLanding;
-      const yaw = gate ? gateYaw : 2.49892;
-      const pitch = gate ? gatePitch : 0.025;
+      const yaw = gate ? gateYaw : -1.171627896;
+      const pitch = gate ? gatePitch : -0.13;
       const full = 3.06 + (aspect < 0.75 ? 1.03 / aspect : 0);
       for (const direction of [-1, 1]) {
         let previous = rig.frame(yaw, pitch);

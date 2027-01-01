@@ -1,3 +1,4 @@
+import { libraryRectangle } from "./library-frame";
 import { overHaiyunSouthTrees } from "./haiyun-south-trees";
 import { overHaiyunEastTrees } from "./haiyun-east-trees";
 import { onArtSite } from "./arts/grounds";
@@ -56,6 +57,7 @@ function* siteMaps(game: Game) {
   for (const [id, p] of map.water) clear(p, id === 152570681 ? 5.6 : 2.7);
   clear(rangeOutline, 7);
   clear(dananYard, 4);
+  clear(libraryRectangle(11.55, 3, 25), 3.5);
   clear(cycleCourtOutline, 5);
   clear(apronOutline, 5);
   for (const ring of mappedYards) clear(ring, 3.3);

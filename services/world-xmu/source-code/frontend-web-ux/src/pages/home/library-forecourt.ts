@@ -4,7 +4,9 @@ import { type Campus, post, round } from "./campus";
 import { canopy, flowers } from "./plants";
 import { library, libraryProfile } from "./library-steps";
 import { Paving } from "./postcard-paving";
-import { road } from "./relief";
+import { libraryLocal, libraryRectangle } from "./library-frame";
+import { map } from "./geography";
+import { granite, windowBay } from "./living-kit";
 
 const stone = "#c3b6a1",
   trim = "#dbcebb",
@@ -14,15 +16,12 @@ const stone = "#c3b6a1",
 // Each corner follows the terrain, even where the verge narrows to one flag.
 function forecourtPaving(c: Campus) {
   const paving = new Paving();
-  const path = road(300925940);
-  const bend = path.length - 2;
+  const [, roadWidth, , path] = map.roads.find(([id]) => id === 155906971)!;
+  const a = libraryLocal(...path.at(-2)!);
+  const b = libraryLocal(...path.at(-1)!);
+  const slope = (b.v - a.v) / (b.u - a.u);
   function kerb(u: number) {
-    const x = library.x + u;
-    const k = x < path[bend]![0] ? bend - 1 : bend;
-    const [x0, z0] = path[k]!;
-    const [x1, z1] = path[k + 1]!;
-    const slope = (z1 - z0) / (x1 - x0);
-    return z0 + (x - x0) * slope - 3.5 * Math.hypot(1, slope) - library.z;
+    return a.v + (u - a.u) * slope - 0.5 * roadWidth * Math.hypot(1, slope);
   }
   const width = library.halfWidth / 24;
   const start = 12.15;
@@ -71,6 +70,7 @@ function boxwood(c: Campus, x: number, y: number, z: number, size: number, bloom
   }
 }
 
+const { scale } = library;
 const archRadius = 7.38 / 2;
 const clearRadius = 0.91 * archRadius;
 const spring = 1.95 + 10.6 - 1.12 * archRadius;
@@ -105,51 +105,42 @@ function libraryPorch(c: Campus) {
   const back = -0.99;
   const front = 2.03;
   const wallWidth = archRadius - clearRadius;
-  c.add((lining ??= archLining()), 0, spring, back, 1, 1, front - back, "#ffffff");
+  c.add((lining ??= archLining()), 0, spring, back, scale, 1, front - back, "#ffffff");
   for (const side of [-1, 1]) {
     c.box(
-      side * (clearRadius + wallWidth / 2),
+      side * (clearRadius + wallWidth / 2) * scale,
       (spring + 2) / 2,
       (front + back) / 2,
-      wallWidth,
+      wallWidth * scale,
       spring - 2,
       front - back,
       "#805747",
     );
     // Photos 104 and 105 show the band returning along opposite side walls.
-    c.box(side * (clearRadius - 0.15), 6.66, 0.565, 0.32, 0.29, 1.73, "#776b5f");
+    c.box(side * (clearRadius - 0.15) * scale, 6.66, 0.565, 0.32 * scale, 0.29, 1.73, "#776b5f");
   }
-  c.box(0, 6.66, -0.55, 2 * clearRadius, 0.29, 0.5, "#655b50");
+  c.box(0, 6.66, -0.55, 2 * clearRadius * scale, 0.29, 0.5, "#655b50");
 
   // Below the beam there is still glazing. The upper recess stays shaded
   // in all light presets while the existing GLB doors close the walkway.
-  c.box(0, 8.955, -0.947, 2 * archRadius, 7.02, 0.07, "#222322");
-  for (let i = -2; i <= 2; i++) c.box(i * 1.33, 5.965, -0.93, 1.28, 1.01, 0.078, "#30414a");
+  c.box(0, 8.955, -0.947, 2 * archRadius * scale, 7.02, 0.07, "#222322");
+  for (let i = -2; i <= 2; i++)
+    c.box(i * 1.33 * scale, 5.965, -0.93, 1.28 * scale, 1.01, 0.078, "#30414a");
   for (const x of [-1.5, -0.5, 0.5, 1.5])
-    c.box(x * 1.33, 5.965, -0.89, 0.064, 1.01, 0.075, "#514c44");
-  for (const x of [-2.63, 2.63]) c.box(x, 9.15, -0.88, 0.19, 5.17, 0.12, "#4b443c");
+    c.box(x * 1.33 * scale, 5.965, -0.89, 0.064 * scale, 1.01, 0.075, "#514c44");
+  for (const x of [-2.63, 2.63]) c.box(x * scale, 9.15, -0.88, 0.19 * scale, 5.17, 0.12, "#4b443c");
 }
 
-// Adapt the film's stone returns, boxwood urns and tall reading-room windows
-// to the live grade. All dimensions are local to the library's south elevation.
+// The reading rooms and the west wing keep their original foundations.
 export function libraryForecourt(c: Campus) {
-  const { x, z, base, lower, halfWidth } = library;
-  // Include the car's two contact discs. A previously valid save beside
-  // the new planters should resume on clear ground, with its progress intact.
-  const side = halfWidth + 2.5;
-  const south = z + lower.first + 2.5;
+  const { x, z, yaw, base, lower, halfWidth } = library;
   c.game.areas.push({
-    name: "图书馆南门",
+    name: "图书馆正门",
     en: "Library",
     rebuilt: true,
-    outline: [
-      [x - side, z - 1],
-      [x + side, z - 1],
-      [x + side, south],
-      [x - side, south],
-    ],
+    outline: libraryRectangle(halfWidth + 2.5, -1, lower.first + 2.5),
   });
-  c.place(x, z);
+  c.place(x, z, yaw);
   c.base = undefined;
   forecourtPaving(c);
   c.base = base;
@@ -158,14 +149,28 @@ export function libraryForecourt(c: Campus) {
     c.box(u, -1.99, v, width, 4, depth, "#958d80");
     c.box(u, -0.066, v, width + 0.086, 0.18, depth + 0.086, trim);
   }
+  c.place(-834, -448);
   footing(0, -31, 79.97, 50.97);
   footing(-53.4, -28, 24.47, 86.97);
-  footing(0, 4.43, 32.97, 10.91);
+  // A narrow stone return joins the stacks to the west wing. Close the
+  // gap between x = -874 and -875.15 at the same face as the ledge.
+  c.box(-40.575, 6.5, -5.745, 1.15, 19, 1, granite);
+  // Continue the existing window bays across the former south entrance.
+  for (const y of [3.48, 8.18, 12.88])
+    for (let j = -7; j <= 7; j++) windowBay(c, j * 4.1, y, -5.47, 2.26, 2.89);
+  for (const y of [0.92, 5.75, 10.54, 15.6])
+    c.box(0, y, -5.43, 80, y === 15.6 ? 0.47 : 0.2, 0.37, granite);
+
+  c.place(x, z, yaw);
+  // Join the angled towers to the fixed stacks behind the entrance.
+  c.box(0, 6.1, -14, 42.8, 18.8, 17, "#dbcdb7");
+  c.box(0, 15.61, -14, 43, 0.34, 17, trim);
+  footing(0, 4.43, 32.97 * scale, 10.91);
   libraryPorch(c);
   for (const i of [-2, -1, 0, 1, 2])
-    c.box((i + 0.5) * 1.04, 3.15, -0.706, 0.041, 0.51, 0.088, "#af8e5c");
+    c.box((i + 0.5) * 1.04 * scale, 3.15, -0.706, 0.041, 0.51, 0.088, "#af8e5c");
   for (const s of [-1, 1]) {
-    footing(s * 23.63, -4.5, 14.43, 17.58);
+    footing(s * 23.63 * scale, -4.5, 14.43 * scale, 17.58);
     const u = s * (halfWidth + lower.halfWidth) * 0.5;
     const width = halfWidth - lower.halfWidth;
     c.box(u, -1.96, 11.06, width, 4.42, 2.36, edging);
@@ -179,10 +184,10 @@ export function libraryForecourt(c: Campus) {
       boxwood(c, a, 0.47, 11.64, 0.9, true);
     }
     // Keep a clear centre aisle from the road to the recessed doors.
-    c.solid(s * 16.218, 5.52, 0.68, 8.84, 3.6);
+    c.solid(s * 16.218 * scale, 5.52, 0.68 * scale, 8.84, 3.6);
     for (const y of [10.76, 16.73])
       for (const dx of [-2.693, -1.81, -0.904, 0.904, 1.81, 2.693])
-        c.box(s * 23.63 + dx, y, 4.233, 0.049, 3.721, 0.089, "#574d40");
+        c.box((s * 23.63 + dx) * scale, y, 4.233, 0.049, 3.721, 0.089, "#574d40");
   }
   for (const [i, step] of libraryProfile().steps.entries()) {
     const { front, top, run, halfWidth: w } = step;
@@ -203,7 +208,7 @@ export function libraryForecourt(c: Campus) {
         }
       }
       for (const dx of [1.25, 4.54, 7.89, 11.14, 14.26])
-        if (dx < w) c.box(s * dx, top, centre, 0.017, 0.009, run - 0.055, edging);
+        if (dx * scale < w) c.box(s * dx * scale, top, centre, 0.017, 0.009, run - 0.055, edging);
     }
   }
 }

@@ -1,4 +1,5 @@
 import type { Character, SaveData } from "../../../../backend-service/save";
+import { needsLibrary } from "./library-frame";
 import { gateRadius } from "./siming-transfer";
 
 // Shared by the tiny launcher and the actual scene. Don't import the map or
@@ -9,9 +10,12 @@ export const spawn = {
 };
 
 export function nearGate(p: { x: number; z: number }) {
-  // The first fitted porch is 79 m away. Its local block includes the
-  // actual stair treads, which are absent from the simple entrance.
-  return Math.hypot(p.x - spawn.player.x, p.z - spawn.player.z) < gateRadius - 30;
+  // The library steps now face the gate road, inside the opening radius.
+  // Leave room for the camera before handing off to their fitted surface.
+  return (
+    Math.hypot(p.x - spawn.player.x, p.z - spawn.player.z) < gateRadius - 30 &&
+    !needsLibrary(p.x, p.z, 4)
+  );
 }
 
 // A save retains both poses. While driving the pedestrian is still at

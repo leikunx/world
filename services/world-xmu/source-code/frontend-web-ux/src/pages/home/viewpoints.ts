@@ -13,6 +13,7 @@ import { chenCenter } from "./chen-plaza";
 import { frameChenPhoto } from "./chen-photo";
 import { fieldVisits } from "./field-trip";
 import { guideEntries, sceneGuide, walkFromScene } from "./scene-guide";
+import { libraryShot } from "./postcard-scenes";
 import { guideControls } from "./guide-controls";
 import { framing } from "./framing";
 import { gates, gatePoint, type Gate } from "./gates";
@@ -60,6 +61,7 @@ type Shot = [number, number, number, number, number, number, number, number];
 // road. Rebase each eye and target once. The new guided tours and gate
 // cameras are already absolute. A tunnel lens belongs to the road below.
 function surveyShot(name: string, index: number, shot: Readonly<Shot>): Shot {
+  if (name === "思明校区图书馆总馆") return [...libraryShot(shot)];
   const [x, y, z, tx, ty, tz, fov, light] = shot;
   let eye = terrainHeight(x, z),
     target = terrainHeight(tx, tz);
@@ -419,6 +421,7 @@ export function viewpoints(
     openView(angle, game.daylight);
   }
   const search = new URLSearchParams(location.search);
+  if (search.get("scene") === "图书馆南门") search.set("scene", "library");
   const key = "gate-" + search.get("gate");
   let requested = routes.has(key) ? key : (guide.requested(search) ?? viewpointName(search));
   // Keep numbered archival photo URLs reproducible. An unnumbered visit
@@ -602,6 +605,7 @@ export function viewpoints(
         name === "科学艺术中心 · 二楼侧梯" ||
         name === "海韵实验楼" ||
         name === "联兴楼" ||
+        name === "思明校区图书馆总馆" ||
         name === "scene-kindergarten" ||
         guideEntries.get(name)?.entry.fitPortrait
       )
