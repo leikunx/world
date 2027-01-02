@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { Raycaster, Vector3 } from "three";
 import recreation from "../../../data/osm/recreation.json" with { type: "json" };
-import { searchPlaces, walkTarget } from "../src/pages/home/campus-index";
+import { searchPlaces, walkStart, walkTarget } from "../src/pages/home/campus-index";
 import { distance, type Game, type Point, type WalkTarget } from "../src/pages/home/game";
 import { inside, type Outline } from "../src/pages/home/geography";
 import { haiyunApproach } from "../src/pages/home/haiyun-tour";
@@ -206,4 +206,18 @@ test("the directory follows the same cross street and stairs from the dorm and r
     follow(g, trackTarget, true);
     follow(g, home, false);
   }
+});
+
+test("099 · following from the actual directory drop crosses the broad steps in both directions", () => {
+  const dining = searchPlaces("099", "餐饮")[0]!;
+  const start = walkStart(dining);
+  const g = campusGame(false);
+  expect(g.walkTo(start, start.yaw)).toBe(true);
+  expect(distance(g.player, start)).toBeLessThan(0.01);
+  const track = walkTarget(searchPlaces("海韵北区田径场", "")[0]!);
+  expect(track.key).toBe("haiyun-track");
+  follow(g, track, true);
+  const home = walkTarget(searchPlaces("099", "餐饮")[0]!);
+  expect(home.key).toBe("b390043");
+  follow(g, home, false);
 });
