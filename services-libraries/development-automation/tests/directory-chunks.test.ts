@@ -14,8 +14,10 @@ test("group only the selected catalog and its startup modules", () => {
     "arrival.ts",
   ])
     expect(chunk("/app/" + name, empty)).toBe("directory");
-  for (const root of ["/repo/services-libraries", "/app/node_modules/@libraries"])
+  for (const root of ["/repo/services-libraries", "/app/node_modules/@libraries"]) {
     expect(chunk(root + "/world-resources/src/part-policy.ts", empty)).toBe("directory");
+    expect(chunk(root + "/world-resources/src/network-events.ts", empty)).toBe("directory");
+  }
   expect(chunk("/examples/GLTFLoader.js", empty)).toBe("gltf");
   for (const id of [
     "tour.v2.json",
@@ -29,6 +31,8 @@ test("group only the selected catalog and its startup modules", () => {
     "/app/other/src/part-policy.ts",
     "/app/my-world-resources/src/part-policy.ts",
     "/app/world-resources/src/part-policy.ts?raw",
+    "/app/other/src/network-events.ts",
+    "/app/world-resources/src/network-events.ts?raw",
     "GLTFLoader.js",
     "/examples/GLTFLoader.js?raw",
     "/examples/gltfloader.js",

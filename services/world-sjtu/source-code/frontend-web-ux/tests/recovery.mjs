@@ -39,6 +39,18 @@ function once(page, pattern, action) {
     .then(() => seen);
 }
 try {
+  await scenario("estimates-without-events", async (page) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "connection", {
+        value: { effectiveType: "4g", saveData: true, downlink: 8 },
+      });
+    });
+    await visit(page, site, "/", true);
+    await settle(page);
+    const { body } = await state(page);
+    assert.equal(body.place, "gate");
+    return { place: body.place };
+  });
   await scenario("camera-return", async (page) => {
     const floors = await once(page, "**/floor-33-0-*.bin", (r) =>
       r.fulfill({ status: 503, body: "" }),

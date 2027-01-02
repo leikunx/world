@@ -211,6 +211,29 @@ test("disabled, slow or offline pages defer speculation and retain only the late
   expect(page.calls.map(({ url, init }) => [url, init.priority])).toEqual([["second", "low"]]);
 });
 
+test("connection estimates without events still allow explicit loads and page wakeups", async () => {
+  using page = resourcePage("TEST_ASSETS", "opening");
+  Object.assign(page.link, { saveData: true, addEventListener: undefined });
+  const queue = loader(page);
+  page.assets.neighbor = ["later"];
+  page.assets.selected = ["now"];
+  page.respond.set("now", () => raw(1));
+  page.respond.set("later", () => raw(2));
+  queue.warm("neighbor");
+  expect(queue.canWarm()).toBeFalse();
+  expect(page.calls).toHaveLength(0);
+  expect((await queue.modelBytes("selected")).byteLength).toBe(1);
+  await flush();
+  expect(page.calls).toHaveLength(1);
+  page.link.saveData = false;
+  page.document.dispatchEvent(new Event("visibilitychange"));
+  await flush();
+  expect(page.calls.map(({ url, init }) => [url, init.priority])).toEqual([
+    ["now", "high"],
+    ["later", "low"],
+  ]);
+});
+
 test("automatic retries pause after an offline error and resume once on reconnection", async () => {
   using page = resourcePage("TEST_ASSETS", "opening");
   const queue = loader(page);

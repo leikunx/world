@@ -22,7 +22,7 @@ Pass the opening map from the HTML loader and remove its property from the page 
 
 ### Network estimates and events
 
-Read `networkConnection()` from `@libraries/world-resources/network-events` in a browser. Apply the service's own data saver, latency and visibility checks even if the connection cannot send events. Keep online and visibility listeners on the host.
+Read `networkConnection()` from `@libraries/world-resources/network-events` in a browser. Apply the service's own data saver, latency and visibility checks even if the connection cannot send events. Keep online and visibility listeners on the host. The default `createResources` queue already observes these events. When only network estimates are available, a visibility change or an online event rechecks queued work.
 
 Use `watchNetworkChanges(link, check, "page")` for a page queue. A short-lived texture pass should save the result of `watchNetworkChanges(link, check, "view")` and call `stop?.()` on exit. A view subscribes only when it can detach again.
 

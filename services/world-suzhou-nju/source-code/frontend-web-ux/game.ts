@@ -430,8 +430,7 @@ function game(world: World, opening: Awaited<ReturnType<typeof openingActor>>) {
       }
     }
     onJourney(p);
-    const remaining = landmarks.filter((l) => !data.stamps.includes(l.key));
-    closest = remaining.length ? nearest(p, remaining).place : lastNear;
+    closest = nearest(p, landmarks, data.stamps).place ?? lastNear;
     const point = goal ?? closest.landing!;
     const name = guided
       ? short(guided)
