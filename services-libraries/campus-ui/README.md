@@ -29,7 +29,7 @@ Choose only the sections that fit the existing page. Keep the local files next t
 - `actions.css` styles lists, photo grids, buttons and hover or coarse-pointer interaction.
 - `responsive.css` adapts the campus header, map toolbar, place card and play controls to narrow or short screens and honors reduced motion. Import it last, then apply local breakpoints for task placement, online controls, flight instruments and any landscape safe-area overrides.
 
-Check the service's built CSS, compressed variants, and portrait and landscape gestures. For a build-on-change preview, watch the directory of the resolved `@libraries/campus-ui/base.css` too. Refresh file dependencies in each service after changes. Run `bun test tests` here for the independent CSS checks.
+Check the service's built CSS, compressed variants, and portrait and landscape gestures. For a build-on-change preview, watch the directory of the resolved `@libraries/campus-ui/base.css` too. Refresh file dependencies in each service after changes.
 
 ## Dialog and toast behavior
 
@@ -136,7 +136,7 @@ Use `findPlace` for links. It trims and lowercases the input, checks keys, names
 
 ## Order a route search
 
-For a service that uses just the queue, add `@libraries/campus-ui` as a local dependency and run `bun run --cwd ../../services-libraries/campus-ui test:route-queue` from the service alongside its own path tests.
+For a service that uses just the queue, add `@libraries/campus-ui` as a local dependency and check pathfinding in the service.
 
 Import these functions in the on-demand directions module. They only manage the open set of a search. Each service computes its own total score `f` and keeps its own costs, predecessors, collision checks, cancellation and time budget.
 

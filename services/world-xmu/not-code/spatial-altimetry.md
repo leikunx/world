@@ -34,8 +34,9 @@ OpenAltimetry 在[项目全框](https://openaltimetry.earthdatacloud.nasa.gov/da
 
 ```sh
 python3 -B source-code/terrain/spatial/altimetry.py
-python3 -B source-code/terrain/tests/spatial-altimetry.py
 ```
+
+[旧版复核命令（`83f9f3cf2`）](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/not-code/spatial-altimetry.md#L35-L38)
 
 [许可元数据](https://cmr.earthdata.nasa.gov/search/collections.umm_json?short_name=ATL03&version=007)要求按 [NSIDC 指引](https://nsidc.org/about/data-use-and-copyright)引用。此表只含公开检索条件、文件标识和统计摘要，不提供原始光子文件或访问凭据。
 

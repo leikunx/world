@@ -1,6 +1,6 @@
 # @libraries/development-automation
 
-`compressAssets(directory)` writes gzip and Brotli versions of the top-level JS, CSS, HTML, SVG, GLB and binary assets. The original files remain available to browsers without compression support. Run `bun test tests` here to check both encodings.
+`compressAssets(directory)` writes gzip and Brotli versions of the top-level JS, CSS, HTML, SVG, GLB and binary assets. The original files remain available to browsers without compression support.
 
 The package is a service development dependency. After editing it, run `bun install --frozen-lockfile` in the consumer to refresh Bun's local copy.
 
@@ -95,8 +95,6 @@ Register each locally started server immediately, before starting the next one. 
 
 Custom executors can call `const { text, issue, status } = await readXcrun(child)` with the process returned by `Bun.spawn`. The helper reads both pipes while observing exit. On a stream error it waits for exit before allowing cleanup, then rethrows the original error. Keep command limits and exit code handling in the executor.
 
-Run `bun test tests/ios-simulator.test.ts` for the in-memory contract. It uses a fake executor and needs no Apple SDK.
-
 ### Let the XCTest target open the page
 
 For suites like Changsha, Suzhou and Mingde, import `xctestXcrun` from the same subpath. The adapter inherits stderr and captures stdout only on request. It reads the output and waits for exit concurrently. It adds no time limit. Keep the environment, temporary working directory, target and preview address in each service.
@@ -106,8 +104,6 @@ const run = xctestXcrun((args, options) =>
   Bun.spawn(["xcrun", ...args], { cwd: work, env, ...options }),
 );
 ```
-
-Use `bun test tests/ios-xctest.test.ts` for in-memory command checks.
 
 ### Capture Safari diagnostics
 
@@ -122,7 +118,7 @@ const runtime = await iosRuntime(run, { minimum: 26, override });
 
 The runner drains both captured streams before deciding whether boot migration failed. For a custom runner, pipe both streams for `simctl bootstatus` and check `simulatorMigrationFailed(stdout, stderr)` before handling the exit code. This catches terminal migration errors even on a zero exit, including messages split across streams. Keep the failure message and output policy in the service.
 
-A Safari launch or URL open interrupted by SIGTERM or POSIX timeout 60 may still result in a page visit. The runner logs the timeout and returns an empty string. A failing command with a longer code such as 600 still throws. Suites with their own command runners can reuse `safariStartupTimeout(stderr, signal)` just for launch and openurl. Keep visit detection and reload assertions in the site. Use a separate runner for different timeouts or error handling. The in-memory tests in `tests/ios-safari.test.ts` use synthetic streams and never launch a process.
+A Safari launch or URL open interrupted by SIGTERM or POSIX timeout 60 may still result in a page visit. The runner logs the timeout and returns an empty string. A failing command with a longer code such as 600 still throws. Suites with their own command runners can reuse `safariStartupTimeout(stderr, signal)` just for launch and openurl. Keep visit detection and reload assertions in the site. Use a separate runner for different timeouts or error handling.
 
 For previews that retry after 10, 20 and 30 seconds, call `openSafariPreview(run, device, url, reached, wait)` before XCTest. Provide a predicate for the expected request and a waiter that races its arrival against the supplied delay. A delayed visit during a Safari relaunch ends the retries before another open can count as a reload. Check arrival in the suite after the helper returns. Omit the waiter for a single attempt. Keep other retry schedules local.
 

@@ -20,10 +20,7 @@
 
 在本服务目录运行 `bun run dev`，访问[游戏内反馈](http://127.0.0.1:5298/?feedback=1)和[本地列表](http://127.0.0.1:5298/issues.html)。开发和预览把同源 API 转发给 Bun。生产环境由 Nginx 提供静态页面，列表域名仅允许读取反馈。首次加载游戏不请求列表或表单。没有轮询，点击刷新可查看新反馈。
 
-```sh
-bun test source-code/backend-service/tests/issues.test.ts
-bun run test:e2e feedback.e2e.ts issue-board.e2e.ts issue-images.e2e.ts
-```
+[旧版复核命令（`83f9f3cf2`）](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/not-code/feedback.md#L23-L26)
 
 浏览器测试仅在隔离的本地服务执行。覆盖桌面与触屏的按钮位置、输入时暂停、提交流程、详情链接、文字转义、筛选以及回执丢失后安全重试。覆盖横屏输入时的可见区域变化和键盘收起后的草稿。另在隔离数据库写入 21 条带独立标识的反馈，模拟翻页中断并重试，检查每个编号只出现一次。在横竖屏阅读 600 字长文时，正文可独立滚动，关闭和底部操作按钮始终可见。公网验收只读页面和接口，用无效的空请求确认写入路径拒绝空内容。
 

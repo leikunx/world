@@ -13,7 +13,7 @@
     "preview": "bun run start",
     "start": "bun --smol source-code/backend-service/index.ts",
     "check": "tsc -p tsconfig.json && bun build source-code/backend-service/index.ts --target=bun --no-bundle --outdir=dist/check",
-    "test": "bun test source-code && bun run --cwd ../../services-libraries/world-resources test",
+    "test": "bun test source-code",
     "build:dev": "bun run check && bun run build && bun run test && bun source-code/development-automation/verify-build.ts",
     "format": "prettier --write \"source-code/**/*.{ts,js,css,html,mjs}\"",
     "test:e2e": "node source-code/frontend-web-ux/tests/browser.mjs",

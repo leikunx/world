@@ -194,18 +194,11 @@ node source-code/blender/building-collision.mjs --check
 
 ```sh
 bun run check
-bun run test
 bun run build
-bun run test:e2e 'campus.*\.e2e\.ts|gates\.e2e\.ts|shangxian\.e2e\.ts|arts-walk\.e2e\.ts'
 ```
 
-[沙盘用例](../source-code/frontend-web-ux/tests/campus-sandbox.e2e.ts)与[专题用例](../source-code/frontend-web-ux/tests/campus-topics.e2e.ts)通过 Chrome 检查模型切换、点选、目录、专题方位与取景链接。测试服务使用本机端口 5328 和 3138。需要另存桌面全景和场景截图时，保持上文的 5396 端口开发服务运行，在另一终端执行以下命令。
+在 Chrome 中打开上文的本地预览，检查模型切换、点选、目录、专题方位与取景链接。旧版[沙盘用例](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/campus-sandbox.e2e.ts)与[专题用例](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/campus-topics.e2e.ts)记录了具体步骤。
 
-```sh
-CAMPUS_PORT=5396 PYTHON="$PWD/.venv-models/bin/python" \
-  node source-code/frontend-web-ux/tests/inspect-sandbox.mjs
-CAMPUS_PORT=5396 PYTHON="$PWD/.venv-models/bin/python" \
-  node source-code/frontend-web-ux/tests/inspect-campus.mjs
-```
+[旧版复核命令（`83f9f3cf2`）](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/models/SANDBOX.md#L204-L209)
 
-[网页截图检查](../source-code/frontend-web-ux/tests/inspect-sandbox.mjs)默认写入 `artifacts/rebuild/astra/sandbox-shots/`，检查资源、重复画面与空白画面。网页光照、植被合批、材质和相机与 Blender 渲染有差别。截图完整、网格闭合、路线抽查通过均不能证明建筑尺寸、现实通行条件或写实度达标。判断与实景的差异仍需查阅[逐机位观察](../real-world/review.csv)。
+[网页截图检查](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/inspect-sandbox.mjs)默认写入 `artifacts/rebuild/astra/sandbox-shots/`，检查资源、重复画面与空白画面。网页光照、植被合批、材质和相机与 Blender 渲染有差别。截图完整、网格闭合、路线抽查通过均不能证明建筑尺寸、现实通行条件或写实度达标。判断与实景的差异仍需查阅[逐机位观察](../real-world/review.csv)。

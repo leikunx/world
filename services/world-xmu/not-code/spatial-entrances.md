@@ -8,7 +8,7 @@
 
 1. `raw` 是[项目静态目录](../data/survey/xmu-map/places.json)的 walk，349 个键可查。缺项用空值。`snapshot` 是地点文件里的步行入口。两列都不能直接当作现实门心。
 2. [运行目录](../source-code/frontend-web-ux/src/pages/home/campus-index.ts)经别名解析后，`current.start` 是 walkStart，`guided` 是导航终点，`direct` 是直接访问目标。资料卡整列为空。`reference` 提示外观等参照用途。对照[芙蓉设施](../source-code/frontend-web-ux/src/pages/home/furong-facilities.ts)和[海韵餐厅](../source-code/frontend-web-ux/src/pages/home/haiyun-dining-address.ts)核对同名记录。
-3. `placements` 只复核直接放置。按[测试场景](../source-code/frontend-web-ux/tests/campus-fixture.ts)两种细节各查 372 次，[预览和实际落点](../source-code/frontend-web-ux/src/pages/home/game.ts)的水平位置都和起步点一致。两档高度和支撑层逐键相同。初始放置成功不证明可连续步行、已进楼、门在该处或实际开放。
+3. `placements` 只复核直接放置。按[测试场景](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/campus-fixture.ts)两种细节各查 372 次，[预览和实际落点](../source-code/frontend-web-ux/src/pages/home/game.ts)的水平位置都和起步点一致。两档高度和支撑层逐键相同。初始放置成功不证明可连续步行、已进楼、门在该处或实际开放。
 
 | 地点                | 需分辨的情况                                                                                                                                                                                    |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -42,12 +42,6 @@
 
 ## 复核方式
 
-从 `services/world-xmu` 运行[只读脚本](../source-code/terrain/tests/spatial-entrances.mjs)。无参数只报汇总。可按原归组、独立地点编号或入口键筛选。加 `--place` 在内存中核对两档落脚，加 `--all` 输出所有比对行。比对器不写存档，也不更改测试基准。
+从 `services/world-xmu` 运行[只读脚本](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/terrain/tests/spatial-entrances.mjs)。无参数只报汇总。可按原归组、独立地点编号或入口键筛选。加 `--place` 在内存中核对两档落脚，加 `--all` 输出所有比对行。比对器不写存档，也不更改测试基准。
 
-```sh
-bun --no-env-file source-code/terrain/tests/spatial-entrances.mjs
-bun --no-env-file source-code/terrain/tests/spatial-entrances.mjs --place 080 097 099 357
-bun --no-env-file source-code/terrain/tests/spatial-entrances.mjs --place --all
-bun --no-env-file source-code/terrain/tests/spatial-entrances.mjs --levels 074 080 097
-bun --no-env-file test './source-code/terrain/tests/spatial-entrances.test.mjs'
-```
+[旧版复核命令（`83f9f3cf2`）](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/not-code/spatial-entrances.md#L47-L53)

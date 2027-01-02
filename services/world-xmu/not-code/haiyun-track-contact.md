@@ -2,11 +2,9 @@
 
 在 `services/world-xmu` 使用仓库的 Bun 版本和已安装依赖运行。测试直接加载两档校园场景，无需账号、存档或网络服务。
 
-```sh
-bun --no-env-file run source-code/frontend-web-ux/tests/haiyun-track-contact.repro.ts
-```
+[旧版复核命令（`83f9f3cf2`）](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/not-code/haiyun-track-contact.md#L5-L7)
 
-[复现程序](../source-code/frontend-web-ux/tests/haiyun-track-contact.repro.ts)沿用[中路测试](../source-code/frontend-web-ux/tests/haiyun-approach.test.ts)的竖直射线。每个方向只在起点置位，按 60 Hz 步行。以角色脚高上方 0.56 为起点，向下 2.5 取第一个相交面。两者高度差的绝对值应严格小于 0.04。距离、坐标和高度均为游戏值，无法推算现场高度或总阶数。
+[复现程序](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/haiyun-track-contact.repro.ts)沿用[中路测试](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/haiyun-approach.test.ts)的竖直射线。每个方向只在起点置位，按 60 Hz 步行。以角色脚高上方 0.56 为起点，向下 2.5 取第一个相交面。两者高度差的绝对值应严格小于 0.04。距离、坐标和高度均为游戏值，无法推算现场高度或总阶数。
 
 程序逐条输出方向、细节档、取样帧数、超差帧数、最长连续超差帧数和最差落点。任一超差都会返回非零退出码。找不到地面、被重定位、碰撞、起点有偏移或走不到终点时单独报错。将独立复现与默认测试分开运行，以便修复后用同一门槛复查。
 
@@ -28,15 +26,13 @@ bun --no-env-file run source-code/frontend-web-ux/tests/haiyun-track-contact.rep
 
 在前端源码树 `8bbb747866ec2bf61bb5fc05db5a88718a90e201`（提交 `0fc516e266d1db1ee84de3fdd3d18fa6278d0d21`）外置运行同一脚本，20 段仍有 12 段超差，470/1,484 帧。整份逐段输出与原路线相同。地基和坡段检查已过，未消除外沿问题。
 
-另用[直道检查](../source-code/terrain/tests/spatial-track-strip.mjs)核对同一场景。外置检查及其测量依赖取自 `68a5ef40057a48e0b7e27f747c069ea5ab93cf6d`。沿 u=8.975 从 v=268.2 到 273.4，正向 43/78 帧、反向 40/78 帧超差，最长连续 22 帧。两档相同。两侧对照 u=8.930 和 9.015 共 624 帧均符合。此组使用独立路线，单列分母。
+另用[直道检查](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/terrain/tests/spatial-track-strip.mjs)核对同一场景。外置检查及其测量依赖取自 `68a5ef40057a48e0b7e27f747c069ea5ab93cf6d`。沿 u=8.975 从 v=268.2 到 273.4，正向 43/78 帧、反向 40/78 帧超差，最长连续 22 帧。两档相同。两侧对照 u=8.930 和 9.015 共 624 帧均符合。此组使用独立路线，单列分母。
 
 ## 抵达与松手停车
 
-```sh
-bun --no-env-file run source-code/frontend-web-ux/tests/haiyun-stop.repro.ts
-```
+[旧版复核命令（`83f9f3cf2`）](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/not-code/haiyun-track-contact.md#L35-L37)
 
-[停车复现程序](../source-code/frontend-web-ux/tests/haiyun-stop.repro.ts)从两端分别出发。每次只在起点置位，向下一点移动，距离小于等于 0.045 时视为到达。在 60 Hz 去程逐点松手，其余路线只在终点松手。记录松手时的距离、速度和 0.8 秒内的滑行距离，另报停稳后到目标的距离。停距超过 0.12 时单独返回失败。两档每版合计 42 次停车，以下四版首次到点全部合格。
+[停车复现程序](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/haiyun-stop.repro.ts)从两端分别出发。每次只在起点置位，向下一点移动，距离小于等于 0.045 时视为到达。在 60 Hz 去程逐点松手，其余路线只在终点松手。记录松手时的距离、速度和 0.8 秒内的滑行距离，另报停稳后到目标的距离。停距超过 0.12 时单独返回失败。两档每版合计 42 次停车，以下四版首次到点全部合格。
 
 | 提交                              | 30 Hz 返程公寓停距 | 60 Hz 去程横沟盖停距 | 超差停车 |
 | --------------------------------- | ------------------ | -------------------- | -------- |

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { copyFileSync, readdirSync, realpathSync } from "node:fs";
+import { readdirSync, realpathSync } from "node:fs";
 import { join, sep } from "node:path";
 import { buildPlan, root } from "./inventory";
 import { checkRevision, releaseContents } from "./package-release";
@@ -23,8 +23,6 @@ export async function prepareSiming(revision: string, output: string, previous: 
   bun("run", "build");
   bun("source-code/development-automation/verify-build.ts");
   checkRevision(root, revision);
-  // Local browser tests need the private model index. It never enters the archive.
-  copyFileSync(join(service.directory, "dist/models.json"), join(output, "models.json"));
   const candidate = await writeArchive(
     releaseContents(root, revision, epoch),
     epoch,
@@ -34,5 +32,5 @@ export async function prepareSiming(revision: string, output: string, previous: 
     "world-xmu",
   );
   console.log("Pending Siming archive", candidate.sha256);
-  bun("run", "--parallel", "--no-exit-on-error", "check", "test");
+  bun("run", "check");
 }

@@ -27,12 +27,9 @@
 
 同一顶点可在多处改变，各行不能相加。后两种查询还会涉及切口、场边和挡墙。顶点处一致不能代表格内处处一致。上述差值不代表现场高差、数据错误或角色脚下落差。生成分块清单时应区分所用函数及其代码版本，不可只记一个 `ground.json` 文件名。
 
-[只读复算](../source-code/terrain/tests/spatial-ground.mjs)核对原文件 SHA-256 和解码后的 `decoded` 摘要。后者按 Z 递增、行内 X 递增将米值还原为有符号小端两字节厘米整数，仅对这串数值取摘要。没有块头或空码。128105 个零高度仍保留为零。报告只输出汇总，不输出网格。数值来自完整开发网格，不涵盖分段加载过程或线上状态。
+[只读复算](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/terrain/tests/spatial-ground.mjs)核对原文件 SHA-256 和解码后的 `decoded` 摘要。后者按 Z 递增、行内 X 递增将米值还原为有符号小端两字节厘米整数，仅对这串数值取摘要。没有块头或空码。128105 个零高度仍保留为零。报告只输出汇总，不输出网格。数值来自完整开发网格，不涵盖分段加载过程或线上状态。
 
-```sh
-bun --no-env-file source-code/terrain/tests/spatial-ground.mjs
-bun --no-env-file test ./source-code/terrain/tests/spatial-ground.test.mjs
-```
+[旧版复核命令（`83f9f3cf2`）](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/not-code/spatial-sampling.md#L32-L35)
 
 ## 两种范围的容量
 
@@ -90,9 +87,10 @@ bun --no-env-file test ./source-code/terrain/tests/spatial-ground.test.mjs
 
 ## 复算
 
-在 `services/world-xmu` 下运行[分块测试](../source-code/terrain/tests/spatial-tiles.test.mjs)。第一条命令输出 32 米分块、全部普通间隔的容量。第二条命令复算两种范围和混合区，包括不完整尾块、反向共边和缺值。
+在 `services/world-xmu` 下运行[分块测试](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/terrain/tests/spatial-tiles.test.mjs)。第一条命令输出 32 米分块、全部普通间隔的容量。第二条命令复算两种范围和混合区，包括不完整尾块、反向共边和缺值。
 
 ```sh
 bun --no-env-file -e 'import {plan} from "./source-code/terrain/spatial/ground-tiles.ts"; console.log(plan({x:-2352,z:-1312,w:4096,d:2176},32).summary)'
-bun --no-env-file test ./source-code/terrain/tests/spatial-tiles.test.mjs
 ```
+
+[旧版复核命令（`83f9f3cf2`）](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/not-code/spatial-sampling.md#L95-L98)

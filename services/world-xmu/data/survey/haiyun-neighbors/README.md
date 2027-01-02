@@ -23,4 +23,4 @@
 
 在三维模型中，四座中庭建筑各拆成四翼，合计 153 个碰撞区。逐组检查了模型中心、庭院留空、园内道路边缘、围墙及原有建筑。静态平面核查中，新增基底至最近路面的距离约为 0.82 米，至围墙参考线约 1.47 米，新增组间最近约 1.26 米。以上距离只描述模型基底，不含挑檐和入口雨棚。
 
-[构建模块](../../../source-code/frontend-web-ux/src/pages/home/haiyun-neighbors.ts)与[回归测试](../../../source-code/frontend-web-ux/tests/haiyun-neighbors.test.ts)使用同一张表。游戏和 Blender 导出时分别生成碰撞区，并比较位置、形状与高度。再沿路中线、道路两侧和围墙线以不超过一米的间距取样，检查新增墙体是否占用通行空间。
+[构建模块](../../../source-code/frontend-web-ux/src/pages/home/haiyun-neighbors.ts)与[回归测试](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/haiyun-neighbors.test.ts)使用同一张表。游戏和 Blender 导出时分别生成碰撞区，并比较位置、形状与高度。再沿路中线、道路两侧和围墙线以不超过一米的间距取样，检查新增墙体是否占用通行空间。

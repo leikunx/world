@@ -2,6 +2,8 @@
 
 从 [思明鸟瞰](https://world-xmu.leikunx.com/?place=思明鸟瞰) 进入，也可以在游戏中按 Esc 选择「鸟瞰 · 查楼」。拖动平移，右键拖动调整方位，滚轮缩放。触屏支持拖动、双指缩放和旋转按钮。选择楼名可以看出处、收藏、选择室外步行起点或指引方向。收藏和进度保存在当前浏览器。地图视角独立于玩家，退出后可回到原位置。
 
+文中提到的 `.test.ts` 和 `.e2e.ts` 文件记录了当时的检查方法，可在[旧版前端测试目录](https://github.com/leikunx/world/tree/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests)查阅。
+
 ## 从当前位置走过去
 
 查找住宅时，可对照[住宅、院墙与园区外缘](residence-walls.md)。小地图上的深色线表示游戏里的围墙、栏杆或挡墙。
@@ -40,13 +42,11 @@
 ```sh
 python3 source-code/osm/siming.py --check
 python3 source-code/terrain/siming-places.py --check
-bun test source-code/frontend-web-ux/tests/siming-coverage.test.ts
-bun run test:e2e bird-view.e2e.ts east-slope.e2e.ts golf.e2e.ts
 ```
 
 更新资料时，将第二条命令的 `--check` 换为 `--export candidate.json`，与来源摘要逐项比较。省略 `--archive` 只会刷新 OSM 部分。先核实新增、删除和移动的记录，再更新来源、对应表、场景和测试。不要根据游戏菜单生成来源摘要。
 
-[抽样检查](../source-code/frontend-web-ux/tests/siming-coverage.ts)等完整建筑加载后，用两档画质验证每处屋顶的五个固定点、校门支撑、练习场楼顶的三处打位和运动场轮廓。内院和偏移地块的抽样中心在对应表中另列，复查时不能自动改用最近楼顶。只有搜索结果和步行落点的空场景会触发负例。抽样可发现实体缺失，楼体外观和入口朝向仍需与图片对照。
+[抽样检查](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/siming-coverage.ts)等完整建筑加载后，用两档画质验证每处屋顶的五个固定点、校门支撑、练习场楼顶的三处打位和运动场轮廓。内院和偏移地块的抽样中心在对应表中另列，复查时不能自动改用最近楼顶。只有搜索结果和步行落点的空场景会触发负例。抽样可发现实体缺失，楼体外观和入口朝向仍需与图片对照。
 
 ## 东区综合楼与林坡
 
@@ -60,7 +60,7 @@ bun run test:e2e bird-view.e2e.ts east-slope.e2e.ts golf.e2e.ts
 - 2026 年 12 月 21 日 UTC 核对了[校图 390057](https://map.xmu.edu.cn/#/detail/fireBound/390057)的思明归属和名称、[厦大体育教学部照片](https://tyjxb.xmu.edu.cn/info/1050/1518.htm)中的弧形双层练习楼、白柱、分隔打位和距离牌，以及[校友总会对水库与高尔夫场地的描述](https://alumni.xmu.edu.cn/info/1025/22461.htm)。体育部文章发布于 2021 年 6 月 28 日，照片拍摄日期未标明。只参考照片，不再分发。
 - [OSM 152570613](https://www.openstreetmap.org/way/152570613) 提供球场范围，[152570609](https://www.openstreetmap.org/way/152570609) 提供步道末端。对照 [World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) 估算南侧弧形屋顶的位置、进深和面向西北的球道。打位数量、楼高、标牌距离、场地标高、外围墙位置和树林密度是游戏估值。游戏没有室内测绘或真实球场运营信息。
 - 旧导入只提取了普通 `leisure=pitch`。高尔夫的 `leisure=golf_course` 标签保留下来，轮廓却丢了。旧目录的步行检查能通过，搜「高尔夫球场」没有结果，鸟瞰只见树冠。现在[运动场地导入](../source-code/osm/siming.py)独立保留其他休闲用地及多边形内孔，避免普通球场找平逻辑抹去山谷。三维草坪沿地形三角面铺开。两档植被、校墙、碰撞、小地图与降落面共用这份位置依据。
-- 在服务目录执行 `python3 source-code/osm/siming.py --check` 和 `bun test source-code/frontend-web-ux/tests/golf.test.ts`。后者检查实际朝上的草地面积、打位、围墙避让、楼下通道和屋顶降落。浏览器用 `bun run test:e2e golf.e2e.ts` 验证整个世界载入后的落点、场景切换和本机存档。
+- 在服务目录执行 `python3 source-code/osm/siming.py --check`。在本地预览中检查实际朝上的草地面积、打位、围墙避让、楼下通道和屋顶降落。在浏览器中验证整个世界载入后的落点、场景切换和本机存档。
 
 ## 东苑球场
 
@@ -129,7 +129,7 @@ bun run test:e2e bird-view.e2e.ts east-slope.e2e.ts golf.e2e.ts
 
 - [海韵北区住宅](https://world-xmu.leikunx.com/?scene=haiyun-housing)从北区门、楼间、坡地和空中看住宅。旧名称「海韵北区教工住宅」和五个机位编号继续可用。这里靠近芙蓉隧道东口，[北区地块](https://www.openstreetmap.org/way/1587393253)及路对面二期原有六座住宅模型，另按航片补入七座。楼号、退距和层高见[北区住宅](residence-walls.md#海韵北区门与沿坡住宅)。
 - [学生公寓 1 号楼](https://world-xmu.leikunx.com/?place=思明鸟瞰&site=haiyun-1)位于东北侧的[学生公寓地块](https://www.openstreetmap.org/way/1587334090)。可按楼号检索至 18 号，楼前可步行。屋面、连廊、外墙与资料精度见[住宅与围墙](residence-walls.md)。
-- [通行检查](../source-code/frontend-web-ux/tests/haiyun-housing.e2e.ts)沿公寓内的四段道路逐半米检查两条车道，测试双向行驶。街口步道衔接曾厝垵北路和院内车道。楼基、门前台地与道路一同拟合，再按[坡段规则](small-slopes.md)取样。
+- [通行检查](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/haiyun-housing.e2e.ts)沿公寓内的四段道路逐半米检查两条车道，测试双向行驶。街口步道衔接曾厝垵北路和院内车道。楼基、门前台地与道路一同拟合，再按[坡段规则](small-slopes.md)取样。
 
 ## 逸夫楼内院
 
@@ -141,7 +141,7 @@ bun run test:e2e bird-view.e2e.ts east-slope.e2e.ts golf.e2e.ts
 
 - [体育教学部的场馆介绍](https://tyjxb.xmu.edu.cn/info/1050/1512.htm)说明 2017 年改造后有 19 片标准篮球场。改造后的照片中，球区在蓝色跑道西侧，底色蓝绿相间。OSM 1116456166 至 1116456184 的 19 个轮廓各约 15.5 米 × 29.5 米，与照片位置相合，原始运动类型却标成了足球。保留原始记录，游戏按校方说明绘制篮球场。东边跑道内的足球场照旧。
 - [演武篮球场](https://world-xmu.leikunx.com/?scene=yanwu-basket)有 19 块 15 米 × 28 米场地、38 个篮架和三条横向通道。线宽、灯具与绿篱为游戏估算。北排两块场地曾与相邻台地重叠，局部高差约 0.8 米。重新拟合时给每块场地保留一个网格对角线的余量，与跑道同高。楼脚接地量、校内小坡总数和坡段长度未变。
-- [两档画质测试](../source-code/frontend-web-ux/tests/yanwu-basket.test.ts)量取渲染三角形的场地面积和篮圈高度，并检查篮架和场地四角。浏览器测试沿 1213243555 步道跨过球区，直到跑道西侧。树木避让范围延到步道终点。
+- [两档画质测试](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/yanwu-basket.test.ts)量取渲染三角形的场地面积和篮圈高度，并检查篮架和场地四角。浏览器测试沿 1213243555 步道跨过球区，直到跑道西侧。树木避让范围延到步道终点。
 
 ## 群贤门北的厦大信箱
 
@@ -186,6 +186,6 @@ bun run test:e2e bird-view.e2e.ts east-slope.e2e.ts golf.e2e.ts
 1. [对齐脚本](../source-code/terrain/align.mjs)先按实际导出顺序应用地块位移和被替换部件的移除记录。重新生成时须使用当前模型配套的 Blender 实例清单，命令见[地形重建说明](terrain.md)。
 2. [基础计算](../source-code/terrain/foundations.mjs)在本机读取 GLB 实际尺寸，分别检查轮廓、落地墙、边柱、踏步与部分异形楼体。每条边按地形三角形的水平、竖直和斜边交点取样。幼儿园挡墙和台阶另作细分。修正量向下取整到分米，留出草地表面偏移和接缝余量。
 3. `buildings.json` 的 `bases` 以压缩后的分组内序号记录起点、连续个数和延长分米数。[网页端](../source-code/frontend-web-ux/src/pages/home/building-grades.ts)固定顶部再增加高度，保持平面位置、檐口、门窗及屋顶降落点。额外生成的门廊与围墙通过 `Campus.support` 贴合地形。芙蓉隧道上盖保留高位底板，北侧支座避开骑行净空。跨街构件、拱门、阳台和浮桥保留设计留空。
-4. 在服务目录运行 `bun test source-code/frontend-web-ux/tests/foundations.test.ts`。此测试从实际 GLB 读取变换，另以不大于 19 厘米间距检查底边，并验证顶面误差、错位旋转的地基和隧道净空。`split-campus.test.ts` 核对分区和整包的实例变换一致。`campus-roofs.test.ts` 在两档画质下校验新增屋顶的降落和存档恢复。
+4. 从实际 GLB 读取变换，以不大于 19 厘米间距检查底边，并验证顶面误差、错位旋转的地基和隧道净空。核对分区和整包的实例变换一致。在两档画质下校验新增屋顶的降落和存档恢复。
 
 这些修正用于游戏及游戏内鸟瞰。独立的 Blender 原始模型查看器采用建模时地面和剖切模式，保留原始测绘基准。

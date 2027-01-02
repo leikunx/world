@@ -159,7 +159,7 @@ A new game starts with 蓝羽 in 海盐橙. 晴弦 is also available immediately
 
 Select 蓝羽 and choose 白鹭机甲 to see the original suit. A v1 save with no outfit field still loads this armor. Explicit values 0, 1 and 2 select 海盐橙, 极光蓝 and 落日红. The [preview](../models/egret.png), [editable suit](../models/egret.blend) and [game model](../source-code/frontend-web-ux/public/assets/egret.glb) share the original pilot’s rig. The new pilot uses a separate rig. The active look loads first. The menu requests the high-detail pilot on demand and reuses the downloaded parts.
 
-To rebuild from [hero.blend](../models/hero.blend), run `blender -b -P source-code/blender/egret.py` with Blender 4.5 LTS from this service directory. Back up edits to the generated armor files first. Check the joint transforms, seven animation clips, geometry and compressed bytes with `bun test source-code/frontend-web-ux/tests/egret.test.ts`. Run `bun run test:e2e wardrobe.e2e.ts` for loading, switching and local saves.
+To rebuild from [hero.blend](../models/hero.blend), run `blender -b -P source-code/blender/egret.py` with Blender 4.5 LTS from this service directory. Back up edits to the generated armor files first. Check the joint transforms, seven animation clips and geometry in Blender. In the local preview, switch outfits and reload the saved game.
 
 ## Rendering and first load
 
@@ -209,7 +209,7 @@ On phones, high quality keeps the surface maps, three 1024-pixel shadow cascades
 
 游客若要恢复迁移前的存档，请在原浏览器打开 **暂停 → 导入旧存档** 并确认替换。只有这一步会用原有的 HttpOnly 资料 Cookie 请求 `GET /api/save`。原有 SQLite 记录保留。游客平时读写本机存档不会请求账户或存档接口。
 
-开发验证时在独立的 `WORLD_XMU_DATA_DIRECTORY` 下运行 `bun test source-code/backend-service/tests/accounts.test.ts source-code/frontend-web-ux/tests/checkpoints.test.ts` 和 `bun run test:e2e accounts.e2e.ts`。服务端使用 Argon2id 处理密码，随机会话凭据通过 HttpOnly、SameSite=Strict 的 Cookie 传递，正式站点同时启用 Secure。浏览器的登录标记不能用于登录。部署前见[运维说明](../../../nginx-routing/README.md#siming-accounts)。
+在独立的 `WORLD_XMU_DATA_DIRECTORY` 下预览时，核对注册、登录、退出与存档恢复。服务端使用 Argon2id 处理密码，随机会话凭据通过 HttpOnly、SameSite=Strict 的 Cookie 传递，正式站点同时启用 Secure。浏览器的登录标记不能用于登录。部署前见[运维说明](../../../nginx-routing/README.md#siming-accounts)。
 
 The defaults are HOST=127.0.0.1, PORT=3022 and WORLD_XMU_VITE_PORT=5298. Override WORLD_XMU_DATA_DIRECTORY to set the persistent directory. SERVICE_ROOT locates the service, BUILD_OUTPUT_ROOT selects the build output and BACKEND_VERSION_FILE specifies backend release metadata. WORLD_XMU_ORIGIN optionally sets the canonical URL during build. The server also provides /api/version, /api/health and /api/save.
 
@@ -227,15 +227,9 @@ Only the shared script, configuration and telemetry requests use the existing sa
 
 ## Checks
 
-- Run `bun run test:changed` here or at the repository root for local edits, including staged and untracked files. Add `--base HEAD^` for the latest commit or `--base <commit>` for a wider comparison. Add `--list` to preview the files and the reason for the selection.
-- Selection follows relative runtime imports, re-exports and literal source paths used by workers and tests. A scene change can reach every test that builds the scene. Shared libraries, assets, deletions, configuration and changes without a known test run the whole service suite. Use `bun run test` for computed dependencies and `bun run check` for types and formatting.
-- The service's `bun run test` and `build:dev` run the full Bun suite with up to eight workers. On a busy workstation, set `WORLD_XMU_TEST_WORKERS=4` to reduce concurrency. Values from 1 to 8 cap test workers at the available CPU count. The full suite and its time limits stay unchanged. In a full run with at least four workers, Git fixture tests finish before the CPU-intensive groups start. Workers that use the campus fixture build the static scene once per detail level and give each caller its own gameplay state. Each group has a temporary save directory. Bun records file durations in `node_modules/.cache/` for scheduling only. At the repository root, `bun run test` runs deployment and shared library checks alongside the service suite. A failure in any group fails the command.
-- For the cross-repository collector test, build both services and run `ANALYTICS_COLLECTOR=/path/to/leikunx-website/services/analytics/dist/client/telemetry-client.js node source-code/frontend-web-ux/tests/gameplay-telemetry.mjs` from this service. Chrome uses a disposable profile and intercepted requests, with all assets read from local builds.
-- `bun run build:dev` runs type and format checks, the Vite build and the full Bun test suite in parallel. Keep unit tests independent of generated files in `dist/`. All three tasks must succeed before checking the generated HTML and assets. From the repository root use `bun run build:dev --service world-xmu` to include deployment and shared checks. The release packager already runs this command.
-- `bun run test:e2e` uses local Chrome with separate ports 5328/3138 and an isolated database. It covers gameplay, collisions, the original continuous 13-stop walk, travel to all 20 landmarks, both climbs on foot and by car, a pedestrian tunnel crossing, the gate-to-beach drive, touch controls, saves, the map, camera views and mobile resource selection.
-- With `bun run preview` running, use `bun run test:cold http://127.0.0.1:5298/ 3` for three Chrome mobile simulations. Use `bun run test:desktop http://127.0.0.1:5298/` with Chrome and Edge installed for desktop high-tier timing. A channel name such as chrome can follow the URL to test that browser alone. Both scripts use Node and Playwright, a 4 Mbps download limit, 100 ms latency and no HTTP cache. Driver shader caches may persist. Use `bun run test:streaming http://127.0.0.1:5298/` to check delayed or interrupted transfers, cancellation, tours, teleports and airborne or rooftop saves in the built client.
-- Use `bun run test:campus:cold http://127.0.0.1:5298/ 3` to measure a real zoom on desktop and mobile. The first map and zoom must finish within 2 seconds and the first map must use less than 400 KB of compressed content. Use `bun run test:release http://127.0.0.1:5298/` to check request ordering, data saving, reuse of nearby assets, travel cancellation, model retries, unavailable entries, saved progress, the training dock and terrain recovery. Both scripts expect a built client. Use an isolated local save directory for these checks.
-- To run only selected release cases, use `bun run test:release http://127.0.0.1:5298/ --only walkOnDemand,readOnReturn`. Use the exact names printed after `Verified` in the full run.
+- Run `bun run check` for TypeScript and Prettier or `bun run build` to generate the client.
+- `bun run build:dev` runs checks and the build in parallel, then verifies the generated pages, file sizes, compression and asset reconstruction. The root command `bun run build:dev --service world-xmu` also runs the deployment tests.
+- Use a separate `WORLD_XMU_DATA_DIRECTORY` for local previews. The location files in [test/dataset](../test/dataset/) support modeling and manual review. The client build uses the generated assets.
 
 ## Geography and image references
 

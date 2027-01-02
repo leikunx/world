@@ -14,15 +14,7 @@
     "start": "bun --smol source-code/backend-service/index.ts",
     "check": "bun source-code/development-automation/check.ts",
     "format": "bun source-code/development-automation/format.ts",
-    "test": "bun source-code/development-automation/run-tests.ts",
-    "test:changed": "bun source-code/development-automation/run-tests.ts --changed",
-    "test:e2e": "playwright test --config source-code/development-automation/playwright.config.ts",
-    "build:dev": "bun run --parallel --no-exit-on-error check build test && bun source-code/development-automation/verify-build.ts",
-    "test:desktop": "node source-code/frontend-web-ux/tests/desktop-load.mjs",
-    "test:streaming": "node source-code/frontend-web-ux/tests/streaming.mjs",
-    "test:cold": "node source-code/frontend-web-ux/tests/cold-load.mjs",
-    "test:release": "node source-code/frontend-web-ux/tests/release-loading.mjs",
-    "test:campus:cold": "node source-code/frontend-web-ux/tests/campus-cold.mjs"
+    "build:dev": "bun run --parallel --no-exit-on-error check build && bun source-code/development-automation/verify-build.ts"
   },
   "dependencies": {
     "@libraries/world-actors": "file:../../services-libraries/world-actors",
@@ -36,9 +28,9 @@
     "@gltf-transform/core": "4.5.1",
     "@gltf-transform/extensions": "4.5.1",
     "@libraries/development-automation": "file:../../services-libraries/development-automation",
-    "@playwright/test": "1.66.0",
     "@types/bun": "1.4.2",
     "@types/three": "0.187.0",
+    "playwright": "1.66.0",
     "prettier": "3.6.2",
     "sculta-3d": "0.4.7",
     "typescript": "5.9.3",

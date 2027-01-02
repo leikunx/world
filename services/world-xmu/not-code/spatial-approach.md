@@ -44,7 +44,7 @@
 
 ## 细缝命中与横移分开查
 
-[HY-AP06](../test/dataset/321-海韵北区田径场/06-验收标准/公寓坡口与场边宽阶.json)对踏面与支撑给出 0.04 游戏米的比较值，60 Hz 常规行走相邻脚高差上限为 0.245。原[通道回归](../source-code/frontend-web-ux/tests/haiyun-approach.test.ts)抽查 v 为 288.9、290.4 和 291.9 的三排落点。这一节另外检查细缝，保留超过比较值的点。
+[HY-AP06](../test/dataset/321-海韵北区田径场/06-验收标准/公寓坡口与场边宽阶.json)对踏面与支撑给出 0.04 游戏米的比较值，60 Hz 常规行走相邻脚高差上限为 0.245。原[通道回归](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/haiyun-approach.test.ts)抽查 v 为 288.9、290.4 和 291.9 的三排落点。这一节另外检查细缝，保留超过比较值的点。
 
 | 局部 u,v  |   支撑 | 首个命中面 | 支撑减首面 | 两侧各移 0.003 后的差 |
 | --------- | -----: | ---------: | ---------: | --------------------: |
@@ -77,18 +77,15 @@
 | 8.975  |      43/78 |      40/78 |             22 |        0.05200 |
 | 9.015  |       0/78 |       0/78 |              0 |        0.01200 |
 
-[窄缝复查](../source-code/terrain/tests/spatial-track-strip.mjs)以游戏 60 Hz 行走，两档共 12 段 936 帧。相邻脚高差都小于 0.00414，未重定位。每帧自脚底上方 0.56 向下查 2.5，另在三条线上各查三个定点，以完整递归射线核对首面。差值取脚高减首面高。与质检复现一样，按未取整绝对差严格小于 0.04 判断。程序发现超差会返回 1，所列版本有超差。单元测试只核对截线计算和判定规则，不能替代场景复查。带边 8.95 是复查用的固定旧边界，若铺面改变，需同时核对新边界和旧位置。
+[窄缝复查](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/terrain/tests/spatial-track-strip.mjs)以游戏 60 Hz 行走，两档共 12 段 936 帧。相邻脚高差都小于 0.00414，未重定位。每帧自脚底上方 0.56 向下查 2.5，另在三条线上各查三个定点，以完整递归射线核对首面。差值取脚高减首面高。与质检复现一样，按未取整绝对差严格小于 0.04 判断。程序发现超差会返回 1，所列版本有超差。单元测试只核对截线计算和判定规则，不能替代场景复查。带边 8.95 是复查用的固定旧边界，若铺面改变，需同时核对新边界和旧位置。
 
-```sh
-bun --no-env-file run source-code/terrain/tests/spatial-track-strip.mjs
-bun --no-env-file test ./source-code/terrain/tests/spatial-track-strip.test.mjs
-```
+[旧版复核命令（`83f9f3cf2`）](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/not-code/spatial-approach.md#L82-L85)
 
 ### 弯道端外的两种高差
 
 在 [0ab160258](https://github.com/leikunx/world/commit/0ab160258f59acc82b532557ae6eda29c5558d3d) 的[既有支撑矩形](../source-code/frontend-web-ux/src/pages/home/haiyun-approach.ts)内单看 u = 8.95–17.5、v = 305–309。按游戏地图 r20294581 切外圈，近端依次经过 (8.95, 305.422843)、(17.469112, 305.496449)、(17.5, 305.525912)。内圈在选框外。按两段梯形分别累计，34.2 平方游戏米中约 30.2684 在红道轮廓以外。这是游戏平面轮廓的差集，现场范围和误差未知。脚下支撑与首面是否一致另用射线核对。
 
-[弯道复查](../source-code/terrain/tests/spatial-track-bend.mjs)在 u = 9–17.4、v = 305.1–308.9 按 0.2 游戏米查点，另查 v = 309.1 一排。加测[直道标线](../source-code/frontend-web-ux/src/pages/home/haiyun-sports.ts)线心、两侧和线尾外。按脚下支撑减首面高的未取整值判断，绝对值达到 0.04 即超差。两档各 927 次静态取样，分组统计一致。
+[弯道复查](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/terrain/tests/spatial-track-bend.mjs)在 u = 9–17.4、v = 305.1–308.9 按 0.2 游戏米查点，另查 v = 309.1 一排。加测[直道标线](../source-code/frontend-web-ux/src/pages/home/haiyun-sports.ts)线心、两侧和线尾外。按脚下支撑减首面高的未取整值判断，绝对值达到 0.04 即超差。两档各 927 次静态取样，分组统计一致。
 
 | 位置               | 每档取点 | 脚高偏高 | 脚高偏低 | 有符号差范围，游戏米 |
 | ------------------ | -------: | -------: | -------: | -------------------: |
@@ -103,18 +100,12 @@ bun --no-env-file test ./source-code/terrain/tests/spatial-track-strip.test.mjs
 
 各组最差点及框外对照排的超差点另用完整递归射线和角色独立放置核对。这里不检查连续行走，[双向实走](haiyun-track-contact.md)另列。复现有超差时退出 1，单元测试只核对断面、取点和判定方法。固定框和标线坐标供改版后原位复查。
 
-```sh
-bun --no-env-file run source-code/terrain/tests/spatial-track-bend.mjs
-bun --no-env-file test ./source-code/terrain/tests/spatial-track-bend.test.mjs
-```
+[旧版复核命令（`83f9f3cf2`）](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/not-code/spatial-approach.md#L106-L109)
 
 ## 离线复验
 
-在 `services/world-xmu` 使用 Bun 1.4.2。先运行[坐标和读数测试](../source-code/terrain/tests/spatial-approach.test.mjs)，再用[接触点检查](../source-code/terrain/tests/spatial-approach-probe.mjs)取得当前场景的 JSON。脚本在内存组装测试场景，不读取玩家存档。用精确 u,v 复算，表中显示位数不作误差限值。
+在 `services/world-xmu` 使用 Bun 1.4.2。先运行[坐标和读数测试](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/terrain/tests/spatial-approach.test.mjs)，再用[接触点检查](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/terrain/tests/spatial-approach-probe.mjs)取得当前场景的 JSON。脚本在内存组装测试场景，不读取玩家存档。用精确 u,v 复算，表中显示位数不作误差限值。
 
-```sh
-bun --no-env-file test ./source-code/terrain/tests/spatial-approach.test.mjs
-bun --no-env-file source-code/terrain/tests/spatial-approach-probe.mjs
-```
+[旧版复核命令（`83f9f3cf2`）](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/not-code/spatial-approach.md#L115-L118)
 
 每档细节检查 22 个点。优先取步行支撑，缺少独立层才取地面。从支撑上方 0.56 向下 2.5，递归求交与加速射线交叉检查。缺失命中或两法相差超过 0.00001 时终止。输出保留支撑与首个命中面的有符号差 `gap`、放置位移 `drift`、跑道内外、横移最近帧、最大相邻脚高差及重定位次数。脚本返回成功只表示比较完成。复核时应分别查看板缝、相邻石面和跑道端部的数值，未把当前差值定为后续版本必须保留的行为。

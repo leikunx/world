@@ -8,7 +8,7 @@
 
 ![从水面回望模型，并从环路、艇场和檐下观察入口](preview.png)
 
-[船屋与台阶侧视](https://world-xmu.leikunx.com/?place=水上运动中心&angle=3) · [环湖通行测试](../../../source-code/frontend-web-ux/tests/reservoir-loop.e2e.ts)
+[船屋与台阶侧视](https://world-xmu.leikunx.com/?place=水上运动中心&angle=3) · [环湖通行测试](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/reservoir-loop.e2e.ts)
 
 ## 方向与接岸位置
 
@@ -38,5 +38,5 @@
 ## 模型范围和限制
 
 - 1、2 号龙舟停在支臂外侧，3 号在横台另一端。艇位、配色、器材数量、台阶级数、路径转角和室内隔间均为建模估计。对岸石墙及沿路设施仍有简化。
-- [实体接触检查](../../../artifacts/rebuild/astra/watersports-check.json)核对了 12 个网格对象、69,908 个三角面。9 个浮箱及 15 个浮标位于水面范围内，船屋落在干地，岸台接触山体和石岸。浮箱与船艇之间的检查不含系缆等附件。游戏另有[步行、上下船与旧存档测试](../../../source-code/frontend-web-ux/tests/training-dock.test.ts)。
+- [实体接触检查](../../../artifacts/rebuild/astra/watersports-check.json)核对了 12 个网格对象、69,908 个三角面。9 个浮箱及 15 个浮标位于水面范围内，船屋落在干地，岸台接触山体和石岸。浮箱与船艇之间的检查不含系缆等附件。游戏另有[步行、上下船与旧存档测试](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/training-dock.test.ts)。
 - 影像只作本地核对。底图来源为 Esri、Vantor、Earthstar Geographics、GIS User Community 和 Google Maps。水边界 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。外部素材另行发布前需核实授权。

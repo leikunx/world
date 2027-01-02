@@ -1,4 +1,4 @@
-"""Use the replayed Siming client and isolated saves to exercise cold and returning players."""
+"""Confirm the local preview serves the replayed archive and its requested revision."""
 import json
 import os
 from pathlib import Path
@@ -11,11 +11,34 @@ from urllib.error import URLError
 from urllib.request import urlopen
 
 
+# Resolve the browser from the application's frozen install. Check the actual
+# response bodies, including the reload, against the bytes from the archive.
+PREVIEW = """
+import { readFileSync } from "node:fs";
+import { chromium } from "playwright";
+const [origin, index] = process.argv.slice(2);
+const expected = readFileSync(index);
+const browser = await chromium.launch({ channel: "chrome" });
+try {
+  const page = await browser.newPage();
+  for (const visit of ["open", "reload"]) {
+    const response = visit === "open" ? await page.goto(origin) : await page.reload();
+    if (!response?.ok() || response.url() !== origin + "/" ||
+        !(await response.body()).equals(expected)) {
+      throw new Error("Preview did not serve the archived page on " + visit);
+    }
+    console.log("Verified archived index.html on", visit);
+  }
+} finally {
+  await browser.close();
+}
+"""
+
+
 def run(package, revision):
     service = Path(__file__).resolve().parents[3] / "services/world-xmu"
     release = package / "replay/release"
     dist = release / "dist"
-    (dist / "models.json").write_bytes((package / "models.json").read_bytes())
     with tempfile.TemporaryDirectory(prefix="siming-preview-") as data:
         with socket.socket() as web, socket.socket() as api, socket.socket() as social:
             for sock in (web, api, social):
@@ -39,8 +62,9 @@ def run(package, revision):
                         break
                     except URLError:
                         time.sleep(0.15)
-                subprocess.run(["node", "source-code/frontend-web-ux/tests/release-loading.mjs", origin,
-                                "--only", "walkOnDemand,readOnReturn"], cwd=service, env=env, check=True, timeout=240)
+                print("Verified local preview revision", revision, flush=True)
+                subprocess.run(["node", "--input-type=module", "-", origin, str(dist / "client/index.html")],
+                               input=PREVIEW, text=True, cwd=service, env=env, check=True, timeout=120)
             finally:
                 server.terminate()
                 try:

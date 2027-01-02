@@ -29,7 +29,7 @@
 
 同片同帧在两份索引中只计一次。发布日期与拍摄日分列。只引用公开页面、观察位置和地物关系，未附原帧或获得素材复用许可。
 
-[交叉检查](../source-code/terrain/tests/spatial-route.test.mjs)将索引中两处切镜前后的画面秒分别对应到同一段引用，再核对宽阶正面和沿长边的两帧。坡脚与梯脚用两个节点表示不同的行走环节。两个节点的编号不同，不能从中推出两点在现场相隔多远或是否重合。
+[交叉检查](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/terrain/tests/spatial-route.test.mjs)将索引中两处切镜前后的画面秒分别对应到同一段引用，再核对宽阶正面和沿长边的两帧。坡脚与梯脚用两个节点表示不同的行走环节。两个节点的编号不同，不能从中推出两点在现场相隔多远或是否重合。
 
 [原始地图](../data/osm/raw/siming.osm)以 r20294581 检索跑道，外圈 w1486219853，内圈 w1486219854。w479151598 与沿场 w479151597 的交点 n4723005357 只定位图上路口。两路的 OSM 分类均为 residential，均缺 width。[类型默认值](../source-code/osm/siming.py) 10 是名义建模宽度，不能用来推断现场路宽或抬升相邻场地。图签、步行目标、门心、坡脚和梯脚不能合并。详见[全图辨址、底图裁口与门前视向](spatial-haiyun.md)。[来源与快照摘要](../data/osm/raw/source.json)注明 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。
 
@@ -50,7 +50,7 @@
 1.2.0 旧数据和合成、模型模式不填写该字段。读取旧证据时仍检查几何空值、来源等级和拓扑，返回 `basisScopeChecked=false`。只有通过全部校验的 1.3.0 和 1.4.0 实景数据才返回 `true`。迁移时须逐一核实适用路段，不能仅按已有引用自动补表。
 
 - `evidence` 表达次序。口述不设等级，A 为实拍可见，B 为官方资料，C 为模型，D 为估算，E 为未知。每条边的 `basis` 指向可复查资料，节点和边的 `source` 约束米制几何等级。此模式几何一律 E。每段至少要有口述、实拍或官方资料之一。模型索引和 D 级地图可辅助辨址。推算来源 `inference` 只能记为 D，A 级只用于 `observation`。校验器能查来源类型和引用，是否同址、能否支持具体属性仍需逐条复核。
-- `model` 仅供核算有完整坐标的 C、D 级模型。`fixture` 是独立坐标系内的[合成测试](../source-code/terrain/tests/fixtures/spatial-route.json)，数值无现场对应。
+- `model` 仅供核算有完整坐标的 C、D 级模型。`fixture` 是独立坐标系内的[合成测试](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/terrain/tests/fixtures/spatial-route.json)，数值无现场对应。
 - `background` 区分地形、楼面、桥面和水面断面，不参与步行连通。节点以 ID 区分，即使 X、Z 同位也不能自动跨层。`edges` 的两端分别引用节点，层号有序。门槛表示同 XZ 两侧的连接，水平里程为零。平台与楼面自身平整。层号必须是可精确表示的安全整数。
 - `heightChange` 是正向升降，`directions` 为可计算数据中允许的走向。`traversals` 按边编号排列，反向沿原边逆序。证据模式不据此给出可通行结论。
 - 直梯水平投影按踢面数乘均一进深，或从上端起逐项累计 `runsFromTopM`。净高差绝对值按级数乘正踏高再扣除低侧室外遮覆量 `toeOverlapM`。直坡沿起止点的水平连线前进，横向偏离和高度分别验算，转向或变坡处应拆分。0.0001 米是数据内部校差，用于端点闭合、直坡和踏步核对。不能据此把齐平的两端标成升降梯段。
@@ -61,8 +61,9 @@
 
 ```sh
 bun --no-env-file source-code/terrain/spatial/validate.mjs
-bun --no-env-file test ./source-code/terrain/tests/spatial-route.test.mjs
 ```
+
+[旧版复核命令（`83f9f3cf2`）](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/not-code/spatial-routes.md#L62-L65)
 
 退出码 0 表示当前模式下结构和关联有效，1 表示校验不通过，2 表示输入文件读取或解析失败。`planConnected` 只检查记录的连通关系。现场复测及游戏实走需分别另验。
 
@@ -76,9 +77,6 @@ bun --no-env-file test ./source-code/terrain/tests/spatial-route.test.mjs
 - `station(id, distance, offset, reverse)` 的 `reverse` 取布尔值，默认正向。距离从所选行进方向的起点算，正偏移在右侧。返回的 `at` 总是从记录正向起点计量。折线按直段的矩形并集查询，不补拐角圆弧或碰撞体。
 - 梯段自上向下读取各踏面进深，阶鼻共边取较高的踏面，低端平台与第一踏面分别返回。异层段的两个端点沿用节点层号，中途层号为空。门槛只在接驳点返回两侧高度。层号不能代替对实际脚下支撑的判断。
 
-下例以合成路线的交接处为输入，结果含坡面和第一踏面。坐标和高度只用于[回归测试](../source-code/terrain/tests/spatial-support.test.mjs)。连续地形的来源、缺值和块间边界另见[分区采样](spatial-sampling.md)。
+下例以合成路线的交接处为输入，结果含坡面和第一踏面。坐标和高度只用于[回归测试](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/terrain/tests/spatial-support.test.mjs)。连续地形的来源、缺值和块间边界另见[分区采样](spatial-sampling.md)。
 
-```sh
-bun --no-env-file source-code/terrain/spatial/support.mjs source-code/terrain/tests/fixtures/spatial-route.json 4 0
-bun --no-env-file test ./source-code/terrain/tests/spatial-support.test.mjs
-```
+[旧版复核命令（`83f9f3cf2`）](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/not-code/spatial-routes.md#L81-L84)

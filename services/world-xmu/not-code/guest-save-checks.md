@@ -2,17 +2,13 @@
 
 普通新页只能从上一次成功保存的本机进度开始。取得游玩权之前，新页即使能漫游，也不能改写另一页的存档。恢复联机时不要求原页提交未保存动作。游客进度留在浏览器中。
 
-## 在服务目录复现
+## 旧版复现环境
 
-使用 Bun 1.4.2、Chrome 和已经安装的服务依赖。在 `services/world-xmu` 运行以下命令。使用仓库的临时数据目录、隔离浏览器环境和本机回环服务器。若端口占用，换用三个空闲端口。
+复现脚本和命令保存在提交 `83f9f3cf2` 中。当时在 `services/world-xmu` 使用 Bun 1.4.2、Chrome、临时数据目录、隔离浏览器环境和本机回环服务器，需三个空闲端口。
 
-```sh
-WORLD_XMU_TEST_PORT=5328 WORLD_XMU_TEST_API_PORT=3138 WORLD_XMU_LIVE_PORT=3139 \
-  bun --no-env-file run playwright test \
-    --config source-code/frontend-web-ux/tests/guest-save.config.ts --workers 1
-```
+[旧版复核命令（`83f9f3cf2`）](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/not-code/guest-save-checks.md#L9-L13)
 
-[严格复现](../source-code/frontend-web-ux/tests/guest-save.repro.ts)与[正常单人对照](../source-code/frontend-web-ux/tests/guest-solo.e2e.ts)使用同一个[测试配置](../source-code/frontend-web-ux/tests/guest-save.config.ts)。任一失败都返回非零。正常单人也纳入常规 `test:e2e`。故障注入通过上述独立命令运行，便于在不同版本上保留失败结果。
+[严格复现](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/guest-save.repro.ts)与[正常单人对照](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/guest-solo.e2e.ts)使用同一个[测试配置](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/guest-save.config.ts)。任一失败都返回非零。故障注入通过上述独立命令运行，便于在不同版本上保留失败结果。
 
 ## 怎样判断
 

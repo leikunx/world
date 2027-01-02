@@ -46,7 +46,7 @@
 | 观光 | J101、J103、鹭岛观光旅游 2 线 | 2 |
 | 观光 | J105、鹭岛观光夜游线 | 1 |
 
-常态车队有 91 辆公交车，双向共用，路上另有 20 辆普通汽车。只配一辆车的五条线路在地图内都只有一个终点，乘客没有可继续乘坐的区间。[车队回归测试](../source-code/frontend-web-ux/tests/street-service.test.ts)另保留原来的 101 辆公交车作为压力对照。
+常态车队有 91 辆公交车，双向共用，路上另有 20 辆普通汽车。只配一辆车的五条线路在地图内都只有一个终点，乘客没有可继续乘坐的区间。[车队回归测试](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/street-service.test.ts)另保留原来的 101 辆公交车作为压力对照。
 
 高峰和节假日班次一起展示，1、2、20、71 的限行方案只在图中用虚线标出。按道路边界截取在厦大附近可见的区间。驶离地图的车在场外等待，再从下一段入口发车。100、198、314 等的场外回路没有用直线穿城连接，759 快线只呈现思明一端。一次性赛事专车、临时接驳和未查到明确站序的服务未纳入。无法保证覆盖每个日期的全部班次。
 
@@ -70,11 +70,8 @@
 
 - [乘车](../source-code/frontend-web-ux/src/pages/home/passenger.ts)和[车厢](../source-code/frontend-web-ux/src/pages/home/ride-cabin.ts)在打开车票时加载。跳过候车从同一模拟车队选车，在确认站位空闲后将其调度到该线路的停靠点。乘车和快进都按原车道、站序和避让逻辑推进，快进时每帧留出时间响应操作。下车前检查站台、附近的车、行人和落脚点。
 
-从服务目录在工作站运行下列命令。第一条会覆盖两个模型文件，修改生成脚本后才需要执行。安装见 [world-setup-project-env](../../../.agents/skills/world-setup-project-env/SKILL.md)。将测试进程的 `XMU_BUS_SECONDS` 环境变量设为 `10800` 可模拟三小时并逐条检查到站及每辆车的行程。
+从服务目录在工作站运行下列命令。第一条会覆盖两个模型文件，修改生成脚本后才需要执行。安装见 [world-setup-project-env](../../../.agents/skills/world-setup-project-env/SKILL.md)。
 
 ```sh
 blender --background --factory-startup --python-exit-code 1 --python source-code/blender/transit.py
-bun test source-code/frontend-web-ux/tests/transit.test.ts source-code/frontend-web-ux/tests/passenger.test.ts
-bun test source-code/frontend-web-ux/tests/{street-service,ride-wait,ride-retry}.test.ts
-bun run test:e2e transit.e2e.ts passenger.e2e.ts slopes.e2e.ts ride-guide.e2e.ts --workers=1
 ```

@@ -26,7 +26,7 @@ Review the Siming [game entry point](../../../../services/world-xmu/source-code/
 
 ## Verify and deliver
 
-Run these commands from the repository root **after implementing and registering the new service**. Include type checks, formatting, the build, unit tests, and output checks in the service's `build:dev`. The root `dev`, `test`, and `start` commands may still default to Siming.
+Run these commands from the repository root **after implementing and registering the new service**. Include type checks, formatting, the build, unit tests, and output checks in the service's `build:dev`. The root `dev` and `start` commands default to Siming. The root `test` command checks the deployment tools.
 
 ```sh
 export WORLD_XMU_DATA_DIRECTORY="$(mktemp -d)"
@@ -35,12 +35,11 @@ bun run build:plan
 bun run build --service world-xmu-xiangan
 bun run build:dev
 bun run --cwd services/world-xmu-xiangan test:e2e
-bun run --cwd services/world-xmu test:e2e quality.e2e.ts flight.e2e.ts persistence.e2e.ts
 ```
 
 Check that each service appears once in the plan. Run `bun run --cwd services/world-xmu-xiangan dev` to check the new ports and API identity. Test the built output separately. In desktop Chrome and on a touch device, travel from the gate to a school, the lake, and a rooftop. Restore a save and select a place in the overview. On a Mac, use Safari in iOS Simulator to check both orientations, safe areas, and touch input.
 
-Record the device, network, cold-cache time to the first frame and first input, bytes transferred, frame times, memory, resource errors, and before-and-after images from matching viewpoints. Run Siming regression tests for affected features. List automated checks, visual checks, and gaps separately.
+Record the device, network, cold-cache time to the first frame and first input, bytes transferred, frame times, memory, resource errors, and before-and-after images from matching viewpoints. Use `bun run --cwd services/world-xmu preview` to check affected Siming features manually, including graphics quality, flight and save restoration. List automated checks, visual checks, and gaps separately.
 
 ## Release only when authorized
 

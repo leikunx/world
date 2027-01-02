@@ -37,6 +37,6 @@ Use `--installed` after refreshing dependencies in the selected services. It als
 ## Verify a change
 
 - After editing a library, run `bun install --frozen-lockfile` in each affected service to refresh its local copy. Check that the service resolves the exported path. If dependency metadata changed, update and review the lock first.
-- Run the relevant package contracts from the service. For the queue, use `bun run --cwd ../../services-libraries/campus-ui test:route-queue`. Run the service's own checks, tests and build as well. See the [Nanjing University Suzhou campus scripts](../services/world-suzhou-nju/package.json) for an example.
+- Run each affected service’s `build:dev` and any applicable service-specific checks. See the [Nanjing University Suzhou campus scripts](../services/world-suzhou-nju/package.json) for an example.
 - Exercise the affected routes with isolated test data. Compare the opening downloads, first interaction, repeat visits and largest asset with the previous build. Verify cancellation and late results when switching views.
 - To roll back a shared change, revert dependent service integrations first, including their manifests and locks. Restore the package, refresh each service's local copy and repeat the affected checks.

@@ -36,12 +36,11 @@
 
 [即梦核对表](建模/建南与自钦/index.json)记录 11 张五视图的提示词、校验和和取舍。均为 D 级设计参考。[原图](建模/即梦原图/index.html)随工程归档。完整 GLB 存在制作者本机的 `not-code/runtime/思明建模`。两套正交图有相同的相机和取景尺寸，供检查白模与精模相对变化，不能代替实拍。
 
-在服务目录设定 BLENDER、OUT、SITE、REV 和独立的 WORLD_XMU_DATA_DIRECTORY。OUT 指向空的临时目录，REV 用完整 Git 提交号。以下以会堂为例，另一栋将键名替换为 ziqin，集合改为 048-自钦楼，偏航角为 45 度。正交图采用同一比例，俯视正面朝下。
+在服务目录设定 BLENDER 和 OUT。OUT 指向空的临时目录。以下以会堂为例，另一栋将键名替换为 ziqin，集合改为 048-自钦楼，偏航角为 45 度。正交图采用同一比例，俯视正面朝下。
 
 ```sh
 set -eu
 L=source-code/blender/landmarks
-R=source-code/frontend-web-ux/tests/reality
 FIVE=../../.agents/skills/world-create-blender-model/scripts/five_views.py
 build_model() {
   "$BLENDER" -b --factory-startup --disable-autoexec --python-exit-code 1 "$@"
@@ -52,10 +51,8 @@ build_model "$OUT/jiannan-white.blend" -P "$L/build.py" -- jiannan --out "$OUT" 
 build_model "$OUT/jiannan-detail.blend" -P "$L/verify_openings.py" -- "$OUT/detail-rays.json"
 build_model "$OUT/jiannan-detail.blend" -P "$FIVE" -- --collection 020-建南大会堂 --yaw 0 --size 1440 --out "$OUT/detail"
 build_model "$OUT/jiannan-white.blend" -P "$FIVE" -- --collection 020-建南大会堂 --frame "$OUT/detail/views.json" --out "$OUT/white"
-bun test source-code/frontend-web-ux/tests/{hall,landmark-shells}.test.ts
-node "$R/guided.mjs" "$SITE" "$REV" "$OUT/hall" jiannan-inside jiannanHall 21
-node "$R/guided.mjs" "$SITE" "$REV" "$OUT/ziqin" ziqin-corner ziqinCentre 7
-python3 -B "$R/tours.py" "$REV" "$OUT/hall" "$OUT/ziqin"
 ```
 
-在 guided.mjs 命令末尾追加 portrait 或 landscape 并另设输出目录，可核对窄屏按钮及侧屏、外侧门洞和题字。相机检验对照[新增专项](../test/dataset/专项索引.json)，不能代替逐张目视判定。原有导览机位和[首测规则](思明验收.md)不作改动。
+[旧版复核命令（`83f9f3cf2`）](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/not-code/landmarks.md#L41-L59)
+
+在旧版 guided.mjs 命令末尾追加 portrait 或 landscape 并另设输出目录，可核对窄屏按钮及侧屏、外侧门洞和题字。相机检验对照[新增专项](../test/dataset/专项索引.json)，不能代替逐张目视判定。原有导览机位和[首测规则](思明验收.md)不作改动。

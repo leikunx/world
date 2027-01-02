@@ -13,7 +13,6 @@
 ```sh
 out="$(mktemp -d)"
 bun source-code/terrain/residence-survey.mjs "$out/siming-walls.geojson"
-bun test source-code/terrain/tests source-code/frontend-web-ux/tests/residence-walls.test.ts
 ```
 
 - **244 个定位点**。196 个校图条目以 `b` 开头，点位来自[屋面抽样](../data/survey/xmu-map/coverage.json)。D01–D03 是海滨新区三个 OSM 条目。S01–S18 表示海韵 18 个公寓楼号，合计 32 个楼翼，A、B 仅在模型内表示北翼、南翼。N01–N13 是北区住宅的十三个示意模型，未指定门牌。`site` 是游戏检索键。
@@ -209,7 +208,7 @@ bun test source-code/terrain/tests source-code/frontend-web-ux/tests/residence-w
 5. [外缘折线](../source-code/frontend-web-ux/src/pages/home/perimeter-lines.ts)按[门廊净空](../source-code/frontend-web-ux/src/pages/home/perimeter-plan.ts)切段，再与[住宅线](../source-code/frontend-web-ux/src/pages/home/residence-lines.ts)合用。旧的[沙盘导出记录](../data/survey/gates/perimeter.json)保留了原始统计，当前数据以游戏代码和[核查导出](../source-code/terrain/residence-survey.mjs)为准。门柱、面板与台阶在游戏地形和沙盘地形上分别取高，避免重复绘制旧模型。
 6. 丰庭 5、芙蓉 7 和石井 7 的栏杆按外挑台阶留出前坪。海韵第二餐厅上坡侧的台地包含最低一级踏步和前坪，供人物站稳与读档。以上调整服务于游戏通行，转折位置仍是估计。
 7. 斜向围栏被撞到时按当前墙面投影移动，正对围栏会停住，斜向推杆仍能沿墙通过接缝。新布局覆盖到旧存档落点时，只在发生碰撞的情况下调整位置。
-8. 运行 `bun run test:e2e approaches.e2e.ts residence-walls.e2e.ts haiyun-housing.e2e.ts gates.e2e.ts walking-route.e2e.ts slopes.e2e.ts campus-sandbox.e2e.ts`，检查院门碰撞、楼前导航、读档、校门通行、坡路和沙盘。楼基与道路采用[地形重建流程](terrain.md)，4 米网格在各栋楼周围设置局部台地，以同一组约束保留门前坡路和楼间回头弯。
+8. 在本地预览中检查院门碰撞、楼前导航、读档、校门通行、坡路和沙盘。楼基与道路采用[地形重建流程](terrain.md)，4 米网格在各栋楼周围设置局部台地，以同一组约束保留门前坡路和楼间回头弯。
 
 ### 海韵北区门与沿坡住宅
 

@@ -6,8 +6,5 @@
   "exports": {
     ".": "./src/index.ts"
   },
-  "files": ["src"],
-  "scripts": {
-    "test": "bun test tests"
-  }
+  "files": ["src"]
 }

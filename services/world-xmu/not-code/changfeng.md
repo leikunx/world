@@ -52,4 +52,4 @@
 
 在服务目录用 Blender 4.5 LTS 运行 `blender -b --factory-startup --python-exit-code 1 -P source-code/blender/changfeng.py` 可根据[建模脚本](../source-code/blender/changfeng.py)重建两个文件。运行前请另存手动编辑的版本。运行时由 [changfeng.ts](../source-code/frontend-web-ux/src/pages/home/changfeng.ts) 处理涂装、反光、双喷口、小腿辅推与轨迹。
 
-`bun run build:dev` 会校验关节、投影、落脚点、分片大小和逐字节还原。长风的传输格式复用相同法线，再用 Zstandard 压缩，每片至多 98,000 字节。悬停循环中双踝间距约 24 至 25 厘米。用 `bun test source-code/frontend-web-ux/tests/changfeng-hover.test.ts` 检查姿态，用 `bun run test:e2e changfeng.e2e.ts wardrobe.e2e.ts wardrobe-journeys.e2e.ts` 验证试穿、观景和读档。
+`bun run build:dev` 会校验分片大小和逐字节还原。长风的传输格式复用相同法线，再用 Zstandard 压缩，每片至多 98,000 字节。悬停循环中双踝间距约 24 至 25 厘米。在本地预览中核对关节、投影和落脚点，再验证试穿、观景和读档。

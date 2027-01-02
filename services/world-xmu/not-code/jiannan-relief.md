@@ -23,4 +23,4 @@
 
 这些数值是可玩的重建值，现场精度有限。例如在上弦场中心，DeltaDTM、Copernicus、Esri Terrain3D 的对照值约为 5.6、5.7、6.3 米。在大会堂前，三者约为 6.8、17.8、13.3 米。粗网格混入屋面和坡脚，无法给出单级高差。各段的地表值见[原方向纵断面](../data/survey/terrain/profiles.csv)，编号 301007738、301007740、301007743、301007744、151338236、425104201。局部石阶的顶面高于土面，浅段合并成平台。
 
-用[看台断面测试](../source-code/frontend-web-ux/tests/shangxian.test.ts)检查上下沿接缝、两翼和门廊。[双向步行测试](../source-code/frontend-web-ux/tests/jiannan-route.e2e.ts)覆盖场地、后山、餐厅侧坡、楼梯、宿舍和门前入口。改动网格时同步生成楼基与坡段表，复查跑道看向大会堂和餐厅入口向山上两组画面。
+用[看台断面测试](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/shangxian.test.ts)检查上下沿接缝、两翼和门廊。[双向步行测试](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/jiannan-route.e2e.ts)覆盖场地、后山、餐厅侧坡、楼梯、宿舍和门前入口。改动网格时同步生成楼基与坡段表，复查跑道看向大会堂和餐厅入口向山上两组画面。

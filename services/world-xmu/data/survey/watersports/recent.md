@@ -91,6 +91,6 @@
 
 [静态网格检查](../../../artifacts/rebuild/astra/watersports-check.json)核对了横台、支臂、搭板、两侧水隙和船屋外侧台阶。9 个浮箱都在水面范围内，船屋落在岸上。用自下而上的射线抽查了 588 处步道与台阶支撑，以及船屋基座的 200 处接地情况。另从两室和过道检查门洞、隔墙及楼面。另对照场地和游戏两份 GLB，水上设施的 12 个网格对象共 69,908 个三角面，位置、朝向、顶点、法线、索引和材质一致。这些检查可以发现导出或拼接错误，不能核定实地尺寸。
 
-[游戏测试](../../../source-code/frontend-web-ux/tests/reservoir-loop.test.ts)与[浏览器实走](../../../source-code/frontend-web-ux/tests/reservoir-loop.e2e.ts)分别验证整圈步道、上下楼、穿过两室和到达浮桥的路径。[原码头测试](../../../source-code/frontend-web-ux/tests/training-dock.test.ts)另检查旧存档、车辆停靠、进入水面与屋顶降落。
+[游戏测试](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/reservoir-loop.test.ts)与[浏览器实走](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/reservoir-loop.e2e.ts)分别验证整圈步道、上下楼、穿过两室和到达浮桥的路径。[原码头测试](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/training-dock.test.ts)另检查旧存档、车辆停靠、进入水面与屋顶降落。
 
 本次新增资料只记录公开出处、影像观察、估算与核对方法。第三方照片和视频截图均未随此次复核加入仓库。

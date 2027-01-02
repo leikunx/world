@@ -64,12 +64,8 @@
 
 在 `services/world-xmu` 下使用 Bun 1.4.2。浏览器测试会另建临时存档目录。
 
-```sh
-export WORLD_XMU_DATA_DIRECTORY="$(mktemp -d)"
-bun test source-code/frontend-web-ux/tests/stairs.test.ts
-bun run test:e2e approaches.e2e.ts stairs.e2e.ts bird-view.e2e.ts
-```
+[旧版复核命令（`83f9f3cf2`）](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/not-code/stairs.md#L67-L71)
 
-- [室外双向测试](../source-code/frontend-web-ux/tests/approaches.e2e.ts)在手机与高画质组装完整校园，逐一检查新登记的 574 段室外入口，包括 10 处单级门阶。经济楼中轴有铜像，分别走两侧。检查起步、最高踏面、存读档和下行，暂时排除流动行人。
-- [键盘和摇杆测试](../source-code/frontend-web-ux/tests/stairs.e2e.ts)在 Chrome 中分别用键盘和触屏摇杆，验证两条科艺中心路线、芙蓉三楼和南光二楼，包含高层存档后重载。另从两座餐厅的上层存档进入，通过「步行导航」和按键逐层走回各自入口。[单元测试](../source-code/frontend-web-ux/tests/stairs.test.ts)另查楼梯背面、窗户、扶手、餐桌、窗口、车辆与不同楼层的行人接触。
-- 从仓库根目录运行 `bun run build:dev`，再按[本服务说明](README.md)启动本地预览。执行 `test:release`、`test:streaming` 和 `test:cold`，检查校门首次交互与完整校区按需加载。开启节省流量时，在门阶或高楼层读档仍应先取得需要的楼梯数据。
+- [室外双向测试](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/approaches.e2e.ts)在手机与高画质组装完整校园，逐一检查新登记的 574 段室外入口，包括 10 处单级门阶。经济楼中轴有铜像，分别走两侧。检查起步、最高踏面、存读档和下行，暂时排除流动行人。
+- [键盘和摇杆测试](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/stairs.e2e.ts)在 Chrome 中分别用键盘和触屏摇杆，验证两条科艺中心路线、芙蓉三楼和南光二楼，包含高层存档后重载。另从两座餐厅的上层存档进入，通过「步行导航」和按键逐层走回各自入口。[单元测试](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/stairs.test.ts)另查楼梯背面、窗户、扶手、餐桌、窗口、车辆与不同楼层的行人接触。
+- 从仓库根目录运行 `bun run build:dev`，再按[本服务说明](README.md)启动本地预览。检查校门首次交互与完整校区按需加载。开启节省流量时，在门阶或高楼层读档仍应先取得需要的楼梯数据。

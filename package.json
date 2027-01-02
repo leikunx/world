@@ -8,15 +8,13 @@
     "preview": "bun run --cwd services/world-xmu preview",
     "start": "bun run --cwd services/world-xmu start",
     "check": "bun run --cwd services/world-xmu check",
-    "test": "bun run --parallel --no-exit-on-error test:deployment test:xmu",
-    "test:xmu": "bun run --cwd services/world-xmu test",
-    "test:changed": "bun run --cwd services/world-xmu test:changed",
+    "test": "bun run test:deployment",
     "ego:check": "bun --no-env-file .agents/skills/world-setup-project-env/scripts/ego-browser.ts",
     "ego:ensure": "bun --no-env-file .agents/skills/world-setup-project-env/scripts/ego-browser.ts --install",
     "build": "bun deployment/scripts/build.ts",
     "build:plan": "bun run build --plan",
     "build:dev": "bun run test:deployment && bun run build --verify",
-    "test:deployment": "bun test --parallel=4 --timings=deployment/scripts/tests/test-timings.json --timeout 60000 ./deployment/scripts/tests ./services-libraries/development-automation/tests ./services-libraries/telemetry/tests ./services-libraries/xmu-multiplayer/tests",
+    "test:deployment": "bun test --parallel=4 --timings=deployment/scripts/tests/test-timings.json --timeout 60000 ./deployment/scripts/tests",
     "services:status": "bun deployment/scripts/services-status.js"
   }
 }

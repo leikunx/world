@@ -70,9 +70,8 @@ python3 -B source-code/blender/roster/portraits_atlas.py \
 # 仅在打算重新生成钢铁侠工程与游戏模型时运行，会写入上述两份文件
 blender --background --factory-startup --python-exit-code 1 -P source-code/blender/roster/ironman.py
 bun run build:dev
-bun run test:e2e '/tests/(ironman|wardrobe|wardrobe-roster|wardrobe-journeys|trial-story|changfeng)\.e2e\.ts$'
 ```
 
-开发服务器按需从原始 GLB 生成轻量预览。分片、请求顺序和缓存需要用构建产物复验。在同一隔离数据目录下运行 `bun run preview`，再运行 `bun run test:release http://127.0.0.1:5298/`。[装扮加载回归](../source-code/frontend-web-ux/tests/release-wardrobe.mjs)覆盖延迟、失败、快速切换、后台恢复、断网重连和校园下载竞争。
+开发服务器按需从原始 GLB 生成轻量预览。分片、请求顺序和缓存需要用构建产物复验。在同一隔离数据目录下运行 `bun run preview`，观察切换角色和重新打开面板时的请求。[旧版装扮加载回归](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/release-wardrobe.mjs)覆盖延迟、失败、快速切换、后台恢复、断网重连和校园下载竞争。
 
-[观景机位](../source-code/frontend-web-ux/src/pages/home/wardrobe-shots.ts)与[观景回归](../source-code/frontend-web-ux/tests/wardrobe-journeys.e2e.ts)一起维护。变更后复核两处起始构图、切后台、退出、进度、换装与恢复视角。联机协议改动还需复测共享的四校在线服务及旧客户端兼容性。
+[观景机位](../source-code/frontend-web-ux/src/pages/home/wardrobe-shots.ts)与[观景回归](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/wardrobe-journeys.e2e.ts)一起维护。变更后复核两处起始构图、切后台、退出、进度、换装与恢复视角。联机协议改动还需复测共享的四校在线服务及旧客户端兼容性。

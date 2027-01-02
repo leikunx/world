@@ -79,12 +79,13 @@
 
 归档同名建筑按名称逐一匹配，区域表 `shiftM` 与配准表的 `error` 一致，中位 6.06 米、最大 17.23 米。另列归档报告的留一统计，中位 6.14 米、90 分位 15.04 米、最大 17.31 米。未重新拟合。9 座校门对照的 90 分位为 69.40 米，去掉学生公寓大门后其余 8 门为 20.42 米。该门的 240.05 米只描述归档当时的候选点与游戏点之差。上述统计都不能外推为场边实测误差或当前游戏偏移。
 
-[控制点复算工具](../source-code/terrain/spatial/map_controls.py)仅核对 2026 年 12 月 21 日快照中三份表与摘要清单，输出衍生统计。公开仓库不附原件，可独立运行[合成反例](../source-code/terrain/tests/spatial-controls.py)。持有该快照时再执行第二条命令。
+[控制点复算工具](../source-code/terrain/spatial/map_controls.py)仅核对 2026 年 12 月 21 日快照中三份表与摘要清单，输出衍生统计。公开仓库不附原件，可独立运行[合成反例](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/terrain/tests/spatial-controls.py)。持有该快照时再执行第二条命令。
 
 ```sh
-python3 -B source-code/terrain/tests/spatial-controls.py
 python3 -B source-code/terrain/spatial/map_controls.py --archive not-code/runtime/xmu-map/siming-20261221
 ```
+
+[旧版复核命令（`83f9f3cf2`）](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/not-code/spatial-haiyun.md#L84-L87)
 
 ## 来源、误差和复算
 
@@ -92,10 +93,10 @@ python3 -B source-code/terrain/spatial/map_controls.py --archive not-code/runtim
 
 `inventory` 列原件编号和复算的点面关系，`junction` 分列原经纬度、复投、完整表、裁口和计算平距。`gameView` 只核游戏坐标和方向。`field` 中未测量的量值始终为空。现成游戏配置按 C 级读，依据其所作的定位、距离与角度推算归 D 级。厘米和角度小数仅供复算。[校图 24 组配准的留一偏差](siming-map.md)中位约 6 米、90 分位约 15 米，不能作为当地门口、坡脚或梯脚的误差半径。
 
-从 `services/world-xmu` 运行[原件检查](../source-code/terrain/spatial/haiyun_context.py)、[反例](../source-code/terrain/tests/spatial-haiyun.py)和[游戏平面检查](../source-code/terrain/tests/spatial-haiyun.test.mjs)。检查器只读项目资料，不导出路线或实际高程。变更地图版本、地点位置或门前视向时分别复核相应列。
+从 `services/world-xmu` 运行[原件检查](../source-code/terrain/spatial/haiyun_context.py)、[反例](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/terrain/tests/spatial-haiyun.py)和[游戏平面检查](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/terrain/tests/spatial-haiyun.test.mjs)。检查器只读项目资料，不导出路线或实际高程。变更地图版本、地点位置或门前视向时分别复核相应列。
 
 ```sh
 python3 -B source-code/terrain/spatial/haiyun_context.py
-python3 -B source-code/terrain/tests/spatial-haiyun.py
-bun --no-env-file test ./source-code/terrain/tests/spatial-haiyun.test.mjs
 ```
+
+[旧版复核命令（`83f9f3cf2`）](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/not-code/spatial-haiyun.md#L97-L101)

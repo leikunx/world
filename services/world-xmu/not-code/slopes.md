@@ -32,4 +32,4 @@
 
 依据上面的厦大图文和 [World Imagery](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer) 对照岸线、坝顶、步道和车道的相对位置。西岸参考 [152570609](https://www.openstreetmap.org/way/152570609)，北端支路 [152570614](https://www.openstreetmap.org/way/152570614) 与环路共用端点。原先按 8 米路宽铺设时，南坝有一段沥青越过步道中心约 3 米。保留路口，将这段车道向山一侧平移并缓和转弯。贴地段用同一组地形三角面控制路肩和步道横坡，运动中心背后的高架步道沿用独立支承面。路宽、各段坡度、植被、石阶尺寸和凳位都是游戏重建值，现场没有逐点测量。
 
-[几何回归测试](../source-code/frontend-web-ux/tests/reservoir-loop.test.ts)沿线每隔不超过半米检查分隔距离和路面高度。当前模型的南坝步道中线距沥青边缘最少约 2.63 米，2.2 米宽的南坝和东岸石板路横坡都小于 2.5%。[浏览器测试](../source-code/frontend-web-ux/tests/reservoir-loop.e2e.ts)用两档画质沿相反方向走完全程，穿过绿网门再下到船屋和浮桥。
+[几何回归测试](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/reservoir-loop.test.ts)沿线每隔不超过半米检查分隔距离和路面高度。当前模型的南坝步道中线距沥青边缘最少约 2.63 米，2.2 米宽的南坝和东岸石板路横坡都小于 2.5%。[浏览器测试](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/reservoir-loop.e2e.ts)用两档画质沿相反方向走完全程，穿过绿网门再下到船屋和浮桥。

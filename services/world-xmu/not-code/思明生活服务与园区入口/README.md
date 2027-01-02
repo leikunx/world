@@ -31,7 +31,7 @@
 
 ## 范围和复现
 
-原评分版本 `SIM-20261224.1` 沿用 349 处、237 个实景评分机位和 1,229 个模型机位。[离线测试](../../source-code/frontend-web-ux/tests/reality/test_additions.py)逐字节核对 `索引.json`、`断言清单.json`、`评分约定.json`、`沙盘取景.json` 和 `路线.json` 的 SHA-256。增补仅在建库报告和审查时与原索引合并，未改变评分范围。原有 5 个角色、12 个日常场景、12 条路线保留。
+原评分版本 `SIM-20261224.1` 沿用 349 处、237 个实景评分机位和 1,229 个模型机位。[离线测试](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/reality/test_additions.py)逐字节核对 `索引.json`、`断言清单.json`、`评分约定.json`、`沙盘取景.json` 和 `路线.json` 的 SHA-256。增补仅在建库报告和审查时与原索引合并，未改变评分范围。原有 5 个角色、12 个日常场景、12 条路线保留。
 
 从仓库根目录用 Bun 1.4.2 运行。离线 Python 测试使用装有 Pillow 和 NumPy 的 Python 3.13 环境。
 
@@ -40,19 +40,15 @@ bun .agents/skills/world-build-test-dataset/scripts/report.mjs services/world-xm
 bun .agents/skills/world-verify-test-dataset/scripts/audit.mjs services/world-xmu
 bun .agents/skills/world-build-test-dataset/scripts/check.mjs services/world-xmu/test/dataset
 bun .agents/skills/world-verify-test-dataset/scripts/audit.mjs services/world-xmu --strict
-python3 -m unittest discover -s services/world-xmu/source-code/frontend-web-ux/tests/reality -v
 ```
 
 350–410 中有 39 处缺独立机位，其中 27 处缺三维定位。严格审查会把这些缺口与艺术学院缺口一并列出。去掉 `--check` 后可在本机生成离线报告。受限原图、本地补录、待核影像、判读批次与生成的 HTML 仅留本机，其他工作站缺少原图时实景统计会不同。
 
 本机复用起点在服务内的 `not-code/runtime/实景证据/判读任务/SIM-20261226.1/`。用 `全量清单.json` 的副本追加新原图，按需更新受影响行的判读版本。把 `增量/` 传给 `--reuse`，另选新任务目录。该清单记录的是已复核的图片批次，未涵盖报告中的所有文献、图板或模型。首批 355 条去重为 349 张，追加 39 张后共 388 张。按相同清单重跑时全部复用，120 张仍带候选、置信度或类型等复核提示。提示可包含已决定排除的图片，与离线报告中待定位的 7 组影像分别统计。
 
-从服务目录启动[模型机位查看器](../../source-code/frontend-web-ux/tests/reality/place-references.ts)，仅监听本机。浏览器打开终端输出的地址，将 `place` 换成上述 22 个编号之一，`view` 取 1–5。完成后用 Ctrl+C 停止。
+从服务目录启动[模型机位查看器](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/reality/place-references.ts)，仅监听本机。浏览器打开终端输出的地址，将 `place` 换成上述 22 个编号之一，`view` 取 1–5。完成后用 Ctrl+C 停止。
 
-```sh
-cd services/world-xmu
-bun source-code/frontend-web-ux/tests/reality/place-references.ts 8773
-```
+[旧版复核命令（`83f9f3cf2`）](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/not-code/思明生活服务与园区入口/README.md#L52-L55)
 
 固定晴天、光照预设 0，画幅 1536 × 960。350–354 使用商铺连廊和地形，370–386 使用园区静态场景。机位保存在各自的 `02-标准视图` 下。原采集版复渲染时，108 张压缩前 PNG 字节一致，350-02 和 350-05 分别有 1 和 2 个像素的单通道相差 1 级。归档 WebP 为有损压缩。查看器调用当前检出的场景，背景和材质会随游戏版本变化。
 

@@ -53,24 +53,15 @@
 
 工作站在构建时把校园目录、真实入口和建筑轮廓整理成同一张地点表。附属服务点沿用所在建筑的印章。没有正式名字的建筑使用街区和编号。表随静态资源按内容哈希发布，后端使用同一次构建产生的 `dist/social-table.ts`。移动消息只在状态改变时发送，成员或外观变化才重发完整名单。
 
-`bun run dev` 和 `bun run preview` 在本机启动两条接口。默认端口为 3022 和 13022，后者可以由 `WORLD_XMU_LIVE_PORT` 覆盖。使用独立的 `WORLD_XMU_DATA_DIRECTORY` 跑测试。以下命令在 `services/world-xmu` 下执行。
+`bun run dev` 和 `bun run preview` 在本机启动两条接口。默认端口为 3022 和 13022，后者可以由 `WORLD_XMU_LIVE_PORT` 覆盖。本地预览使用独立的 `WORLD_XMU_DATA_DIRECTORY`。以下命令在 `services/world-xmu` 下执行。
 
 ```sh
 export WORLD_XMU_DATA_DIRECTORY="$(mktemp -d)"
 bun run build:dev
-bun run test:e2e social.e2e.ts
-for n in 20 50 100 300 500; do
-  bun --no-env-file source-code/development-automation/tests/campus-load.ts "$n" 15
-done
-# 对照每秒 5 次和 1 次同步，再让 20 位玩家同时移动、打卡、查询排行和聊天
-bun --no-env-file source-code/development-automation/tests/campus-load.ts 20 24 5
-bun --no-env-file source-code/development-automation/tests/campus-load.ts 20 24 1
-bun --no-env-file source-code/development-automation/tests/campus-load.ts 20 125 5 chat
-# 两两私聊，验证挥手、收件人、送达与查看回执
-bun --no-env-file source-code/development-automation/tests/campus-load.ts 100 16 3 private
+bun run preview
 ```
 
-压测会在本机回环地址启动独立进程和临时数据库，每秒采样一次 Bun 进程的 CPU 和常驻内存。客户端和服务器分进程，模拟玩家集中在同一入口、持续移动、打卡和查询榜单。结果不包含 TLS、Nginx 或其他站点的 CPU。不要在生产主机上运行压测。
+本机预览时，在两个独立浏览器会话中核对同校区玩家的移动、打卡、邀请和聊天。不要在生产主机上运行压测。
 
 ## 生产运行
 

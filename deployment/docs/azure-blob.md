@@ -183,7 +183,7 @@ python3 -IB deployment/scripts/siming-build.py --reviewed-main "$MODE" \
   --build-from "$PREVIOUS_SERVICE" --archive "$ARCHIVE"
 ```
 
-The [local coordinator](../scripts/siming-build.py) runs the application's packager, including root `bun run build:dev --service world-xmu`, receiver tests, native replay and isolated cold and returning browser checks. Keep the checksum, `.checks.json`, logs and replay together. Verify the affected routes and isolated saves, remaining consumers, rollback readiness, worker qualification, health and CPU separately.
+The [local coordinator](../scripts/siming-build.py) runs the application's packager, including root `bun run build:dev --service world-xmu`, receiver tests, native replay and an isolated browser preview. The preview checks the API revision and compares the initial HTML response and a reload with the archived page. Keep the checksum, `.checks.json`, logs and replay together. Verify the affected routes and isolated saves, remaining consumers, rollback readiness, worker qualification, health and CPU separately.
 
 Use the original independent quality and producer scope records. Each reviewer places one decision line at the beginning of their own report, optionally after its title. Replace the placeholders with the two full IDs and the SHA-256 of the **entire** `review.patch`. Verify the reviewers and their supporting results before using the records. Never create approval on their behalf. Withdraw an obsolete line when the decision changes.
 
@@ -242,7 +242,7 @@ common=(--service "$SERVICE" --revision "$REVISION" --previous "$PREVIOUS"
   --activate --logs "$LOGS/$SERVICE" --push-main-from "$PARENT" --build-from "$PREVIOUS_SERVICE"
 ```
 
-The pending archive becomes eligible for private caching after integrity checks and local replay. Full Bun, type, format, receiver and selected cold and returning browser checks must succeed before import. Inspect `$OUT/package/checks` for results. The build and receiver execute only on the workstation. A failed check discards the private local candidate and prevents staging, publication and activation. Shared immutable Blob pieces and worker cache entries follow the existing retention policy.
+The pending archive becomes eligible for private caching after integrity checks and local replay. Deployment tests, type and format checks, receiver tests and the isolated browser preview must succeed before import. The preview verifies the API revision and the archived page on initial load and reload. Inspect `$OUT/package/checks` for results. The build and receiver execute only on the workstation. A failed check discards the private local candidate and prevents staging, publication and activation. Shared immutable Blob pieces and worker cache entries follow the existing retention policy.
 
 The installed receiver checks the exact gated installer, receipt, lock, control files and Nginx, then waits up to 90 seconds. The publisher rechecks the old pins, performs one normal fast-forward and requires the new GitHub SHA, original live SHA and fresh health and CPU results before approving the switch on that SSH session. The private journal distinguishes `ready_for_main`, `push_requested`, `push_ok`, `switch_requested`, `host_confirmed` and `active`. The first healthy public observation and host confirmation are measured in seconds after push. A missing observation stays unknown. Browser, route, rollback readiness and delayed CPU checks remain required.
 

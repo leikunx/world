@@ -14,5 +14,4 @@
 
 ```sh
 python3 source-code/blender/seedream_gallery.py --check
-bun test source-code/development-automation/tests/model-gallery.test.ts
 ```

@@ -27,7 +27,4 @@
 
 在 `services/world-xmu` 运行下列命令。单元测试核对两档画质的碰撞范围、校内弯道、屋面和步行存档。浏览器测试从第 4 个镜头进入，轮换四个视角后切换到步行，检查人物落点和移动。
 
-```sh
-WORLD_XMU_DATA_DIRECTORY="$(mktemp -d)" bun test source-code/frontend-web-ux/tests/kindergarten.test.ts
-bun run test:e2e kindergarten.e2e.ts
-```
+[旧版复核命令（`83f9f3cf2`）](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/not-code/kindergarten.md#L30-L33)

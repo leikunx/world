@@ -1,5 +1,5 @@
 // Run from the repository root after bun run build. No image is sent to the game.
-import { chromium } from "@playwright/test";
+import { chromium } from "playwright";
 import { spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, mkdirSync, renameSync } from "node:fs";
 import { dirname, join } from "node:path";

@@ -17,12 +17,9 @@
 
 群贤门的门中没有改动，起步却在[侧口](../source-code/frontend-web-ux/src/pages/home/qunxian-passage.ts)内侧，距旧目录步行点约 5.16。公寓主门的名义总宽从 46 变为 19，实际门洞净宽未测。生活区目录键 stop-17 与 b392915 指向同一门外点，距 flats 站杆中心约 197.88。347 和 348 的地点表没有列出目录入口，按定位键分别找到运行时步行点。两处的入口快照及其位移都留空。
 
-[门位核验](../source-code/terrain/tests/spatial-gates.mjs)检查四个起点的直接放置。两档共 8 次，预览与落点均无平移，脚高取游戏地面。没有检查穿门、过街或现场开放。所有地点的入口快照核验另见[入口分层表](spatial-entrances.md)。
+[门位核验](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/terrain/tests/spatial-gates.mjs)检查四个起点的直接放置。两档共 8 次，预览与落点均无平移，脚高取游戏地面。没有检查穿门、过街或现场开放。所有地点的入口快照核验另见[入口分层表](spatial-entrances.md)。
 
-```sh
-bun --no-env-file source-code/terrain/tests/spatial-gates.mjs
-bun --no-env-file test ./source-code/terrain/tests/spatial-gates.test.mjs
-```
+[旧版复核命令（`83f9f3cf2`）](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/not-code/spatial-streets.md#L22-L25)
 
 ## 西村、顶澳仔和猫街
 
@@ -59,12 +56,9 @@ bun --no-env-file test ./source-code/terrain/tests/spatial-gates.test.mjs
 
 顶澳仔的导航线与标线中心在厘米舍入后重合，但两端均比白条伸出 1.5 米以上。白条与两侧宽铺面各重叠约 0.060 米。公寓外白条离东、西两侧宽铺面内边分别约 0.520、0.530 米，只量到绿、蓝色宽铺面，未计压边、树池及底层道路。两处路标均距对应白条外端超过 2 米。路标、导航线端和过街白条各自保留，间隔不能解释为通行中断。此项没有核验公寓四岔四臂的标线。
 
-[复算程序](../source-code/terrain/tests/spatial-paint.mjs)按颜色分出白条与两侧宽铺面，将三角面投到道路纵横轴并切片。合并相邻区间容差 0.0002 米，仅处理顶点单精度误差。每条取中央及沿道路前后各 1 米的三个点，比较首个射线命中面和人行支撑。两档共 120 个样点，最大差小于 0.0001 游戏米。没有使用相机截图、动态车流或现场测量值。
+[复算程序](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/terrain/tests/spatial-paint.mjs)按颜色分出白条与两侧宽铺面，将三角面投到道路纵横轴并切片。合并相邻区间容差 0.0002 米，仅处理顶点单精度误差。每条取中央及沿道路前后各 1 米的三个点，比较首个射线命中面和人行支撑。两档共 120 个样点，最大差小于 0.0001 游戏米。没有使用相机截图、动态车流或现场测量值。
 
-```sh
-bun --no-env-file source-code/terrain/tests/spatial-paint.mjs
-bun --no-env-file test ./source-code/terrain/tests/spatial-paint.test.mjs
-```
+[旧版复核命令（`83f9f3cf2`）](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/not-code/spatial-streets.md#L64-L67)
 
 ## 学生公寓外小吃街
 
@@ -125,11 +119,11 @@ bun --no-env-file test ./source-code/terrain/tests/spatial-paint.test.mjs
 - `maxOffsetM` 是各原始节点未取整复投到同编号游戏中线的最短平距中的最大值。只对本表采用 X ≤ 1310、Z ≥ −982，排除四条路被裁掉的 48 次节点引用。保留 194 次，最大 0.273 米。数值含量化和折线简化，不能用作配准误差或实地精度。展示至厘米或毫米只为复算。
 - `gameCrossings` 按游戏导航顺序存两端和 [路号, X, Z]，未核、隔栏风险及仅类别获实拍支持分列。实拍显示即使缺标也可能存在横道。
 
-在 `services/world-xmu` 离线运行[原件核验](../source-code/terrain/spatial/survey_osm.py)、[地块相交检查](../source-code/terrain/spatial/parcel_contacts.py)与[装配检查](../source-code/terrain/tests/spatial-streets.test.mjs)。原件核验和[反例测试](../source-code/terrain/tests/spatial-osm.py)使用 Python 标准库，核对来源摘要、节点及道路、裁边和偏差。Bun 检查门、方向、交点、抽稀与游戏里程。二者只读，无需获取新地图。
+在 `services/world-xmu` 离线运行[原件核验](../source-code/terrain/spatial/survey_osm.py)、[地块相交检查](../source-code/terrain/spatial/parcel_contacts.py)与[装配检查](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/terrain/tests/spatial-streets.test.mjs)。原件核验和[反例测试](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/terrain/tests/spatial-osm.py)使用 Python 标准库，核对来源摘要、节点及道路、裁边和偏差。Bun 检查门、方向、交点、抽稀与游戏里程。二者只读，无需获取新地图。
 
 ```sh
 python3 -B source-code/terrain/spatial/survey_osm.py
 python3 -B source-code/terrain/spatial/parcel_contacts.py
-python3 -B source-code/terrain/tests/spatial-osm.py
-bun --no-env-file test ./source-code/terrain/tests/spatial-streets.test.mjs
 ```
+
+[旧版复核命令（`83f9f3cf2`）](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/not-code/spatial-streets.md#L130-L135)

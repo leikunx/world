@@ -45,10 +45,6 @@ done
 
 With Bun 1.4.2, run the geometry checks and the playable route from the service directory. The browser test uses an isolated save directory.
 
-```sh
-bun test source-code/frontend-web-ux/tests/landmark-models.test.ts \
-  source-code/frontend-web-ux/tests/library-steps.test.ts
-bun run test:e2e landmarks.e2e.ts
-```
+[Earlier checks at `83f9f3cf2`](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/not-code/film-landmarks.md#L48-L52)
 
 Production packs each GLB as one content-hashed Zstandard file. The build verifier decodes each file and compares it byte for byte with the source. On approach the game can prepare compressed bytes in its nearby cache. It loads the renderer and decodes the model only on arrival or when a photograph frames the location.

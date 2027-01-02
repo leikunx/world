@@ -24,6 +24,6 @@
 
 ## 复验入口
 
-- [角色回归](../source-code/frontend-web-ux/tests/ironman.test.ts)从导出模型检查两眼灯的对称与可见性、后脑到面甲的覆盖顺序、发际遮盖、喷口、材质释放和不同刷新率下的着甲与落地。
-- [浏览器回归](../source-code/frontend-web-ux/tests/ironman.e2e.ts)覆盖键鼠、触屏、横竖屏、展厅灯光和回放、自由转向、加速、试穿与存档。使用独立测试目录。
-- 在工作站运行打包预览后，用 `bun run test:release http://127.0.0.1:5298/ --only ironManStudio,savedIronMan,defaultWardrobe,savedMech,gateReturn,regionalReturn` 检查实际分片、冷开与复访。端口按本地预览配置填写。
+- [角色回归](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/ironman.test.ts)从导出模型检查两眼灯的对称与可见性、后脑到面甲的覆盖顺序、发际遮盖、喷口、材质释放和不同刷新率下的着甲与落地。
+- [浏览器回归](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/ironman.e2e.ts)覆盖键鼠、触屏、横竖屏、展厅灯光和回放、自由转向、加速、试穿与存档。使用独立测试目录。
+- 在工作站运行 `bun run preview`，观察首次打开和复访展厅时下载的分片。

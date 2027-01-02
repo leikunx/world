@@ -1,9 +1,8 @@
 import { eastTwentyFive, type Block } from "./east-plan";
 
 // Compact roof register for the atlas and directory. Keep detailed district
-// meshes and their survey JSON out of a cold map visit. The two independent
-// footprint collections are checked in haibin-rows.test.ts. YW is the west
-// edge of the Haiyun survey. D01–03 are the distinct row west of 51–55.
+// meshes and their survey JSON out of a cold map visit. YW is the west edge
+// of the Haiyun survey. D01–03 are the distinct row west of 51–55.
 const rows: [string, ...Block][] = [
   ["b510838", 97.4, 25, 0.009, 56.2, 11.3], // 博士后公寓1 · P01
   ["b510839", 64.6, 51.8, 0.029, 15.7, 10.9], // 博士后公寓2 · P02

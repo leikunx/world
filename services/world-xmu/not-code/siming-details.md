@@ -44,11 +44,6 @@ done
 
 The same script runs with the `bpy==5.3.1` Python wheel. Use `python source-code/blender/siming_details.py -- "$SIMING_R2" "$work/parts"` with a fresh output path.
 
-```sh
-export WORLD_XMU_DATA_DIRECTORY="$(mktemp -d)"
-bun test source-code/frontend-web-ux/tests/siming-details.test.ts \
-  source-code/frontend-web-ux/tests/nearby.test.ts
-bun run test:e2e siming-details.e2e.ts landmarks.e2e.ts
-```
+[Earlier checks at `83f9f3cf2`](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/not-code/siming-details.md#L47-L52)
 
-The packed build verifies the reconstructed model bytes. Run `bun run test:release http://127.0.0.1:5298/` against an isolated local preview to check arrival order, reuse, metered visits and the transition from the overhead map to street level.
+The packed build verifies the reconstructed model bytes. Use an isolated local preview to check arrival order, reuse, metered visits and the transition from the overhead map to street level.

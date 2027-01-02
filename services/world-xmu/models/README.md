@@ -105,7 +105,6 @@ python3 -m venv .venv-models
 ```sh
 shasum -a 256 models/siming.blend source-code/frontend-web-ux/public/assets/siming.glb
 bun run check
-bun run test
 bun run build
 ```
 

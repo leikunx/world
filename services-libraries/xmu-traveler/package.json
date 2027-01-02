@@ -21,9 +21,6 @@
   "files": [
     "src"
   ],
-  "scripts": {
-    "test": "bun test tests"
-  },
   "peerDependencies": {
     "three": "0.187.0"
   }

@@ -57,10 +57,8 @@ python source-code/terrain/check_returns.py 15 /tmp/2022.csv /tmp/2023.csv
 
 ```sh
 bun source-code/terrain/slopes.mjs /tmp/siming-slopes.geojson
-bun test source-code/frontend-web-ux/tests/slopes.test.ts
-bun run test:e2e slopes.e2e.ts
 ```
 
 `part` 对应道路清单行号，同一个地图编号可能有多个分段。`from_m`、`to_m` 和带符号的 `rise_m` 沿原折线方向记录。游戏将纵断面转向上坡方向。GeoJSON 只写经纬度，游戏高度单列于 `heights_m`，避免误作椭球高。道路和地图要素来自 [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)，适用 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。
 
-[浏览器通行测试](../source-code/frontend-web-ux/tests/slopes.e2e.ts)使用实际场景碰撞体，分别步行和骑行所有 115 段，再开车通过 99 段车行道，两个方向每档画质共 658 次，电脑和触屏合计 1,316 次。测试检查是否被挡住、是否误入水面或隧道、上下坡方向和每步高度变化。车辆爬坡和制动、步行速度以及相机俯仰都从同一组地表三角形取值。
+[浏览器通行测试](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/slopes.e2e.ts)使用实际场景碰撞体，分别步行和骑行所有 115 段，再开车通过 99 段车行道，两个方向每档画质共 658 次，电脑和触屏合计 1,316 次。测试检查是否被挡住、是否误入水面或隧道、上下坡方向和每步高度变化。车辆爬坡和制动、步行速度以及相机俯仰都从同一组地表三角形取值。

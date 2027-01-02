@@ -9,7 +9,7 @@ The same 295 people use 36 paths in both graphics modes. Their location, walking
 
 ## Checks
 
-Use an isolated `WORLD_XMU_DATA_DIRECTORY`. Run `bun test source-code/frontend-web-ux/tests/{crowd,distance-detail,baicheng-coast}.test.ts` and `bun run test:e2e pedestrians.e2e.ts play.e2e.ts transit.e2e.ts` from the service. Check both sides of the gate, a phone in landscape and portrait, the beach and the hill above the tunnel. Watch for stepping through fences, sliding feet, repeated stops or people disappearing when switching views.
+Use an isolated `WORLD_XMU_DATA_DIRECTORY`. Start the service preview with `bun run preview`. Check both sides of the gate, a phone in landscape and portrait, the beach and the hill above the tunnel. Watch for stepping through fences, sliding feet, repeated stops or people disappearing when switching views.
 
 ## Design references
 

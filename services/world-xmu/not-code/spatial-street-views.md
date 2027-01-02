@@ -21,12 +21,9 @@
 
 从负 Z 向正 X 为正角。用目标与站位之差算 atan2(ΔX, −ΔZ)，将角差还原到正负 π 之间。记录取六位小数，最大角差小于 0.00000051 弧度。以上限值仅比较压至毫米和六位小数的记录，留出浮点尾差。
 
-从 `services/world-xmu` 运行[检查脚本](../source-code/terrain/tests/spatial-street-views.mjs)。来源键仅在同一专题内查找，地图链接与路号须匹配。原网格眼高或方向超出上述限值时退出 1，需确认当前地图和基准版本。实走与现场核查另验。
+从 `services/world-xmu` 运行[检查脚本](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/terrain/tests/spatial-street-views.mjs)。来源键仅在同一专题内查找，地图链接与路号须匹配。原网格眼高或方向超出上述限值时退出 1，需确认当前地图和基准版本。实走与现场核查另验。
 
-```sh
-bun --no-env-file source-code/terrain/tests/spatial-street-views.mjs
-bun --no-env-file test ./source-code/terrain/tests/spatial-street-views.test.mjs
-```
+[旧版复核命令（`83f9f3cf2`）](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/not-code/spatial-street-views.md#L26-L29)
 
 ## 西村天桥的接地与分层
 
@@ -56,7 +53,7 @@ bun --no-env-file test ./source-code/terrain/tests/spatial-street-views.test.mjs
 
 西北、东北原接桥端位于新梯段中途，脚下支撑比地面高 2.104、2.764。旧版从原接桥端外退 1.5 的起步点仍在梯下，不能拿它判断新入口是否断开。程序分别输出地图点 `tip`、梯路街端 `street`、旧起点 `mapStart`、装配接地端 `landing.xz` 和复验起点 `start`。
 
-从新接地端外退 1.5，按下节相同的 60 Hz 步行和 0.06 到点容差复验。分别加载单桥和[带道路、墙体、站台设施的街区](../source-code/frontend-web-ux/tests/west-village-world.ts)，不含动态车流。两档画质、每档每场景 8 向，共 32 次通过。最大单帧脚高差 0.152766 以内，低于[桥梁回归](../source-code/frontend-web-ux/tests/west-village-bridge.test.ts)的 0.18。上下桥各一次，换层位置离对应接地端最多 0.068。两处演武路交点的桥面 Y 均为 11.887，分别比地面高 4.522 和 4.465。按两种场景、两档画质、两处交点、上下层共 16 次内存恢复通过。
+从新接地端外退 1.5，按下节相同的 60 Hz 步行和 0.06 到点容差复验。分别加载单桥和[带道路、墙体、站台设施的街区](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/west-village-world.ts)，不含动态车流。两档画质、每档每场景 8 向，共 32 次通过。最大单帧脚高差 0.152766 以内，低于[桥梁回归](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/west-village-bridge.test.ts)的 0.18。上下桥各一次，换层位置离对应接地端最多 0.068。两处演武路交点的桥面 Y 均为 11.887，分别比地面高 4.522 和 4.465。按两种场景、两档画质、两处交点、上下层共 16 次内存恢复通过。
 
 ### 原单桥对照
 
@@ -76,11 +73,10 @@ bun --no-env-file test ./source-code/terrain/tests/spatial-street-views.test.mjs
 
 ### 复查命令
 
-[旧版程序](https://github.com/leikunx/world/blob/2c9b64881/services/world-xmu/source-code/terrain/tests/spatial-west-bridge.mjs)只加载单桥。以下为[新版程序](../source-code/terrain/tests/spatial-west-bridge.mjs)，按装配入口复测。检查限定在当前直线桥臂与入口搜索范围内。遇到转弯、入口拆分或超出范围时需重新核对。
+[旧版程序](https://github.com/leikunx/world/blob/2c9b64881/services/world-xmu/source-code/terrain/tests/spatial-west-bridge.mjs)只加载单桥。以下为[新版程序](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/terrain/tests/spatial-west-bridge.mjs)，按装配入口复测。检查限定在当前直线桥臂与入口搜索范围内。遇到转弯、入口拆分或超出范围时需重新核对。
 
 ```sh
 python3 -B source-code/terrain/spatial/west_bridge.py
-python3 -B source-code/terrain/tests/spatial-west-bridge.py
-bun --no-env-file source-code/terrain/tests/spatial-west-bridge.mjs
-bun --no-env-file test ./source-code/terrain/tests/spatial-west-bridge.test.mjs ./source-code/frontend-web-ux/tests/bridge-decks.test.ts ./source-code/frontend-web-ux/tests/west-village-bridge.test.ts
 ```
+
+[旧版复核命令（`83f9f3cf2`）](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/not-code/spatial-street-views.md#L81-L86)

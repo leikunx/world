@@ -58,4 +58,4 @@ Use `@libraries/world-resources/part-policy` when a host keeps only in-flight tr
 
 On failure, check `retryableInterruption(demand, error)` against the live object. The host limits attempts, handles visibility and connectivity, and uses the new priority for a retry. Keep any original slot accounting until the running transfer settles. `canPrefetchOn(connection)` tests network hints only. Check page visibility, online state, local prefetch settings and available slots before starting optional work.
 
-Run `bun test tests` here and run the owning service's tests and build after reinstalling its local packages. Production code has no external dependencies.
+Run the owning service's development build after reinstalling its local packages. Production code has no external dependencies.

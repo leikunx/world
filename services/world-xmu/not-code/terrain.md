@@ -93,7 +93,6 @@
 cd services/world-xmu
 bun install --frozen-lockfile
 export WORLD_XMU_DATA_DIRECTORY="$(mktemp -d)"
-bun test source-code/frontend-web-ux/tests/{grade,tunnel-ride,shangxian,gate-clearance,college-scenes}.test.ts
 ```
 
 以下步骤供修改地形时使用。请在独立工作副本中运行，保留仓库中的初始 `ground.json`，因为提取布局时也会加载网页模块。重建会覆盖 `data/survey/terrain` 中的 `ground.json`、`profiles.csv` 、`buildings.json` 和 `slopes.csv`。所有原始栅格、虚拟环境和中间文件留在临时目录。
@@ -139,9 +138,7 @@ CHECK
 
 [第二餐厅临路门前至阶下的依据](spatial-routes.md)只给出方向和走势。两座餐厅的室内接地保留独立的游戏台地。[旧版](https://github.com/leikunx/world/commit/6417629467484a3204ff74c6de103c0d16956589)还在第二餐厅楼心以南另锁了一块门外地面，这项门向推断已撤销。不能把室内高度翻到道路另一侧或外推至门前坡道。用下列命令单独核对拟合前的约束，不启动求解和打包。
 
-```sh
-python -B source-code/terrain/tests/spatial-dining-locks.py
-```
+[旧版复核命令（`83f9f3cf2`）](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/not-code/terrain.md#L142-L144)
 
 此项只影响后续离线拟合。已打包的地表仍对应各自生成时的输入。首屏分区与补全取自打包地表，均不执行 Python 拟合。对比已有场地、台阶及阶下时须保留对应版本和各自的基准，不能据本次输入更正替换既有地表。
 
@@ -164,7 +161,7 @@ bun source-code/terrain/slopes.mjs
 
 ### 复查道路和通行
 
-从服务目录运行。下方第一段逐类检查坡度表，不把桥梁、台阶和下层隧道混入普通道路。第二段需要 Node.js 和 Chrome，Playwright 将在本机 5328 和 3138 端口启动独立服务。最后回到仓库根目录做完整构建。
+从服务目录运行。下方命令逐类检查坡度表，不把桥梁、台阶和下层隧道混入普通道路。最后回到仓库根目录做完整构建。
 
 ```sh
 python - <<'PY'
@@ -187,10 +184,8 @@ for kind, rows in sorted(groups.items()):
     print(kind, len(rows), round(metres, 2), steepest["id"], steepest["max_grade_percent"])
 PY
 
-bun test source-code/frontend-web-ux/tests/{grade,tunnel-ride,shangxian,gate-clearance,college-scenes,rooftops}.test.ts
-bun run test:e2e relief.e2e.ts slopes.e2e.ts
 cd ../..
 bun run build:dev
 ```
 
-`grade.test.ts` 以至多 1 米的间隔核对两侧上山起点、终点、净爬升和沿程峰值。`relief.e2e.ts` 让人物和车辆分别跑完两线，检查单帧高度变化、捷径朝向、芙蓉隧道步行穿越和交叉处读档。`tunnel-ride.test.ts` 另查双向骑行、洞壁和汽车止步。测试通过只能证明场景内部的高度与通行规则一致，现实高差仍需独立资料核对。
+旧版 `grade.test.ts` 以至多 1 米的间隔核对两侧上山起点、终点、净爬升和沿程峰值。`relief.e2e.ts` 让人物和车辆分别跑完两线，检查单帧高度变化、捷径朝向、芙蓉隧道步行穿越和交叉处读档。`tunnel-ride.test.ts` 另查双向骑行、洞壁和汽车止步。测试通过只能证明场景内部的高度与通行规则一致，现实高差仍需独立资料核对。

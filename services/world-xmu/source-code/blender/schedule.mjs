@@ -1,7 +1,7 @@
 // Evaluate the shared campus plan in metres. No renderer or screenshot is used.
 // Emit elevations, lengths, floor outlines and profile control surfaces for bpy.
 import { createServer } from "vite";
-import { chromium } from "@playwright/test";
+import { chromium } from "playwright";
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 const vite = await createServer({

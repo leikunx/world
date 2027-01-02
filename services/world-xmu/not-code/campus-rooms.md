@@ -32,4 +32,4 @@
 
 ## 回归检查
 
-在服务目录使用 Bun 1.4.2。测试用单独的 WORLD_XMU_DATA_DIRECTORY。运行 `bun test source-code/frontend-web-ux/tests/public-rooms.test.ts` 和 `bun run test:e2e public-rooms.e2e.ts`。先核对校图别名、入口、楼层支撑、遮挡、旧存档和步行路线，再用完整加载的场景检查树木、建筑及导览模型与路径的交叉。键盘与触屏用例从地图出发，测试移动时换视角、进店、上楼、保存和返回地面。
+在服务目录使用 Bun 1.4.2。使用独立的 `WORLD_XMU_DATA_DIRECTORY` 启动本地预览。先核对校图别名、入口、楼层支撑、遮挡、旧存档和步行路线，再用完整加载的场景检查树木、建筑及导览模型与路径的交叉。键盘与触屏用例从地图出发，测试移动时换视角、进店、上楼、保存和返回地面。

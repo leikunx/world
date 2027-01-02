@@ -1,16 +1,12 @@
 # 思明游客在同一窗口切换页面
 
-[独立复现](../source-code/frontend-web-ux/tests/guest-tabs.repro.ts)使用一个临时 Chrome 窗口的两个标签和一个独立旁观者。[窗口控制](../source-code/frontend-web-ux/tests/native-guest.ts)通过浏览器原生激活标签，记录受信任的可见性变化。两个常规测试页面切换焦点后可能仍然都可见，因此还要核对隐藏状态。旁观者从第一位游客出现起记录每一帧总人数与每一次完整同伴列表。
+[独立复现](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/guest-tabs.repro.ts)使用一个临时 Chrome 窗口的两个标签和一个独立旁观者。[窗口控制](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/source-code/frontend-web-ux/tests/native-guest.ts)通过浏览器原生激活标签，记录受信任的可见性变化。两个常规测试页面切换焦点后可能仍然都可见，因此还要核对隐藏状态。旁观者从第一位游客出现起记录每一帧总人数与每一次完整同伴列表。
 
-## 本机运行
+## 旧版本机运行记录
 
-在 `services/world-xmu` 中使用 Bun 1.4.2、Chrome、已装好的项目依赖以及三个空闲端口。每次使用新的临时数据，服务只在本机监听。
+复现脚本和命令保存在提交 `83f9f3cf2` 中。当时在 `services/world-xmu` 中使用 Bun 1.4.2、Chrome、已装好的项目依赖以及三个空闲端口。每次使用新的临时数据，服务只在本机监听。
 
-```sh
-WORLD_XMU_TEST_PORT=5328 WORLD_XMU_TEST_API_PORT=3138 WORLD_XMU_LIVE_PORT=3139 \
-  bun --no-env-file run playwright test \
-    --config source-code/frontend-web-ux/tests/guest-tabs.config.ts --workers 1
-```
+[旧版复核命令（`83f9f3cf2`）](https://github.com/leikunx/world/blob/83f9f3cf24884958e4b5a7dcd2cef870c05ddf40/services/world-xmu/not-code/guest-tabs-checks.md#L9-L13)
 
 任一断言失败会返回非零退出码。两项时序复现与常规浏览器套件独立运行。无需导入个人进度或使用线上账号。日志只展示运行时长、版本号及布尔结果。完整本机进度的字节比较和角色标识比较留在进程内。
 

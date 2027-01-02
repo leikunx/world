@@ -13,10 +13,5 @@
   "files": [
     "src",
     "tests/page.ts"
-  ],
-  "scripts": {
-    "test": "bun test tests",
-    "test:network": "bun test tests/network-events.test.ts",
-    "test:integrity": "bun test tests/part-integrity.test.ts"
-  }
+  ]
 }
