@@ -11,8 +11,9 @@
     "preview": "bun source-code/backend-service/index.ts",
     "start": "bun source-code/backend-service/index.ts --api-only",
     "build": "bun source-code/development-automation/build.ts",
-    "build:dev": "bun run check && bun run test",
-    "test": "bun run build && bun test source-code",
+    "build:dev": "bun run --parallel --no-exit-on-error check build && bun run test:built",
+    "test": "bun run build && bun run test:built",
+    "test:built": "bun test source-code",
     "check": "tsc"
   },
   "dependencies": {
@@ -21,6 +22,7 @@
     "three": "0.187.0"
   },
   "devDependencies": {
+    "@libraries/development-automation": "file:../../services-libraries/development-automation",
     "@types/bun": "1.4.2",
     "typescript": "5.9.3"
   }

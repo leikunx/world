@@ -4,6 +4,24 @@
 
 The package is a service development dependency. After editing it, run `bun install --frozen-lockfile` in the consumer to refresh Bun's local copy.
 
+## Local compression cache
+
+Create one `CompressionCache` per build and call `finish()` after the last compression step. The model and asset counters in the log belong to that build. Callers that omit the optional handler compress from scratch, including independent checks that regenerate model files.
+
+```ts
+import { compressAssets, CompressionCache } from "@libraries/development-automation";
+
+const cache = new CompressionCache();
+await compressAssets(directory, cache.asset);
+cache.finish();
+```
+
+For individual inputs, `gzipAsset(bytes, cache.asset)` uses Bun at level 9 and sets the Unix header byte. Use `gzipModel(bytes, cache.model)` for an existing native `node:zlib` stream or `zstdModel(bytes, level, cache.model)` for Zstandard. Pass the bytes after any model transform and before splitting. Keep service-specific reconstruction checks in place.
+
+Records are keyed by input bytes, encoder and level, Bun version and revision, platform and architecture. A hit must pass both a checksum and a byte-for-byte decompression check. The build regenerates missing or damaged entries and continues if the cache cannot be written. Set `WORLD_COMPRESSION_CACHE=0` to bypass all cache reads and writes.
+
+On macOS the directory is `~/Library/Caches/world-services/compression/`. Other platforms use `world-services/compression/` under the local application data directory or `~/.cache`. An absolute `XDG_CACHE_HOME` overrides the cache root. Existing Siming records in `world-xmu/models/` and `world-xmu/assets/` are reused in place. All services share one 256 MiB budget including these records. After a build, eviction favors the records just used and removes older unused files first. Cache files stay outside the release.
+
 ## Collect static preload dependencies
 
 ```ts
@@ -128,7 +146,10 @@ Import `serveDevelopment` from `@libraries/development-automation/dev-server`. T
 
 ```ts
 const api = await startBackend(true);
-await serveDevelopment(() => createServer(options), () => api.stop(true));
+await serveDevelopment(
+  () => createServer(options),
+  () => api.stop(true),
+);
 ```
 
 If creation, listening or URL printing fails, the adapter tries to stop the API, then close any Vite server already returned. It rethrows the startup failure. After a successful start, SIGINT and SIGTERM share a single shutdown. On SIGINT, it lets Vite finish the initial static imports before closing the server. SIGTERM bypasses or interrupts this wait because Vite cancels its idle notification on close. Shutdown closes Vite first, still attempts the API on a close error and preserves the first failure. Existing signal handlers owned by a service or by Vite stay in place. The adapter imports no Vite runtime.
@@ -202,7 +223,15 @@ In a service's `test:mcp` script, read the fixture before calling the helper. Su
 import { verifyScultaHistory } from "@libraries/development-automation/tests/sculta-history";
 
 await verifyScultaHistory(
-  { bin, prefix: "model-check-", client, code, tag, inspect: { lint: true }, expected: /0 findings/ },
+  {
+    bin,
+    prefix: "model-check-",
+    client,
+    code,
+    tag,
+    inspect: { lint: true },
+    expected: /0 findings/,
+  },
   async (file) => checkNodes(await new NodeIO().readBinary(file)),
 );
 ```

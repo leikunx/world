@@ -1,5 +1,5 @@
 import { build } from "vite";
-import { compressAssets } from "@libraries/development-automation";
+import { compressAssets, CompressionCache } from "@libraries/development-automation";
 import { robotsText, sitemapXml } from "@libraries/development-automation/site-files";
 import { resolve } from "node:path";
 import { client, options, pageHTML, site } from "./config";
@@ -20,6 +20,8 @@ await Bun.write(
     Object.values(pages).map(({ path }) => path),
   ),
 );
-await compressAssets(resolve(client, "assets"));
+const cache = new CompressionCache();
+await compressAssets(resolve(client, "assets"), cache.asset);
+cache.finish();
 
 await import("./verify-build");

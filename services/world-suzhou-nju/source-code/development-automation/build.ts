@@ -1,5 +1,5 @@
 import { arrivalHints } from "./arrival";
-import { compressAssets } from "@libraries/development-automation";
+import { compressAssets, CompressionCache } from "@libraries/development-automation";
 import { robotsText, sitemapXml } from "@libraries/development-automation/site-files";
 import { clientBuildOptions, threePages } from "@libraries/development-automation/vite";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -13,7 +13,8 @@ const site = new URL(process.env.WORLD_SUZHOU_NJU_ORIGIN ?? "https://world-suzho
   .origin;
 
 export async function build() {
-  const { entries, files } = await resources(resolve(root, "models"));
+  const cache = new CompressionCache();
+  const { entries, files } = await resources(resolve(root, "models"), cache.model);
   const urls = Object.fromEntries(
     entries.map((e) => [(e.preview ? "preview/" : "") + e.name, e.urls.map((url) => "/" + url)]),
   );
@@ -59,7 +60,7 @@ export async function build() {
   await mkdir(resolve(client, "assets"), { recursive: true });
   // Only the JS and CSS benefit from HTTP compression. Each model is
   // already one gzip or WebP stream, cut into immutable transport parts.
-  await compressAssets(resolve(client, "assets"));
+  await compressAssets(resolve(client, "assets"), cache.asset);
   for (const [name, data] of files) await writeFile(resolve(client, name), data);
   await writeFile(resolve(client, "../resources.json"), JSON.stringify(entries, null, 2) + "\n");
   await writeFile(resolve(client, "robots.txt"), robotsText(site));
@@ -67,5 +68,6 @@ export async function build() {
     resolve(client, "sitemap.xml"),
     sitemapXml(site, ["/", "/sky_view", "/sky_view?mode=sandbox"]) + "\n",
   );
+  cache.finish();
 }
 if (import.meta.main) await build();

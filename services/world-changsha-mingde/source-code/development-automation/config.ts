@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import type { InlineConfig } from "vite";
+import type { CompressionHandler } from "@libraries/development-automation";
 import { clientBuildOptions, threePages } from "@libraries/development-automation/vite";
 import { mapData, notices } from "./notices";
 import { engineChunks } from "./engine";
@@ -16,10 +17,10 @@ export const client = resolve(root, "dist/client");
 export const site = new URL(
   process.env.WORLD_CHANGSHA_MINGDE_ORIGIN ?? "https://world-changsha-mingde.leikunx.com",
 ).origin;
-export const options: InlineConfig = {
+export const createOptions = (cache?: CompressionHandler): InlineConfig => ({
   ...pageOptions,
   plugins: [
-    partsPlugin(web),
+    partsPlugin(web, cache),
     {
       name: "mingde-tours",
       transformIndexHtml: (html) =>
@@ -56,4 +57,6 @@ export const options: InlineConfig = {
     fs: { allow: [root, resolve(root, "../../services-libraries/xmu-traveler/src")] },
     proxy: { "/api/": "http://127.0.0.1:" + (process.env.PORT ?? 3028) },
   },
-};
+});
+
+export const options = createOptions();

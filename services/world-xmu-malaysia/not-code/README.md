@@ -69,7 +69,7 @@ bun run test:views "$XMUM_TEST_OUTPUT/views"
 bun run test:views "$XMUM_TEST_OUTPUT/timing" timing
 ```
 
-- `build:dev` 依次检查类型和格式、构建、运行单元测试。`test:mcp` 检查本地建模会话、回滚和 GLB 导出。`test:trips` 用玩家控制器在不同地点之间逐对步行和骑行，途中检查存档能否恢复。
+- `build:dev` 并行运行类型检查、格式检查和构建，全部通过后运行单元测试。`test:mcp` 检查本地建模会话、回滚和 GLB 导出。`test:trips` 用玩家控制器在不同地点之间逐对步行和骑行，途中检查存档能否恢复。
 - `test:e2e` 在 `127.0.0.1:5332` 启动独立的构建预览，检查两种白模网址的画布一致性、沙盘切换、四角操作、视角分享与图片下载。另测存档、冷启动、重访缓存及关闭预取后的按需加载。`XMUM_CAPTURES` 指定游玩截图目录。
 - `test:views` 通过临时 Vite 服务检查源场景。只传目录会保存固定机位的截图和数据，追加 `routes` 验证通行和引导，追加 `timing` 记录帧间隔与可用的 GPU 计时。Chrome 触屏模拟的结果不能代表手机性能。
 - 在 Mac 上另跑 `bun run test:ios`，需要 Xcode 和 iOS 26 或更高版本的模拟器运行时。测试创建临时 iPhone 17，用 XCUITest 操作 Safari，检查两种鸟瞰模式、触控、双视角、骑行时速单位、反馈截图与输入、刷新后的明信片、门厅和侧廊位置，以及两座餐厅的入口。结束后关闭并删除模拟器。可用 `DEVELOPER_DIR` 和 `IOS_RUNTIME` 指定开发工具目录和运行时标识。结果留在 `XMUM_TEST_OUTPUT` 下。

@@ -1,4 +1,4 @@
-import { compressAssets } from "@libraries/development-automation";
+import { compressAssets, CompressionCache } from "@libraries/development-automation";
 import { robotsText, sitemapXml } from "@libraries/development-automation/site-files";
 import { clientBuildOptions, threePages } from "@libraries/development-automation/vite";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
@@ -25,7 +25,8 @@ function opening(urls: Record<string, string[]>) {
  })()</script>`;
 }
 export async function build() {
-  const { entries, files } = await resources(resolve(root, "models"));
+  const cache = new CompressionCache();
+  const { entries, files } = await resources(resolve(root, "models"), cache.model);
   const urls = Object.fromEntries(entries.map((e) => [e.name, e.urls.map((u) => "/" + u)]));
   const favicon = await readFile(resolve(root, "source-code/frontend-web-ux/public/favicon.svg"));
   const notice = async (path: string) =>
@@ -82,7 +83,7 @@ export async function build() {
     },
   });
   await mkdir(resolve(client, "assets"), { recursive: true });
-  await compressAssets(resolve(client, "assets"));
+  await compressAssets(resolve(client, "assets"), cache.asset);
   for (const [url, part] of files) await writeFile(resolve(client, url), part);
   await writeFile(resolve(client, "../resources.json"), JSON.stringify(entries, null, 2) + "\n");
   await writeFile(resolve(client, "robots.txt"), robotsText(site));
@@ -90,5 +91,6 @@ export async function build() {
     resolve(client, "sitemap.xml"),
     sitemapXml(site, ["/", "/sky-view", "/sky-view?mode=sandbox"]) + "\n",
   );
+  cache.finish();
 }
 if (import.meta.main) await build();

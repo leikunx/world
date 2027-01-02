@@ -1,12 +1,14 @@
 import { mapData } from "./notices";
 import { build } from "vite";
-import { compressAssets } from "@libraries/development-automation";
+import { compressAssets, CompressionCache } from "@libraries/development-automation";
 import { robotsText, sitemapXml } from "@libraries/development-automation/site-files";
 import { resolve } from "node:path";
-import { client, options, site } from "./config";
+import { client, createOptions, site } from "./config";
 
-await build(options);
+const cache = new CompressionCache();
+await build(createOptions(cache.model));
 await Bun.write(resolve(client, "map-data.json"), mapData());
 await Bun.write(resolve(client, "robots.txt"), robotsText(site));
 await Bun.write(resolve(client, "sitemap.xml"), sitemapXml(site, ["/", "/sky-view"]));
-await compressAssets(resolve(client, "assets"));
+await compressAssets(resolve(client, "assets"), cache.asset);
+cache.finish();

@@ -1,24 +1,27 @@
 import { readdirSync } from "node:fs";
-import { openingAvatars } from "./models";
+import { openingAvatars, prepareModels } from "./models";
 import { needsDecoder } from "../frontend-web-ux/src/shared/parts";
 import { catalogModule } from "./stamp-catalog";
 import { tabIcon } from "./tab-icon";
 import { startingGround } from "./starting-ground";
 import { mapFile, mapFiles } from "../frontend-web-ux/maps";
-import { compressAssets } from "@libraries/development-automation";
+import { compressAssets, CompressionCache, gzipAsset } from "@libraries/development-automation";
 import { robotsText, sitemapXml } from "@libraries/development-automation/site-files";
 import { build } from "vite";
 import { resolve, sep } from "node:path";
 import { siteOrigin } from "../frontend-web-ux/src/shared/site";
 import { prepareImages } from "./images";
-import { prepareModels } from "./models";
 import { configFile, output, root } from "./config";
 
 const client = resolve(output, "client");
 const passport = catalogModule();
 await Bun.write(resolve(output, "social-table.ts"), passport);
 const web = resolve(root, "source-code/frontend-web-ux");
-const models = await prepareModels(web);
+// Honor both opt-outs used by older Siming build commands.
+const cache = new CompressionCache(
+  process.env.WORLD_XMU_COMPRESSION_CACHE !== "0" && process.env.WORLD_XMU_MODEL_CACHE !== "0",
+);
+const models = await prepareModels(web, cache.model);
 const images = await prepareImages(web);
 // Keep the tunnel inventory out of the district texture manifest.
 const muralPaths = Object.entries(images.parts).filter(([path]) =>
@@ -116,8 +119,8 @@ for (const page of ["index.html", "campus.html"]) {
   if (icon) html = html.replace(/<link rel="icon"[^>]*>/, icon);
   await Bun.write(file, html);
 }
-await compressAssets(client);
-await compressAssets(assets);
+await compressAssets(client, cache.asset);
+await compressAssets(assets, cache.asset);
 await models.write(client);
 await images.write(client);
 
@@ -126,8 +129,8 @@ await images.write(client);
 for (const name of mapFiles) {
   const data = mapFile(name);
   if (name === "osm-siming.json") {
-    const gzip = Bun.gzipSync(Buffer.from(data), { level: 9 });
-    gzip[9] = 3;
+    const gzip = gzipAsset(Buffer.from(data), cache.asset);
     await Bun.write(resolve(assets, name + ".gz"), gzip);
   } else await Bun.write(resolve(assets, name), data);
 }
+cache.finish();

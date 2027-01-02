@@ -1,3 +1,4 @@
+import { zstdModel, type CompressionHandler } from "@libraries/development-automation";
 import { digest, partSize, splitAsset } from "@libraries/development-automation/asset-parts";
 import { basename, dirname, resolve } from "node:path";
 import { readFile, writeFile } from "node:fs/promises";
@@ -10,19 +11,17 @@ export { digest, partSize };
 
 // Fingerprint the original export in parts.json. Only the network representation
 // uses Siming's lossless geometry transform and a single Zstandard frame.
-export function split(original: Buffer, name: string) {
+export function split(original: Buffer, name: string, cache?: CompressionHandler) {
   const data =
     name === "changfeng.glb"
       ? Buffer.from(
-          Bun.zstdCompressSync(new Uint8Array(packGeometry(new Uint8Array(original).buffer)), {
-            level: 19,
-          }),
+          zstdModel(new Uint8Array(packGeometry(new Uint8Array(original).buffer)), 19, cache),
         )
       : original;
   return splitAsset(data, name).map(({ url, data }) => ({ file: url, data }));
 }
 export type Asset = { source: string; length: number; sha256: string; files: string[] };
-export function partsPlugin(web: string): Plugin {
+export function partsPlugin(web: string, cache?: CompressionHandler): Plugin {
   const prefix = "\0campus-part:";
   const inventory: Asset[] = [];
   return {
@@ -41,7 +40,7 @@ export function partsPlugin(web: string): Plugin {
       this.addWatchFile(path);
       const bytes = await readFile(path);
       const source = basename(path);
-      const parts = split(bytes, source);
+      const parts = split(bytes, source, cache);
       for (const chunk of parts)
         this.emitFile({ type: "asset", fileName: chunk.file, source: chunk.data });
       inventory.push({

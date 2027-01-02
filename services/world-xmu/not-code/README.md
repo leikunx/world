@@ -227,15 +227,15 @@ Only the shared script, configuration and telemetry requests use the existing sa
 
 ## Checks
 
-- Run `bun run check` for TypeScript and Prettier or `bun run build` to generate the client.
+- `bun run check` runs TypeScript and Prettier in parallel. It waits for both reports and fails if either check fails. Run `bun run build` to generate the client.
 - `bun run build:dev` runs checks and the build in parallel, then verifies the generated pages, file sizes, compression and asset reconstruction. The root command `bun run build:dev --service world-xmu` also runs the deployment tests.
 - Use a separate `WORLD_XMU_DATA_DIRECTORY` for local previews. The location files in [test/dataset](../test/dataset/) support modeling and manual review. The client build uses the generated assets.
 
-### Local model cache
+### Local compression cache
 
-The build reuses Zstandard frames for unchanged models and opening areas. The key includes the exact input bytes, compression level, Bun version and revision, platform and architecture. Every hit passes a checksum and a byte-for-byte decompression check before splitting. Missing or damaged entries are rebuilt. The build log reports how many frames were reused and compressed.
+The build reuses Zstandard frames for models and opening areas, gzip and Brotli files for client assets, and the gzip copy of the map extract. Each cache key includes the input bytes, compression algorithm and level, Bun version and revision, platform and architecture. Before reuse the build checks the stored checksum and decompresses the result for a byte-for-byte comparison with the input. Missing or damaged entries are rebuilt. The log reports reuse and compression counts separately for models and assets.
 
-On macOS the default directory is `~/Library/Caches/world-xmu/models`. Other systems use `world-xmu/models` under the local application data directory or `~/.cache`. An absolute `XDG_CACHE_HOME` overrides the cache root. After preparing the models, the build removes older entries to keep the cache within 256 MiB, preferring the current build's frames. The cache stays outside the release. Set `WORLD_XMU_MODEL_CACHE=0` to build without reading or writing it.
+All services now share a [256 MiB cache](../../../services-libraries/development-automation/README.md#local-compression-cache). On macOS new entries go to `~/Library/Caches/world-services/compression/`. Existing records in `~/Library/Caches/world-xmu/models/` and `~/Library/Caches/world-xmu/assets/` remain usable and count toward the same limit. An absolute `XDG_CACHE_HOME` overrides the cache root. Set `WORLD_COMPRESSION_CACHE=0` to bypass the cache. Siming also honors `WORLD_XMU_COMPRESSION_CACHE=0` and `WORLD_XMU_MODEL_CACHE=0`.
 
 ## Geography and image references
 

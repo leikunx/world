@@ -148,6 +148,10 @@ bun run --cwd services/world-changsha dev # http://127.0.0.1:5306/
 
 Repeat `--service NAME` in order for a group with `build:plan`, `build` or `build:dev`. Release packagers run this scoped verification in a clean checkout. Skip a duplicate manual run and verify other affected consumers separately when shared code changes.
 
+Within each service, `build:dev` runs checks and the client build in parallel. TypeScript runs alongside the service's existing Prettier or backend check where applicable. Both reports are collected even on failure. Tests and final verification still require a successful build and checks.
+
+All services share a [local compression cache](services-libraries/development-automation/README.md#local-compression-cache) with a combined limit of 256 MiB. Unchanged inputs reuse verified gzip, Brotli or Zstandard output. To recompress everything, run `WORLD_COMPRESSION_CACHE=0 bun run build` or add `--service NAME` to select a service.
+
 The [local feedback board](http://127.0.0.1:5298/issues.html) and game use the same API. See [feedback storage and endpoints](services/world-xmu/not-code/feedback.md).
 
 The Siming development build also supports optional accounts. Start as a guest, then open **设置 → 登录 / 注册** to copy the current character, position, vehicle and passport into a new account. On another device choose **账号登录** while loading. Signing out restores that browser’s guest save. See [save behavior](services/world-xmu/not-code/README.md#saves-and-local-storage) and the [deployment prerequisites](nginx-routing/README.md#siming-accounts).

@@ -10,12 +10,15 @@
         "three": "0.187.0",
       },
       "devDependencies": {
+        "@libraries/development-automation": "file:../../services-libraries/development-automation",
         "@types/bun": "1.4.2",
         "typescript": "5.9.3",
       },
     },
   },
   "packages": {
+    "@libraries/development-automation": ["@libraries/development-automation@file:../../services-libraries/development-automation", {}],
+
     "@libraries/world-actors": ["@libraries/world-actors@file:../../services-libraries/world-actors", { "peerDependencies": { "three": "0.187.0" } }],
 
     "@libraries/world-performance": ["@libraries/world-performance@file:../../services-libraries/world-performance", {}],

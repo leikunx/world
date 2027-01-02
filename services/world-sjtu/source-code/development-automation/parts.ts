@@ -1,3 +1,4 @@
+import { zstdModel, type CompressionHandler } from "@libraries/development-automation";
 import { packGeometry } from "@libraries/xmu-traveler/geometry-transfer";
 import { decodeRig } from "../frontend-web-ux/rig-transfer";
 import {
@@ -15,7 +16,7 @@ export function partition(name: string, data: Buffer) {
     throw Error("Invalid source " + name);
   return indexedParts(name, data);
 }
-export async function resources(dir: string) {
+export async function resources(dir: string, cache?: CompressionHandler) {
   const entries: { name: string; preview: boolean; hash: string; urls: string[] }[] = [];
   const files = new Map<string, Buffer>();
   for (const name of (await readdir(dir)).sort()) {
@@ -26,7 +27,7 @@ export async function resources(dir: string) {
     let data = source;
     if (name.endsWith(".glb")) {
       const delta = packGeometry(new Uint8Array(source).buffer);
-      data = Buffer.from(Bun.zstdCompressSync(new Uint8Array(delta), { level: 19 }));
+      data = Buffer.from(zstdModel(new Uint8Array(delta), 19, cache));
       if (!restoreRig(data).equals(source)) throw Error("Rig conversion failed");
     }
     const { urls, parts } = partition(name, data);

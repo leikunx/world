@@ -1,3 +1,4 @@
+import { gzipModel, type CompressionHandler } from "@libraries/development-automation";
 import { packedModels } from "../frontend-web-ux/landmark-models";
 import {
   digest as hash,
@@ -5,7 +6,6 @@ import {
   partSize as block,
 } from "@libraries/development-automation/asset-parts";
 import { readFile, readdir } from "node:fs/promises";
-import { gzipSync } from "node:zlib";
 import { resolve } from "node:path";
 import sharp from "sharp";
 
@@ -23,7 +23,7 @@ export function split(name: string, bytes: Buffer, preview = false) {
   return { entry, parts };
 }
 
-export async function resources(models: string) {
+export async function resources(models: string, cache?: CompressionHandler) {
   const entries: Resource[] = [];
   const files = new Map<string, Buffer>();
   function add(name: string, bytes: Buffer, preview = false) {
@@ -32,7 +32,7 @@ export async function resources(models: string) {
     for (const [path, data] of parts) files.set(path, data);
   }
   for (const source of packedModels) {
-    const bytes = gzipSync(await readFile(resolve(models, source)), { level: 9 });
+    const bytes = Buffer.from(gzipModel(await readFile(resolve(models, source)), cache));
     bytes[9] = 3;
     add(source, bytes);
   }

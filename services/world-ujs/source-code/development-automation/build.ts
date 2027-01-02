@@ -5,7 +5,9 @@ import { sourceGeometry, encodeMesh } from "./mesh";
 import { clearPaving } from "./clear-paving";
 import { refine, toGrid } from "./refine";
 import { mkdir, rm, readdir } from "node:fs/promises";
-import { gzipSync, gunzipSync } from "node:zlib";
+import { gunzipSync } from "node:zlib";
+import { CompressionCache, gzipModel } from "@libraries/development-automation";
+const cache = new CompressionCache();
 const source = "source-code/frontend-web-ux";
 const output = "dist/client";
 const assets = output + "/assets/";
@@ -19,7 +21,7 @@ async function asset(key:string, bytes:Uint8Array, ext="bin"){
   return name;
 }
 async function parts(key:string,raw:Uint8Array){
-  const packed=gzipSync(raw,{level:9});
+  const packed=gzipModel(raw,cache.model);
   const names:string[]=[];
   for(let i=0;i<packed.length;i+=96000)
     names.push(await asset(key,packed.subarray(i,i+96000)));
@@ -138,7 +140,7 @@ for(const [begin,end] of stairs){
 const surface:string[]=[];
 for(let at=0;at<ground.length;at+=rows*side){
   const band=ground.subarray(at,at+rows*side);
-  const packed=gzipSync(band,{level:9});
+  const packed=gzipModel(band,cache.model);
   const name=await asset("land",packed);
   if(!gunzipSync(await Bun.file(assets+name).bytes()).equals(band))throw Error("Land band mismatch");
   surface.push(name);
@@ -172,4 +174,5 @@ const config=await asset("atlas",Buffer.from(JSON.stringify(map)));
 const html=(await Bun.file(source+"/index.html").text()).replaceAll("@image",image).replace("@script",script).replace("@config",config);
 if(Buffer.byteLength(html)>=100000)throw Error("HTML");
 await Bun.write(output+"/index.html",html);
+cache.finish();
 console.log(places.length,"places",faces,"triangles",overview.length,"overview",bins.size,"tiles");

@@ -1,4 +1,4 @@
-import { compressAssets } from "@libraries/development-automation";
+import { compressAssets, CompressionCache } from "@libraries/development-automation";
 import { robotsText, sitemapXml } from "@libraries/development-automation/site-files";
 import { clientBuildOptions, threePages } from "@libraries/development-automation/vite";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -13,7 +13,8 @@ const site = new URL(
 ).origin;
 
 export async function build() {
-  const { entries, files } = await resources(resolve(root, "models"));
+  const cache = new CompressionCache();
+  const { entries, files } = await resources(resolve(root, "models"), cache.model);
   const urls = Object.fromEntries(
     entries.map((e) => [(e.preview ? "preview/" : "") + e.name, e.urls.map((url) => "/" + url)]),
   );
@@ -65,6 +66,7 @@ export async function build() {
     resolve(client, "sitemap.xml"),
     sitemapXml(site, ["/", "/sky_view", "/sky_view?mode=sandsandbox"]) + "\n",
   );
-  await compressAssets(resolve(client, "assets"));
+  await compressAssets(resolve(client, "assets"), cache.asset);
+  cache.finish();
 }
 if (import.meta.main) await build();
