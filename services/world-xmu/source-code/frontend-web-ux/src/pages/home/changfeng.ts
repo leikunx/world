@@ -276,9 +276,11 @@ export function changfeng(hero: T.Group, group: T.Group) {
     lastYaw = g.player.yaw;
     last = t;
     const roll = flying && !g.falling ? T.MathUtils.clamp(-turn * 0.11, -0.57, 0.57) : 0;
-    bank = resumed ? 0 : T.MathUtils.damp(bank, roll, 7, dt);
+    bank = !flying || resumed ? 0 : T.MathUtils.damp(bank, roll, 7, dt);
     group.rotation.z = bank;
-    group.position.set(0.96 * Math.sin(bank), 0.96 * (1 - Math.cos(bank)), 0);
+    group.position.x = 0.96 * Math.sin(bank);
+    // On foot the carrier height comes from the walked tread.
+    if (flying) group.position.y = 0.96 * (1 - Math.cos(bank));
 
     const target = !flying
       ? 0

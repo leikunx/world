@@ -176,7 +176,14 @@ export function moduleGroup(id: string) {
   if (/\/frontend-web-ux\/src\/(App\.tsx|styles\.css)$/.test(id)) return "App";
   const file = id.split("/pages/home/")[1];
   if (!file) return;
-  if (file === "ironman-motion.ts") return "rigging";
+  // Both dining poses use the opening rig. Keep the arm and leg solvers
+  // together so the stair controller fits in the character bundle.
+  if (
+    /^(ironman-motion|hero-gait|hero-balance|hero-leg-ik|rig-mesh|dining-(sit|action)-pose|greeting)\.ts$/.test(
+      file,
+    )
+  )
+    return "rigging";
   if (
     /^(trial-(courses|run|gates|art|timing|story)|trials)\.ts$/.test(file) ||
     file === "trials.css"
@@ -374,18 +381,14 @@ export function moduleGroup(id: string) {
   if (file === "haiyun-rooms.ts" || file === "haiyun-room-plan.ts") return "actors";
   // Movement checks use the tunnel coordinates without loading its scenery.
   if (/^(mural-space|tunnel-(progress|bench-plan))\.ts$/.test(file)) return "actors";
-  // Character visuals share the opening rig chunk. The leg solver reads
-  // ground contact from the game, so keep the game and chassis below it.
-  if (
-    /^(actors|hero|hero-(gait|balance|legs|leg-ik)|greeting|rig-cache|rig-mesh|roster-paint|watercraft|mech-colors)\.ts$/.test(
-      file,
-    )
-  )
-    return "roster-paint";
-  // Chase and seated cameras share the opening rig, slope checks and leg IK.
+  // The opening rig and wardrobe share the model cache and suit colours.
+  if (file === "rig-cache.ts" || file === "mech-colors.ts") return "actors";
+  // Keep character visuals and the ground contact controller in the rig chunk.
+  if (/^(actors|hero|hero-legs|roster-paint|watercraft)\.ts$/.test(file)) return "roster-paint";
+  // Chase and seated cameras share the opening rig and slope checks.
   // Keep the arrival framing and its lot coordinates in the same request.
   if (
-    /^((follow|slope|chemistry|taiwan|yanwu|qinye|furong|tunnel|north|teaching)-camera|chemistry-plinth|(lu|huaqiao)-approach|dining-(action|sit)-pose|furong-plaza|qinye-front|lot-kit)\.ts$/.test(
+    /^((follow|slope|chemistry|taiwan|yanwu|qinye|furong|tunnel|north|teaching)-camera|chemistry-plinth|(lu|huaqiao)-approach|furong-plaza|qinye-front|lot-kit)\.ts$/.test(
       file,
     )
   )

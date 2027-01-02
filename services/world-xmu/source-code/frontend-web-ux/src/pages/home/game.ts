@@ -481,18 +481,19 @@ export class Game {
   get subject() {
     return subjectOf(this);
   }
-  // The walk graph includes the tunnel but not elevated decks or rooftops.
-  get walkingOnGround() {
+  get onFoot() {
     return (
       !this.seated &&
       this.passengerY === undefined &&
       !this.flying &&
       !this.driving &&
       !this.boating &&
-      !this.biking &&
-      !this.onBridge &&
-      !this.onRoof
+      !this.biking
     );
+  }
+  // The walk graph includes the tunnel but not elevated decks or rooftops.
+  get walkingOnGround() {
+    return this.onFoot && !this.onBridge && !this.onRoof;
   }
   get underground() {
     return (

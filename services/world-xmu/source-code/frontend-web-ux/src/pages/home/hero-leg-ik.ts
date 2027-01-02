@@ -40,6 +40,8 @@ export function legIK(thigh: T.Object3D, shin: T.Object3D, boot: T.Object3D) {
   return {
     reach,
     folded,
+    knee,
+    ankle: foot,
     solve(
       target: T.Vector3,
       rotation: T.Quaternion,

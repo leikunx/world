@@ -396,6 +396,20 @@ export class WalkSurfaces {
   nearby(x: number, z: number) {
     return !!(at(this.decks, x, z) || at(this.barriers, x, z));
   }
+  // The exposed side of a straight flight need not match the height of a
+  // single riser. Only consider the obstacle beside the current level.
+  stairBeside(x: number, z: number, y: number) {
+    const decks = at(this.decks, x, z);
+    if (!decks) return;
+    for (const d of decks) {
+      if (!d.count || d.arc || d.profile || d.top - y < 0.035) continue;
+      const dx = x - d.x,
+        dz = z - d.z;
+      const gap = Math.abs(dx * d.c - dz * d.s) - d.half;
+      if (gap < 0 || gap > 0.34 || Math.abs(dx * d.s + dz * d.c) > d.depth + 1.2) continue;
+      if (Math.abs(height(d, x, z) - y) < 0.73) return d;
+    }
+  }
   blocked(x: number, z: number, low: number, high: number, r: number) {
     const rows = at(this.barriers, x, z);
     if (!rows) return false;

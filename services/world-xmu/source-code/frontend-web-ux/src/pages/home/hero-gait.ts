@@ -1,5 +1,9 @@
 import { MathUtils } from "three";
 
+// The pivot uses one short landing while the torso catches up to a
+// sprint reversal. Its duration is shared with the foot contact solver.
+const pivotDuration = 0.14;
+
 export type HeroGait = {
   dt: number;
   phase: number;
@@ -14,6 +18,7 @@ export type HeroGait = {
   turn: number;
   grade?: number;
   reversal?: number;
+  pivotTime?: number;
   strideScale?: number;
   weight: number;
   support: number;
@@ -38,6 +43,7 @@ const initial = {
   turn: 0,
   grade: 0,
   reversal: 0,
+  pivotTime: 0,
   strideScale: 1,
   weight: 0,
   support: 0,
@@ -57,21 +63,27 @@ export function strideCadence(speed: number) {
 // Read the resolved player position once per rendered frame. A collision,
 // a turn or a short slide advances only the distance the player travelled.
 // Phase zero denotes left heel strike, half a cycle denotes right strike.
-export function heroGait() {
+export function heroGait({ interpolated = false } = {}) {
   const frame = { ...initial };
   let x = 0,
     z = 0,
     yaw = 0,
     valid = false;
   let ground: number | undefined;
+  let settling = 0;
   let riseRate = 0;
   let reversalAt = Infinity;
   let reversalStrength = 0;
+  let pivotPhase = 0;
+  let strideOffset = 0;
+  let pivotElapsed = Infinity;
   function reset() {
     valid = false;
     ground = undefined;
+    settling = 0;
     riseRate = reversalStrength = 0;
-    reversalAt = Infinity;
+    reversalAt = pivotElapsed = Infinity;
+    strideOffset = 0;
     Object.assign(frame, initial);
   }
   function sample(p: { x: number; z: number; yaw: number }, dt: number, supportY?: number) {
@@ -100,6 +112,12 @@ export function heroGait() {
     const previous = frame.speed;
     if (active && priorTravel > 1) {
       const opposition = -(dx * frame.velocityX + dz * frame.velocityZ) / (distance * priorTravel);
+      if (opposition > 0.35 && previous > 6.5 && measured > 6.5) {
+        // Sprint cuts push off the nearer foot. Re-time the next stride
+        // over the turn so arms, landing pressure and legs stay in phase.
+        pivotElapsed = 0;
+        pivotPhase = ((frame.phase + 0.25) % 0.5) - 0.25;
+      }
       const impulse =
         smoothstep(previous, 1.1, 5.5) *
         smoothstep(measured, 0.45, 2.2) *
@@ -132,12 +150,33 @@ export function heroGait() {
     riseRate = damp(riseRate, active ? rise / dt : 0, 9, dt);
     const grade = active ? clamp(riseRate / (0.45 * Math.max(speed, 0.65)), -1, 1) : 0;
     frame.grade = damp(frame.grade, grade, 17, dt);
+    if (measured < 5) pivotElapsed = Infinity;
     if (active) {
+      // A stopped walker can already be returning a shoe under the hip
+      // while the run blend fades. Restart in the nearest double support,
+      // halfway through the overlap between heel strike and toe-off.
+      if (!interpolated && !priorTravel && previous < 0.16 && frame.phase > 0) {
+        // When turning back, keep the leading leg as the pivot.
+        const backward = dx * Math.sin(p.yaw) - dz * Math.cos(p.yaw) < 0;
+        const contact = 2 * frame.phase;
+        frame.phase = (backward ? Math.floor(contact) : Math.round(contact)) / 2 + 0.06;
+        strideOffset = 0;
+      }
       // Distance, not an independent playback clock, carries the contacts
       // across the walk/jog and jog/sprint blends.
       const advance = (distance * strideCadence(measured)) / Math.max(measured, 0.25);
-      frame.phase = (frame.phase + advance) % 4096;
+      const turn = clamp(pivotDuration - pivotElapsed, 0, dt) / pivotDuration;
+      // Let both shoes touch down in the new heading. Recover the timing
+      // difference through subsequent travel, never while standing still.
+      const adjustment =
+        pivotElapsed < 0.27
+          ? pivotPhase * turn
+          : -clamp(strideOffset, -0.15 * advance, 0.15 * advance);
+      strideOffset += adjustment;
+      frame.phase = (frame.phase + advance - adjustment) % 4096;
     }
+    pivotElapsed += dt;
+    frame.pivotTime = pivotElapsed <= pivotDuration ? pivotElapsed : 0;
     const moving = smoothstep(speed, 0.08, 0.85);
     frame.weight = damp(frame.weight, moving, active ? 28 : 13, dt);
     if (frame.weight < 0.002 && !active) frame.weight = 0;
@@ -146,6 +185,23 @@ export function heroGait() {
     frame.brake = damp(frame.brake, braking, 16, dt);
     frame.strideScale =
       1 - Math.max(0.33 * frame.brake, 0.42 * frame.reversal, 0.23 * Math.abs(frame.grade));
+    // A visitor's displayed position can move backwards before the turn
+    // catches up. The first sideways displacement may be rounding noise,
+    // so choose the pivot from the turn itself whenever it is available.
+    if (interpolated && !settling && distance && frame.phase > 0) {
+      const sin = Math.sin(p.yaw),
+        cos = Math.cos(p.yaw);
+      if (dx * sin - dz * cos < 0) {
+        const plantRight = angle ? angle < 0 : dx * cos + dz * sin < 0;
+        const rightPlanted = frame.phase % 1 >= 0.5;
+        if (plantRight !== rightPlanted) frame.phase += plantRight ? 0.5 : -0.5;
+      }
+    }
+    settling = distance || angle ? 0.7 : Math.max(0, settling - dt);
+    // An interpolated walker can resume a whole packet ahead. Prepare
+    // the free foot for toe-off before the last idle frame goes to sleep.
+    if (interpolated && !settling && !frame.weight && frame.phase > 0)
+      frame.phase = Math.floor(2 * frame.phase) / 2 + 0.12;
     const step = frame.phase % 0.5;
     const pressure = smoothstep(step, 0, 0.075) * (1 - smoothstep(step, 0.08, 0.24));
     frame.impact = active
@@ -154,5 +210,11 @@ export function heroGait() {
     frame.support = Math.sin(cycle * (frame.phase + 0.03 + 0.06 * frame.sprint)) * frame.weight;
     return frame;
   }
-  return { reset, sample };
+  return {
+    reset,
+    sample,
+    get settling() {
+      return settling > 0;
+    },
+  };
 }

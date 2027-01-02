@@ -379,15 +379,16 @@ async function loadCharacter(scene: T.Scene, key: RigKey) {
     legs?.reset();
     balance?.reset();
     const pose = animate.update(g, dt);
+    // Clear any remaining flight bank before placing the legs on landing.
+    mech?.update(g, t, dt);
     let motion = "idle";
-    if (g.walkingOnGround && hero.visible && legs && balance) {
+    if (g.onFoot && hero.visible && legs && balance) {
       const frame = gait.sample(g.player, dt, g.footSupport?.y ?? g.height);
       balance.pose(frame);
       legs.pose(frame, heroFootGround(g));
       if (frame.speed > 0.12)
         motion = frame.sprint > 0.5 ? "sprint" : frame.jog > 0.5 ? "jog" : "walk";
     } else gait.reset();
-    mech?.update(g, t, dt);
     linling?.(g, t, dt);
     if (rosterFlight && g.flying && !g.biking && !g.firstPerson && !g.closeCamera)
       flight ??= rosterFlight.createFlight(group, hero, character);
@@ -437,6 +438,7 @@ async function loadCharacter(scene: T.Scene, key: RigKey) {
       mesh.view(enabled, paddling);
     },
     resetDining,
+    resetGait: gait.reset,
     move,
     deactivate,
     dispose,
@@ -569,6 +571,8 @@ export async function protagonist(scene: T.Scene, character: Character, outfit =
     root.visible = !photo && !g.driving && g.passengerY === undefined;
     if (!root.visible) {
       active.resetDining();
+      active.resetGait();
+      if (world.dataset.gait !== "idle") world.dataset.gait = "idle";
       bike.use(false);
       dismount();
       if (world.dataset.watercraft !== "off") world.dataset.watercraft = "off";

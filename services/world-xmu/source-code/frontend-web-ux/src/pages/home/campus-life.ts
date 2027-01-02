@@ -348,7 +348,12 @@ export class CampusLife {
     this.loading = true;
     void import("./live-actors")
       .then(({ Visitors }) => {
-        this.visitors = new Visitors(this.scene, this.camera, (peer) => this.openChat(peer));
+        this.visitors = new Visitors(
+          this.scene,
+          this.camera,
+          (peer) => this.openChat(peer),
+          this.input.g,
+        );
         this.visitors.update(this.link.peers);
       })
       .catch(() => this.say("伙伴模型暂时无法载入"))

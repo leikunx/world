@@ -5,6 +5,7 @@ import type { Peer } from "@libraries/xmu-multiplayer/protocol";
 import { isCharacter } from "../../../../backend-service/characters";
 import { shellMaterials } from "./ironman-motion";
 import { greeting } from "./greeting";
+import { visitorGait, type VisitorSite } from "./live-gait";
 import { finishes } from "./mech-colors";
 import { avatarColor } from "./roster-paint";
 
@@ -16,7 +17,12 @@ export function characterOf(p: Peer) {
 
 // Bones and animation timing belong to each person. Geometry and paint
 // are shared between copies of the same character, including photo poses.
-export function costume(asset: Pick<GLTF, "scene" | "animations">, p: Peer) {
+export function costume(
+  asset: Pick<GLTF, "scene" | "animations">,
+  p: Peer,
+  visitor?: T.Group,
+  site?: VisitorSite,
+) {
   const model = clone(asset.scene) as T.Group;
   const character = characterOf(p);
   const mech = character === "changfeng";
@@ -53,10 +59,19 @@ export function costume(asset: Pick<GLTF, "scene" | "animations">, p: Peer) {
       o.material = Array.isArray(o.material) ? o.material.map(painted) : painted(o.material);
   });
   const mixer = new T.AnimationMixer(model);
+  const clips = new Map(asset.animations.map((clip) => [clip.name, clip]));
   let previous: T.AnimationAction | undefined;
   const gesture = greeting(model);
-  function animate(p: Peer, dt: number, wave?: number) {
+  // Foot and flight share a visitor until the next costume change. Photo
+  // clones, riders and paddlers never need a walking rig.
+  const walk =
+    visitor && (p.mode === "foot" || p.mode === "flight")
+      ? visitorGait(model, visitor, site)
+      : undefined;
+  function animate(p: Peer, dt: number, wave?: number, nearby = true) {
     gesture?.reset();
+    const frame = walk?.sample(nearby && p.mode === "foot", dt);
+    const speed = frame?.speed ?? Math.abs(p.speed);
     const name =
       p.mode === "flight"
         ? p.speed > 3
@@ -70,12 +85,12 @@ export function costume(asset: Pick<GLTF, "scene" | "animations">, p: Peer) {
               : "Surf"
             : p.mode === "bike"
               ? "Bike"
-              : Math.abs(p.speed) > 0.1
-                ? character === "ironman" && Math.abs(p.speed) < 2.3
+              : speed > 0.1
+                ? character === "ironman" && speed < 2.3
                   ? "Walk"
                   : "Run"
                 : "Idle";
-    const clip = asset.animations.find((c) => c.name === name);
+    const clip = clips.get(name);
     if (!clip) return;
     const action = mixer.clipAction(clip);
     if (previous !== action) {
@@ -86,9 +101,14 @@ export function costume(asset: Pick<GLTF, "scene" | "animations">, p: Peer) {
         .play();
       previous = action;
     }
-    action.timeScale = name === "Run" ? Math.min(3, Math.abs(p.speed) / 3) : 0.7;
+    if (frame && (name === "Run" || name === "Walk")) {
+      action.timeScale = 0;
+      action.time = (frame.phase % 1) * clip.duration;
+    } else action.timeScale = name === "Run" ? Math.min(3, speed / 3) : 0.7;
     mixer.update(dt);
+    const settling = frame && walk?.pose(frame);
     if (wave !== undefined) gesture?.wave(wave);
+    return settling;
   }
   function dispose() {
     mixer.stopAllAction();

@@ -8,6 +8,7 @@ import { assemble, disposeCar } from "./actors";
 import { slopeAlong } from "./relief";
 import { peerCar } from "./cars";
 import { characterOf, costume } from "./live-costume";
+import type { VisitorSite } from "./live-gait";
 import { egret } from "./outfits";
 import { chassis } from "./bike-chassis";
 import { hull } from "./travel-gear";
@@ -141,16 +142,20 @@ function vehicle(mode: "bike" | "boat" | "chute") {
   return group.clone();
 }
 
-async function localActor(p: Peer, light: (model: T.Group) => void): Promise<Costume> {
+async function localActor(
+  p: Peer,
+  light: (model: T.Group) => void,
+  site?: VisitorSite,
+): Promise<Costume> {
   if (p.mode === "car") return driver(p);
   const [asset, mount] = await Promise.all([
     prototypeFor(p),
     p.mode === "boat" && p.paddle ? preparePaddle(p.paddle) : undefined,
   ]);
-  const rig = costume(asset, p);
+  const model = new T.Group();
+  const rig = costume(asset, p, model, site);
   const jets = p.skin === 1 ? asset.jets?.(rig.model) : undefined;
   rig.model.rotation.y = Math.PI;
-  const model = new T.Group();
   model.add(rig.model);
   const character = characterOf(p);
   const series = seriesOf[character];
@@ -172,7 +177,7 @@ async function localActor(p: Peer, light: (model: T.Group) => void): Promise<Cos
     animate(peer, dt, nearby, wave) {
       flight?.resetPose();
       paddle?.reset();
-      rig.animate(peer, dt, wave);
+      const settling = rig.animate(peer, dt, wave, nearby);
       paddle?.pose(peer.speed, dt, 0.025);
       if (jets) {
         const dropping = peer.mode === "chute";
@@ -190,9 +195,9 @@ async function localActor(p: Peer, light: (model: T.Group) => void): Promise<Cos
           performance.now() / 1000,
           false,
         );
-        return nearby && (dropping || peer.mode === "flight");
+        return settling || (nearby && (dropping || peer.mode === "flight"));
       }
-      if (!hasFlightGear || characterOf(peer) !== character) return;
+      if (!hasFlightGear || characterOf(peer) !== character) return settling;
       const flying = peer.mode === "flight";
       const falling = peer.mode === "chute";
       const now = performance.now() / 1000;
@@ -226,7 +231,7 @@ async function localActor(p: Peer, light: (model: T.Group) => void): Promise<Cos
         begin ? 0 : dt,
       );
       if (begin) light(model);
-      return !!flight;
+      return settling || !!flight;
     },
     dispose() {
       paddle?.reset();
@@ -238,12 +243,17 @@ async function localActor(p: Peer, light: (model: T.Group) => void): Promise<Cos
 }
 
 export class Visitors extends CampusVisitors {
-  constructor(scene: T.Scene, camera: T.PerspectiveCamera, contact: (p: Peer) => void) {
+  constructor(
+    scene: T.Scene,
+    camera: T.PerspectiveCamera,
+    contact: (p: Peer) => void,
+    site?: VisitorSite,
+  ) {
     super(
       scene,
       camera,
       document.getElementById("hud")!,
-      (peer) => localActor(peer, (model) => scene.userData.lightAddedMeshes?.(model)),
+      (peer) => localActor(peer, (model) => scene.userData.lightAddedMeshes?.(model), site),
       undefined,
       contact,
     );
