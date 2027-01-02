@@ -3,6 +3,7 @@ import { NodeIO, type Document } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { characters } from "../../backend-service/characters";
 import { expandModel } from "../../frontend-web-ux/src/shared/expand-model";
+import { packGeometry } from "../../frontend-web-ux/src/shared/geometry-transfer";
 import { packPilot, unpackPilot } from "../../frontend-web-ux/src/shared/pilot-transfer";
 import { partBytes } from "../../frontend-web-ux/src/shared/parts";
 import { avatarLod } from "../avatar-lod";
@@ -179,4 +180,50 @@ test("opening pilot keeps signed zero, large axis jumps and shared accessors exa
     xyz[0] = value;
     expect(() => packPilot(fixture.slice(0))).toThrow("Unexpected Lanyu position");
   }
+});
+
+test("fitting-room previews keep the animated rig and paint channels in a small transfer", async () => {
+  const sizes: Record<string, number> = {};
+  for (const id of Object.keys(characters)) {
+    if (id === "changfeng" || id === "ironman" || id === "lanyu") continue;
+    const file = await source(id).arrayBuffer();
+    const preview = await avatarLod(file, "preview");
+    const full = (await io.readBinary(new Uint8Array(file))).getRoot();
+    const light = (await io.readBinary(new Uint8Array(preview))).getRoot();
+    expect(
+      light
+        .listAnimations()
+        .map((clip) => clip.getName())
+        .sort(),
+    ).toEqual(["Hover", "Idle"]);
+    expect(light.listTextures()).toBeEmpty();
+    expect(
+      light
+        .listSkins()[0]!
+        .listJoints()
+        .map((node) => node.getName()),
+    ).toEqual(
+      full
+        .listSkins()[0]!
+        .listJoints()
+        .map((node) => node.getName()),
+    );
+    const primitives = light.listMeshes()[0]!.listPrimitives();
+    expect(primitives.map((part) => part.getMaterial()?.getName())).toEqual(
+      full
+        .listMeshes()[0]!
+        .listPrimitives()
+        .map((part) => part.getMaterial()?.getName()),
+    );
+    for (const part of primitives) {
+      const count = part.getAttribute("POSITION")!.getCount();
+      expect(count).toBeGreaterThanOrEqual(3);
+      for (const semantic of ["NORMAL", "JOINTS_0", "WEIGHTS_0"])
+        expect(part.getAttribute(semantic)?.getCount()).toBe(count);
+    }
+    const bytes = Bun.zstdCompressSync(new Uint8Array(packGeometry(preview)), { level: 19 });
+    sizes[id] = bytes.byteLength;
+  }
+  expect(Object.keys(sizes)).toHaveLength(10);
+  expect(Math.max(...Object.values(sizes))).toBeLessThan(150_000);
 });

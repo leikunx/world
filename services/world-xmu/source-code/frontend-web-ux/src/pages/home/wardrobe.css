@@ -141,6 +141,33 @@
   display: block;
   outline: none;
 }
+#wardrobe:not([data-quality]) #wardrobeStage {
+  visibility: hidden;
+}
+.lookDetail:not([hidden]) {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #153846;
+  font-size: 12px;
+  background: #f1fffbce;
+  border-radius: 18px;
+  padding: 5px 10px;
+  pointer-events: none;
+}
+#wardrobe[data-state="saving"] .lookDetail {
+  display: none;
+}
+.lookDetail button {
+  background: #153846;
+  color: #f1fffb;
+  padding: 7px 10px;
+  border-radius: 16px;
+  pointer-events: auto;
+}
 #wardrobeStage:active {
   cursor: grabbing;
 }
@@ -275,11 +302,33 @@
   background-color: #c1d3cd;
 }
 .lookCast i {
-  background-image: url("./roster-portraits.webp");
+  position: relative;
+  display: grid;
+  place-items: center;
   background-size: 400% 300%;
+  color: #153846;
+  font-size: 14px;
+  font-style: normal;
+}
+.lookCast i::before {
+  content: attr(data-initial);
 }
 .lookCast [data-character="ironman"] i {
-  background: #25282d url("./ironman-portrait.webp") center/cover;
+  background-position: center;
+  background-size: cover;
+}
+#wardrobe[data-portraits] .lookCast i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-position: inherit;
+  background-image: url("./roster-portraits.webp");
+  background-size: inherit;
+}
+#wardrobe[data-portraits] .lookCast [data-character="ironman"] i::after {
+  background-color: #25282d;
+  background-image: url("./ironman-portrait.webp");
 }
 .lookCast span {
   min-width: 0;

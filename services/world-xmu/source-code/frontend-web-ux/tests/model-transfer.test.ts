@@ -7,7 +7,7 @@ import { expect, spyOn, test } from "bun:test";
 import { download, MissingTransfer } from "../src/shared/download";
 import { packGeometry } from "../src/shared/geometry-transfer";
 import { downloadParts, partBytes } from "../src/shared/parts";
-import { warmPause } from "../src/shared/warm";
+import { canWarm, pauseWarm, warmPause, warmSignal, whenWarm } from "../src/shared/warm";
 import { readModel } from "../src/shared/read-model";
 import { directView, modelBytes } from "../src/pages/home/model-transfer";
 import { packSiming, simingTransfer } from "../src/pages/home/siming-transfer";
@@ -85,7 +85,7 @@ test("gate and direct visits warm only the selected suit and share it with the p
   }
 });
 
-test("the packed release uses the small Lanyu rig only for the game", async () => {
+test("packed wardrobe variants do not change the player or fetch a second small mech", async () => {
   const restore = replaceProperty(globalThis, "__MODEL_PATHS__", {});
   try {
     const { heroFile } = await freshTransfers();
@@ -93,6 +93,11 @@ test("the packed release uses the small Lanyu rig only for the game", async () =
     expect(heroFile(false, "lanyu")).toBe("lanyu.glb");
     expect(heroFile(true, "lanyu", "game")).toBe("egret.glb");
     expect(heroFile(false, "qingxian", "game")).toBe(heroFile(false, "qingxian"));
+    expect(heroFile(false, "lanyu", "preview")).toBe("lanyu-lite.glb");
+    expect(heroFile(true, "lanyu", "preview")).toBe("egret.glb");
+    expect(heroFile(true, "changfeng", "preview")).toBe("changfeng.glb");
+    expect(heroFile(false, "ironman", "preview")).toBe("ironman.glb");
+    expect(heroFile(true, "qingxian", "preview")).toBe("qingxian-lite.glb");
   } finally {
     restore();
   }
@@ -786,4 +791,100 @@ test("the skinned avatar restores every geometry and animation byte", async () =
   );
   const decoded = unpackHero(packed);
   expect(Buffer.from(decoded).equals(Buffer.from(original))).toBe(true);
+});
+
+test("closing a fitting cancels only unclaimed downloads and a rapid return gets fresh bytes", async () => {
+  const restores = [];
+  const page = warmBrowser();
+  const calls: { file: string; signal: AbortSignal; finish: () => void }[] = [];
+  restores.push(
+    replaceProperty(
+      globalThis,
+      "fetch",
+      (file: string, options: RequestInit) =>
+        new Promise<Response>((resolve, reject) => {
+          const signal = options.signal!;
+          calls.push({ file, signal, finish: () => resolve(new Response(model())) });
+          signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+        }),
+    ),
+  );
+  try {
+    const transfer = await freshTransfers();
+    const a = new AbortController();
+    const b = new AbortController();
+    const old = transfer.modelBytes("qingxian.glb", false, { signal: a.signal });
+    const rejected = old.catch((error) => error.name);
+    a.abort();
+    expect(calls[0]!.signal.aborted).toBe(true);
+    const next = transfer.modelBytes("qingxian.glb", false, { signal: b.signal });
+    const cancelled = next.catch((error) => error.name);
+    const game = transfer.modelBytes("qingxian.glb");
+    b.abort();
+    expect(calls).toHaveLength(2);
+    expect(calls[1]!.signal.aborted).toBe(false);
+    calls[1]!.finish();
+    expect(await rejected).toBe("AbortError");
+    expect(await cancelled).toBe("AbortError");
+    const bytes = await game;
+    expect(await transfer.modelBytes("qingxian.glb")).toBe(bytes);
+    expect(calls).toHaveLength(2);
+  } finally {
+    for (const call of calls) call.finish();
+    for (const undo of restores) undo();
+    page.restore();
+  }
+});
+
+test("a fitting interrupts only unfinished district parts and releases them on close", async () => {
+  const browser = warmBrowser();
+  const open = new AbortController();
+  const reads: string[] = [];
+  const progress: number[] = [];
+  const chosen = Promise.withResolvers<void>();
+  let interrupted = false;
+  try {
+    const work = downloadParts(
+      { bytes: partBytes + 1, files: ["kept", "parked"] },
+      {
+        interrupt: warmSignal,
+        awaitSelection: () =>
+          canWarm() ? undefined : new Promise<void>((resolve) => whenWarm(resolve)),
+        progress: (done) => {
+          progress.push(done);
+          if (done === 1) chosen.resolve();
+        },
+        async request(file, { signal }) {
+          reads.push(file);
+          if (file === "kept") return new Response(new Uint8Array(partBytes).fill(4));
+          if (interrupted) return new Response(new Uint8Array([9]));
+          return new Promise<Response>((_, reject) =>
+            signal!.addEventListener("abort", () => {
+              interrupted = true;
+              reject(signal!.reason);
+            }),
+          );
+        },
+      },
+    );
+    await chosen.promise;
+    pauseWarm(open.signal);
+    await Bun.sleep(0);
+    expect(interrupted).toBe(true);
+    expect(progress).toEqual([1]);
+    expect(reads).toEqual(["kept", "parked"]);
+    browser.saveData(true);
+    open.abort();
+    await Bun.sleep(0);
+    expect(reads).toHaveLength(2);
+    browser.saveData(false);
+    const bytes = new Uint8Array(await work);
+    expect(bytes[0]).toBe(4);
+    expect(bytes[partBytes]).toBe(9);
+    expect(reads).toEqual(["kept", "parked", "parked"]);
+    expect(progress).toEqual([1, 2]);
+  } finally {
+    open.abort();
+    browser.restore();
+  }
 });

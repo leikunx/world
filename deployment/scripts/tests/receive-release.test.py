@@ -34,6 +34,8 @@ sha = lambda data: hashlib.sha256(data).hexdigest()
 MODELS = ("campus-site", "campus-overview", "siming-gate", "siming-detail", "hero", "egret",
           "changfeng", "lanyu", "lanyu-lite", "qingxian", "linling", "lingchuan", "tingxue",
           "yanfei", "qitang", "chenzhou", "yelan", "linyu", "zhiqing", "ironman",
+          "qingxian-lite", "linling-lite", "lingchuan-lite", "tingxue-lite", "yanfei-lite",
+          "qitang-lite", "chenzhou-lite", "yelan-lite", "linyu-lite", "zhiqing-lite",
           "campus-white", "watersports", "kayak", "sup", "transit", "luxun", "chen-jiageng",
           "library-letters", "jiannan-letters", "haiyun-gables",
           "jiannan-eaves", "qunxian-carvings", "songen-bays", "furong-arcade",

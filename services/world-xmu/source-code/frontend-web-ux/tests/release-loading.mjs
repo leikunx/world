@@ -12,6 +12,7 @@ import { monumentChecks } from "./release-monuments.mjs";
 import { campusPauseTests } from "./campus-pause.mjs";
 import { priorityChecks } from "./release-priority.mjs";
 import { selectReleaseCases } from "./release-case-selection.mjs";
+import { wardrobeChecks } from "./release-wardrobe.mjs";
 import { avatarModel } from "./critical-requests.mjs";
 import {
   areaFile,
@@ -681,7 +682,8 @@ async function retiredSuit(page, requests) {
     () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
   );
   await expect(world).toHaveAttribute("data-outfit", "落日红");
-  suitRequests(requests, "egret", "lanyu-lite", "lanyu");
+  await expect(page.locator("#wardrobe")).toHaveAttribute("data-state", "error");
+  suitRequests(requests, "egret", "lanyu-lite");
 }
 
 async function savedWardrobe(page, requests) {
@@ -694,11 +696,12 @@ async function savedWardrobe(page, requests) {
   await expect(world).toHaveAttribute("data-outfit", "白鹭机甲");
   suitRequests(requests, "egret");
   assert.ok(!requests.some((path) => path.includes("/changfeng-")));
-  // Cycle through both rigs twice. Only the first change needs a download.
+  // Equipping a pilot colour immediately reuses the game rig. No
+  // high-resolution fitting needs to finish (or start) for this action.
   for (const [index, name] of ["海盐橙", "极光蓝", "落日红", "白鹭机甲", "海盐橙"].entries()) {
     await chooseLook(page, "lanyu", index % 4);
     await expect(world).toHaveAttribute("data-outfit", name);
-    suitRequests(requests, "egret", "lanyu-lite", "lanyu");
+    suitRequests(requests, "egret", "lanyu-lite");
   }
   await page.locator("#pause").tap();
   await page.locator("#save").tap();
@@ -854,12 +857,13 @@ async function defaultWardrobe(page, requests) {
     .poll(() => requests.filter((url) => modelParts("lanyu").includes(url)).length)
     .toBe(modelParts("lanyu").length);
   const wardrobe = page.locator("#wardrobe");
+  await expect(wardrobe).toHaveAttribute("data-quality", "full");
   await wardrobe.locator('button[data-character="qingxian"]').tap();
   await wardrobe.locator('button[data-skin="1"]').tap();
   await page.locator("#wardrobeUse").tap();
   await expect(world).toHaveAttribute("data-hero", "Qingxian");
   await expect(world).toHaveAttribute("data-outfit", "青岚");
-  suitRequests(requests, "lanyu-lite", "lanyu", "qingxian");
+  suitRequests(requests, "lanyu-lite", "lanyu", "qingxian-lite", "qingxian");
 }
 
 async function driveAndRestore(page, requests) {
@@ -2057,6 +2061,7 @@ const checks = selectReleaseCases(
     ...arrivalChecks(origin, playable, modelCount, suitRequests),
     ...campusPauseTests(origin),
     ...priorityChecks(origin, playable, modelCount),
+    ...wardrobeChecks(origin, playable, modelCount, suitRequests),
     travelGear,
     shorePreparation,
     directAerial,

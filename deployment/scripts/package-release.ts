@@ -6,7 +6,7 @@ import { delimiter, dirname, join, resolve } from "node:path";
 import { brotliDecompressSync, gunzipSync, zstdDecompressSync } from "node:zlib";
 import { readRegion } from "../../services/world-xmu/source-code/frontend-web-ux/src/pages/home/area-frame";
 import { unpackGeometry } from "../../services/world-xmu/source-code/frontend-web-ux/src/shared/geometry-transfer";
-import { characters } from "../../services/world-xmu/source-code/backend-service/characters";
+import { characters, hasLightRig } from "../../services/world-xmu/source-code/backend-service/characters";
 import { landmarkFiles } from "../../services/world-xmu/source-code/development-automation/landmark-files";
 import {
   splitRecording,
@@ -59,7 +59,7 @@ const modelNames = [
   "hero",
   "egret",
   ...Object.keys(characters),
-  "lanyu-lite",
+  ...Object.keys(characters).filter(hasLightRig).map((name) => name + "-lite"),
   "campus-white",
   "watersports",
   "kayak",

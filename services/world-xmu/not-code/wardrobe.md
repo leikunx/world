@@ -4,6 +4,12 @@
 
 拖动模型可以转到背面看装备。点「转一圈」会转回起始角度。「近看」对准眉眼，「试飞」展示这名角色的飞行姿态与特效。未解锁的角色和配色也能试穿。点 **使用** 才会穿到身上。关闭、取消体验或下载失败都会保留当前搭配。原有的通用换装快捷键已经移除。选用钢铁侠后，**T** 专用于切换战甲。
 
+## 弱网试穿
+
+打开装扮页就能选人、选皮肤或返回。头像没到时，列表会先显示名字。左侧或上方的轻量模型一出现就能拖动、换色和试飞。停留半秒后，当前角色自动加载高清模型，保留配色、角度、缩放和飞行状态。长风、钢铁侠和白鹭装甲直接显示完整版本。
+
+切换角色或关闭装扮页会取消旧预览独占的下载。切到后台时暂停加载，回到前台后继续当前选择。开启省流模式或浏览器报告 2G 及更慢的网络时，可以手动点 **加载高清**。网络恢复后，当前选择会自动升级。高清加载失败仍能用轻量模型，初次试穿失败可点 **重新加载**。点 **使用** 时，游戏需要备齐走路、跑步等完整动作，弱网下可能仍需等待，成功后才会更改存档。
+
 ## 六组十三人
 
 | 系列     | 男角色           | 女角色 | 怎么解锁                                                             |
@@ -40,7 +46,8 @@
 - [角色表与成就条件](../source-code/backend-service/characters.ts)记录角色、系列、体验进度和皮肤字段校验。[皮肤表](../source-code/frontend-web-ux/src/pages/home/outfits.ts)处理新旧档案，[涂装](../source-code/frontend-web-ux/src/pages/home/roster-paint.ts)按主色、辅色和饰边着色。
 - 蓝羽重制与十名新角色各有一份 [Sculta 白模](../models/skyblade/)、一份可编辑的 [Blender 工程](../models/roster/) 和一份带骨骼的 [游戏模型](../source-code/frontend-web-ux/public/assets/)。长风保留[原机甲工程与专用骨骼](changfeng.md)，仅调整悬停时双腿的姿态。
 - 原创角色先用 Sculta 检查比例、连通和落脚点，再参考即梦 Seedream 5.5 的五视图，在 Blender 细化五官、发束、服饰、关节权重及七段动作。参考图留在本地图鉴。工程记录白模和设计图板的 SHA-256，发丝纹理打包在模型中。
-- 进入游戏只请求当前角色。蓝羽首次进入使用保留同一骨架与动作的精简模型，装扮页按需请求完整模型。头像图集随装扮页载入。构建时对模型逐字节验证，再按不超过 98,000 字节分片，原工程和白模不放入客户端。
+- 进入游戏只请求当前角色。蓝羽试穿复用进场时的轻量模型，其他十位人形角色在构建时生成只保留站立和悬停动作的[轻量模型](../source-code/development-automation/avatar-lod.ts)。每个轻量模型压缩后小于 150,000 字节。所有模型按不超过 98,000 字节分片，构建时逐字节验证还原结果，原工程和白模不放入客户端。
+- [试穿加载逻辑](../source-code/frontend-web-ux/src/pages/home/wardrobe-loading.ts)优先获取当前选择，自动升级时最多同时取两片。浏览器可以复用已下载的带哈希分片。装扮页和游戏共用角色数据，关闭试穿不会取消游戏已接手的请求。
 
 钢铁侠的[可编辑工程](../models/roster/ironman.blend)包含便装与战甲两个集合。两套网格共用骨架，独立烘焙接触阴影。第一个 UV 通道记录着甲顺序，第二个提供头发纹理坐标。毛孔与胡茬由客户端按需生成。参见[参考与验收记录](ironman.md)。
 
@@ -65,5 +72,7 @@ blender --background --factory-startup --python-exit-code 1 -P source-code/blend
 bun run build:dev
 bun run test:e2e '/tests/(ironman|wardrobe|wardrobe-roster|wardrobe-journeys|trial-story|changfeng)\.e2e\.ts$'
 ```
+
+开发服务器按需从原始 GLB 生成轻量预览。分片、请求顺序和缓存需要用构建产物复验。在同一隔离数据目录下运行 `bun run preview`，再运行 `bun run test:release http://127.0.0.1:5298/`。[装扮加载回归](../source-code/frontend-web-ux/tests/release-wardrobe.mjs)覆盖延迟、失败、快速切换、后台恢复、断网重连和校园下载竞争。
 
 [观景机位](../source-code/frontend-web-ux/src/pages/home/wardrobe-shots.ts)与[观景回归](../source-code/frontend-web-ux/tests/wardrobe-journeys.e2e.ts)一起维护。变更后复核两处起始构图、切后台、退出、进度、换装与恢复视角。联机协议改动还需复测共享的四校在线服务及旧客户端兼容性。

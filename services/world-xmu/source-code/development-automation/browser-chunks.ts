@@ -176,6 +176,10 @@ export function moduleGroup(id: string) {
   if (/\/frontend-web-ux\/src\/(App\.tsx|styles\.css)$/.test(id)) return "App";
   const file = id.split("/pages/home/")[1];
   if (!file) return;
+  // Keep the pause menu usable offline. Only opening the fitting room
+  // requests its renderer, portraits and the selected model.
+  if (/^(wardrobe(-flow|-loading)?|fox-clues)\.ts$/.test(file) || file === "wardrobe.css")
+    return "App";
   // Both dining poses use the opening rig. Keep the arm and leg solvers
   // together so the stair controller fits in the character bundle.
   if (

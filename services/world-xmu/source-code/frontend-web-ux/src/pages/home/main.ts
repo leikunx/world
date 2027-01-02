@@ -15,6 +15,7 @@ import {
 import { canWarm, onWarmChange, prepareModules } from "../../shared/warm";
 import { groupPrompt } from "./group-prompt";
 import { startTelemetry as connectTelemetry } from "../../shared/telemetry";
+import { wardrobeFlow } from "./wardrobe-flow";
 import { needsDockModel, directView, MissingTransfer, modelBytes } from "./model-transfer";
 import { dockOrigin } from "./training-dock";
 import { protagonist } from "./hero";
@@ -674,7 +675,7 @@ async function start(
   document.getElementById("trialOpen")!.onclick = () => void openTrials();
   let journey: import("./wardrobe-flow").View | undefined;
   const wardrobeOpen = document.getElementById("wardrobeOpen") as HTMLButtonElement;
-  async function dress(reward = false) {
+  function dress(reward = false) {
     if (
       waiting ||
       journey ||
@@ -684,16 +685,8 @@ async function start(
     )
       return;
     if (!menu.open) input.openMap();
-    const ticket = menuGeneration();
-    wardrobeOpen.disabled = true;
+    if (!menu.open) return;
     try {
-      const { wardrobeFlow } = await import("./wardrobe-flow");
-      if (
-        !menu.open ||
-        ticket !== menuGeneration() ||
-        document.querySelector("dialog[open]:not(#menu)")
-      )
-        return;
       wardrobeFlow(
         {
           input,
@@ -713,14 +706,12 @@ async function start(
       );
     } catch (error) {
       console.warn("Wardrobe unavailable", error);
-      if (menu.open) hint.textContent = "角色装扮加载失败，请联网重试";
-      else input.notify("角色装扮加载失败，请重试");
-    } finally {
-      wardrobeOpen.disabled = false;
+      if (!menu.open) input.openMap();
+      hint.textContent = "角色装扮暂时无法打开，请重试";
     }
   }
-  input.openReward = () => void dress(true);
-  wardrobeOpen.onclick = () => void dress();
+  input.openReward = () => dress(true);
+  wardrobeOpen.onclick = () => dress();
   const journal = document.querySelector<HTMLDialogElement>("#album")!;
   let album: import("./album").Album | undefined;
   async function openAlbum() {

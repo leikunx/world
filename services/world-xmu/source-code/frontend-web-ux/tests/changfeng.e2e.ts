@@ -98,7 +98,7 @@ test.describe("角色和皮肤", () => {
   });
 });
 
-test("closing a pending mech fitting preserves the player and reuses its transfer", async ({
+test("closing a pending mech fitting aborts it without affecting the player or a new fitting", async ({
   page,
 }) => {
   await seedSave(page, { ...new Game().snapshot(), outfit: undefined, experiences });
@@ -111,6 +111,12 @@ test("closing a pending mech fitting preserves the player and reuses its transfe
   expect(models).toEqual(["/assets/egret.glb"]);
   const wardrobe = await openWardrobe(page);
   const select = wardrobe.locator("button[data-character=changfeng]");
+  const cancelled = page.waitForEvent(
+    "requestfailed",
+    (request) =>
+      request.url().endsWith("/assets/changfeng.glb") &&
+      /ABORTED/i.test(request.failure()?.errorText ?? ""),
+  );
   try {
     const request = page.waitForRequest("**/assets/changfeng.glb");
     await select.click();
@@ -124,18 +130,21 @@ test("closing a pending mech fitting preserves the player and reuses its transfe
     await expect(world).toHaveAttribute("data-outfit", "白鹭机甲");
     expect((await stored(page))?.state?.character).toBeUndefined();
     await page.locator("#wardrobeOpen").click();
+    const fresh = page.waitForRequest("**/assets/changfeng.glb");
     await select.click();
+    await fresh;
     await expect(wardrobe).toHaveAttribute("data-state", "loading");
   } finally {
     gate.resolve();
   }
+  await cancelled;
   await expect(wardrobe).toHaveAttribute("data-state", "ready");
   await wardrobe.locator("button[data-skin='2']").click();
   await expect(world).toHaveAttribute("data-hero", "Lanyu");
   await wear(page);
   await expect(world).toHaveAttribute("data-hero", "Changfeng");
   await expect(world).toHaveAttribute("data-outfit", "潮汐");
-  expect(models).toEqual(["/assets/egret.glb", "/assets/changfeng.glb"]);
+  expect(models).toEqual(["/assets/egret.glb", "/assets/changfeng.glb", "/assets/changfeng.glb"]);
   expect(await page.pageErrors()).toEqual([]);
 });
 

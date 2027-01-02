@@ -16,9 +16,8 @@ export const runtime = service + "source-code/backend-service/";
 export const client = service + "dist/client/";
 export const source = service + "source-code/frontend-web-ux/public/";
 export const transitSource = service + "source-code/frontend-web-ux/src/pages/home/transit.glb";
-export const roster = [
+const previewCharacters = [
   "lanyu",
-  "lanyu-lite",
   "qingxian",
   "linling",
   "lingchuan",
@@ -29,8 +28,8 @@ export const roster = [
   "yelan",
   "linyu",
   "zhiqing",
-  "ironman",
 ];
+export const roster = [...previewCharacters.flatMap((name) => [name, name + "-lite"]), "ironman"];
 export const modelNames = [
   "campus-site",
   "campus-overview",

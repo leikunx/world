@@ -3,6 +3,13 @@ import { NodeIO, VertexLayout, type Primitive } from "@gltf-transform/core";
 import { ALL_EXTENSIONS, KHRMeshQuantization } from "@gltf-transform/extensions";
 import { MeshoptEncoder } from "meshoptimizer/encoder";
 import { MeshoptSimplifier } from "meshoptimizer/simplifier";
+import { characters, hasLightRig } from "../backend-service/characters";
+
+// Lanyu also uses the light mesh in the game. The other ten light
+// meshes are requested only for the selected fitting-room preview.
+export const liteAvatars = Object.keys(characters)
+  .filter(hasLightRig)
+  .map((name) => name + "-lite");
 
 // Retain material boundaries and use a tighter error for the face, hair,
 // and cockpit hands. Closely spaced features need a smaller error in metres.
@@ -96,7 +103,7 @@ function shrink(primitive: Primitive) {
   }
 }
 
-export async function avatarLod(source: ArrayBuffer) {
+export async function avatarLod(source: ArrayBuffer, purpose: "game" | "preview" = "game") {
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).setVertexLayout(VertexLayout.SEPARATE);
   await Promise.all([MeshoptSimplifier.ready, MeshoptEncoder.ready]);
   const avatar = await io.readBinary(new Uint8Array(source));
@@ -123,6 +130,18 @@ export async function avatarLod(source: ArrayBuffer) {
         ),
     );
     for (const uv of uvs) uv?.dispose();
+  }
+  // The studio mixes only these two poses. Dispose the unused samplers
+  // and their orphaned keyframes, retaining shared time accessors.
+  if (purpose === "preview") {
+    for (const clip of root.listAnimations()) {
+      if (clip.getName() === "Idle" || clip.getName() === "Hover") continue;
+      for (const channel of clip.listChannels()) channel.dispose();
+      for (const sampler of clip.listSamplers()) sampler.dispose();
+      clip.dispose();
+    }
+    for (const accessor of root.listAccessors())
+      if (accessor.listParents().length === 1) accessor.dispose();
   }
   // Rotation keys are unit quaternions. glTF supports normalized signed
   // shorts here, so Three.js restores them without a new runtime decoder.

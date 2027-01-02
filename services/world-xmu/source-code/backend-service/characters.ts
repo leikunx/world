@@ -19,6 +19,11 @@ export function isCharacter(value: unknown): value is Character {
   return typeof value === "string" && Object.hasOwn(characters, value);
 }
 
+// The two mechanical rigs need their original geometry and animation tracks.
+export function hasLightRig(id: string) {
+  return isCharacter(id) && id !== "changfeng" && id !== "ironman";
+}
+
 export const required = {
   jet: [],
   mech: ["lake", "field"],

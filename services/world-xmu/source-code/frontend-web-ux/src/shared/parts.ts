@@ -1,5 +1,5 @@
-import { download, maxModelBytes, type AssetRequest } from "./download";
-import type { warmPause } from "./warm";
+import { download, maxModelBytes, MissingTransfer, type AssetRequest } from "./download";
+import { type warmPause, warmSignal } from "./warm";
 
 // Count decimal bytes. Leave headroom for file formats and response headers.
 export const partBytes = 98_000;
@@ -9,6 +9,12 @@ export type ModelParts = ResourceParts & { raw: number };
 export type PartProgress = (done: number, total: number) => void | Promise<void>;
 
 export type PartSchedule = {
+  signal?: AbortSignal;
+  // Optional upgrades can use fewer slots than a foreground transfer.
+  concurrency?: number;
+  // A staged scene can yield even the current read. Keep completed
+  // slices and retry the interrupted one when its owner resumes.
+  interrupt?: () => AbortSignal | undefined;
   progress?: PartProgress;
   // Pause the next read, retry or decode without reporting a failed piece
   // as completed. All three must respect the currently selected view.
@@ -22,7 +28,6 @@ type Options = PartSchedule & {
   request?: AssetRequest;
   protocol?: string;
   priority?: RequestPriority;
-  signal?: AbortSignal;
   offlineFallback?: boolean;
 };
 
@@ -40,6 +45,8 @@ export async function downloadParts(
     )?.nextHopProtocol,
     priority,
     signal,
+    concurrency,
+    interrupt,
     offlineFallback,
   }: Options = {},
 ) {
@@ -63,7 +70,12 @@ export async function downloadParts(
   let next = 0,
     done = 0;
   async function read() {
-    while (next < parts.files.length && !cancel.signal.aborted && !speculative?.retired) {
+    let retry: number | undefined;
+    while (
+      (retry !== undefined || next < parts.files.length) &&
+      !cancel.signal.aborted &&
+      !speculative?.retired
+    ) {
       const optional = speculative && !speculative.priority;
       if (optional) {
         const wait = speculative.reserve();
@@ -72,7 +84,9 @@ export async function downloadParts(
           continue;
         }
       }
-      const index = next++;
+      const index: number = retry ?? next++;
+      retry = undefined;
+      const pause = optional ? warmSignal() : interrupt?.();
       const offset = index * partBytes;
       try {
         bytes ??= new Uint8Array(parts.bytes);
@@ -82,10 +96,18 @@ export async function downloadParts(
           offlineFallback: optional || offlineFallback,
           canRetry: optional ? speculative.canRetry : undefined,
           beforeRetry: awaitSelection,
-          signal: cancel.signal,
+          signal:
+            pause && AbortSignal.any ? AbortSignal.any([cancel.signal, pause]) : cancel.signal,
           target: bytes.subarray(offset, offset + partBytes),
         });
       } catch (error) {
+        // A foreground choice can reclaim the connection, but it cannot
+        // resurrect a missing hash or a job cancelled by its own consumer.
+        if (pause?.aborted && !cancel.signal.aborted && !(error instanceof MissingTransfer)) {
+          retry = index;
+          if (!optional) await awaitSelection?.();
+          continue;
+        }
         // Stop parked readers before a failed optional request frees a slot.
         speculative?.retire();
         throw error;
@@ -93,16 +115,19 @@ export async function downloadParts(
         if (optional) speculative.release();
       }
       if (awaitSelection && !cancel.signal.aborted) await awaitSelection();
-      if (progress && !cancel.signal.aborted) await progress(++done, parts.files.length);
+      if (!cancel.signal.aborted) {
+        done++;
+        if (progress) await progress(done, parts.files.length);
+      }
     }
   }
   try {
     // Park spare readers during speculation. A visit wakes all of them
     // immediately, even while both low-priority responses are in flight.
-    const slots = protocol === "h2" || protocol?.startsWith("h3") ? 8 : 5;
+    const slots = concurrency ?? (protocol === "h2" || protocol?.startsWith("h3") ? 8 : 5);
     await Promise.all(Array.from({ length: Math.min(slots, parts.files.length) }, read));
     signal?.throwIfAborted();
-    if (!bytes || next < parts.files.length) throw new Error("Preload retired");
+    if (!bytes || done < parts.files.length) throw new Error("Preload retired");
     return bytes.buffer;
   } finally {
     signal?.removeEventListener("abort", abort);

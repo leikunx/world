@@ -1,7 +1,6 @@
 import * as T from "three";
-import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
+import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { seriesOf } from "../../../../backend-service/characters";
-import { loadSuit } from "./hero";
 import { finishes } from "./mech-colors";
 import { skinIndex, wearsArmor, type Wardrobe } from "./outfits";
 import { paintAvatar } from "./roster-paint";
@@ -183,16 +182,23 @@ function prepareRig(
       0,
     );
   }
-  function pose(enabled: boolean, immediate = false) {
+  function pose(enabled: boolean, immediate = false, phase?: number) {
     flying = enabled;
     showForm();
     // The sea-board stance supplies its own motion once the optional effect loads.
     const next = (enabled && series !== "sea" && hover) || idle;
-    if (!next || next === motion) return;
+    if (!next) return;
+    if (next === motion) {
+      if (phase !== undefined) {
+        next.time = phase;
+        mixer.update(0);
+      }
+      return;
+    }
     if (immediate) mixer.stopAllAction();
     else motion?.fadeOut(0.24);
     next.reset();
-    next.time = next.getClip().duration * 0.25;
+    next.time = phase ?? next.getClip().duration * 0.25;
     next.timeScale = enabled ? 0.68 : 0.53;
     if (!immediate) next.fadeIn(0.24);
     motion = next.play();
@@ -268,6 +274,7 @@ function prepareRig(
     portraitHeight,
     dye,
     pose,
+    phase: () => motion?.time,
     suit,
     animate: (dt: number) => {
       suit?.reset();
@@ -278,7 +285,6 @@ function prepareRig(
 }
 
 type Rig = ReturnType<typeof prepareRig>;
-type Entry = { job: Promise<Rig>; rig?: Rig };
 
 export function createPreview(canvas: HTMLCanvasElement) {
   const renderer = new T.WebGLRenderer({
@@ -306,17 +312,14 @@ export function createPreview(canvas: HTMLCanvasElement) {
   scene.add(key, fill, rim, shadow, pivot);
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 25);
 
-  const entries = new Map<string, Entry>();
-  const pending = new Set<Promise<void>>();
+  const entries = new Map<string, Rig>();
   const listeners = new AbortController();
   const options = { signal: listeners.signal };
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const oldTouchAction = canvas.style.touchAction;
   canvas.style.touchAction = "none";
   let active: Rig | undefined;
-  let selectedKey: string | undefined;
   let disposed = false;
-  let cancelShow: (() => void) | undefined;
   let aspect = 0;
   let zoom = 0;
   let frame: number | undefined;
@@ -540,91 +543,64 @@ export function createPreview(canvas: HTMLCanvasElement) {
     { ...options, passive: false },
   );
 
-  function load(look: Wardrobe, key: string, armor: boolean) {
-    const entry: Entry = {
-      job: Promise.all([
-        loadSuit(armor, look.character, "full"),
-        look.character === "ironman" ? import("./ironman") : undefined,
-      ])
-        .then(([asset, module]) => {
-          const rig = prepareRig(asset, look.character, armor, module?.ironMan);
-          if (disposed) rig.dispose();
-          else {
-            entry.rig = rig;
-            trimCache();
-          }
-          return rig;
-        })
-        .catch((error) => {
-          if (entries.get(key) === entry) entries.delete(key);
-          throw error;
-        }),
-    };
-    const finished = entry.job.then(
-      () => {},
-      () => {},
-    );
-    pending.add(finished);
-    void finished.then(() => pending.delete(finished));
-    return entry;
+  function detach() {
+    stopFrame();
+    clearFlight();
+    if (!active) return;
+    active.body.removeFromParent();
+    active.body.position.y = 0;
+    active = undefined;
   }
 
-  function trimCache() {
-    // Keep at most three parsed outfits. The transfer layer and HTTP cache
-    // still share model pieces with the game and with a reopened panel.
-    const ready = [...entries].filter(([, entry]) => entry.rig);
-    const idle = ready.filter(([key, entry]) => key !== selectedKey && entry.rig !== active);
-    for (const [key, entry] of idle.slice(0, Math.max(0, ready.length - 3))) {
-      entry.rig?.dispose();
-      entries.delete(key);
+  // Only the rig changes. The pivot, ongoing drag/spin, zoom, flight
+  // transition and animation phase belong to the same fitting.
+  function select(file: string, look: Wardrobe) {
+    const rig = entries.get(file);
+    if (!rig) return false;
+    entries.delete(file);
+    entries.set(file, rig);
+    rig.dye(look);
+    if (active !== rig) {
+      const phase = active?.character === rig.character ? active.phase() : undefined;
+      const height = active?.body.position.y ?? 0;
+      detach();
+      active = rig;
+      pivot.add(rig.body);
+      rig.body.position.y = height;
+      rig.pose(flightState.flying, true, phase);
+      if (flightState.flying) startFlight(rig);
+      shadow.visible = true;
+      frameModel();
     }
+    request();
+    return true;
   }
 
-  async function show(selected: Wardrobe) {
-    if (disposed) return;
-    cancelShow?.();
-    let cancel!: () => void;
-    const cancelled = new Promise<undefined>((resolve) => {
-      cancel = () => resolve(undefined);
-    });
-    cancelShow = cancel;
-    const look = { ...selected, styles: selected.styles && { ...selected.styles } };
+  async function install(file: string, bytes: ArrayBuffer, look: Wardrobe, signal: AbortSignal) {
+    const [asset, module] = await Promise.all([
+      new GLTFLoader().parseAsync(bytes, "/assets/"),
+      look.character === "ironman" ? import("./ironman") : undefined,
+    ]);
     const armor = look.character === "lanyu" && wearsArmor(look.outfit);
-    const key = armor ? "egret" : look.character;
-    selectedKey = key;
-    try {
-      // A cancelled selection must settle immediately. Let shared transfers
-      // finish for the cache, and avoid starting a queue of unwanted rigs.
-      while (!entries.has(key) && pending.size >= 2) {
-        await Promise.race([...pending, cancelled]);
-        if (cancelShow !== cancel) return;
+    const rig = prepareRig(asset, look.character, armor, module?.ironMan);
+    if (disposed || signal.aborted) {
+      rig.dispose();
+      return;
+    }
+    entries.set(file, rig);
+    select(file, look);
+    // A full rig supersedes its preview. Retain up to three different
+    // looks for immediate backtracking rather than three detail levels.
+    for (const [key, other] of entries) {
+      if (rig !== other && other.character === rig.character && key.endsWith("-lite.glb")) {
+        entries.delete(key);
+        other.dispose();
       }
-      const entry = entries.get(key) ?? load(look, key, armor);
+    }
+    if (entries.size > 3) {
+      const [key, oldest] = entries.entries().next().value!;
       entries.delete(key);
-      entries.set(key, entry);
-      const rig = entry.rig ?? (await Promise.race([entry.job, cancelled]));
-      if (!rig || cancelShow !== cancel) return;
-      rig.dye(look);
-      if (active !== rig) {
-        clearFlight();
-        if (active) {
-          active.pose(false, true);
-          active.body.position.y = 0;
-          active.body.removeFromParent();
-        }
-        active = rig;
-        pivot.add(rig.body);
-        rig.pose(flightState.flying, true);
-        if (flightState.flying) startFlight(rig);
-        shadow.visible = true;
-        frameModel();
-      }
-      trimCache();
-      request();
-    } catch (error) {
-      if (cancelShow === cancel) throw error;
-    } finally {
-      if (cancelShow === cancel) cancelShow = undefined;
+      oldest.dispose();
     }
   }
 
@@ -657,8 +633,6 @@ export function createPreview(canvas: HTMLCanvasElement) {
   function dispose() {
     if (disposed) return;
     disposed = true;
-    cancelShow?.();
-    cancelShow = undefined;
     listeners.abort();
     monitor.disconnect();
     stopFrame();
@@ -668,7 +642,7 @@ export function createPreview(canvas: HTMLCanvasElement) {
     }
     pointers.clear();
     canvas.style.touchAction = oldTouchAction;
-    for (const { rig } of entries.values()) rig?.dispose();
+    for (const rig of entries.values()) rig.dispose();
     entries.clear();
     active = undefined;
     environment.dispose();
@@ -679,5 +653,5 @@ export function createPreview(canvas: HTMLCanvasElement) {
     renderer.dispose();
   }
 
-  return { show, spin, resetView, setFlying, dispose };
+  return { detach, select, install, spin, resetView, setFlying, dispose };
 }

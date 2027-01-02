@@ -96,13 +96,18 @@ for (const mobile of [false, true]) {
   });
 }
 
-test("a late casual suit download cannot overwrite a subsequent armor fitting", async ({
+test("an abandoned preview is cancelled and selecting it again starts just one fresh download", async ({
   page,
 }) => {
   await seedLanyu(page);
   const pending = Promise.withResolvers<void>();
+  const aborted = page.waitForEvent(
+    "requestfailed",
+    (r) =>
+      r.url().endsWith("/assets/lanyu-lite.glb") && /ABORTED/i.test(r.failure()?.errorText ?? ""),
+  );
   let requests = 0;
-  await page.route("**/assets/lanyu.glb", async (route) => {
+  await page.route("**/assets/lanyu-lite.glb", async (route) => {
     requests++;
     await pending.promise;
     await route.continue();
@@ -113,7 +118,7 @@ test("a late casual suit download cannot overwrite a subsequent armor fitting", 
   const wardrobe = await wardrobeFor(page);
   const skin = (index: number) => wardrobe.locator(`button[data-skin="${index}"]`);
   try {
-    const request = page.waitForRequest("**/assets/lanyu.glb");
+    const request = page.waitForRequest("**/assets/lanyu-lite.glb");
     await skin(0).click();
     await request;
     await expect(wardrobe).toHaveAttribute("data-state", "loading");
@@ -124,15 +129,16 @@ test("a late casual suit download cannot overwrite a subsequent armor fitting", 
   } finally {
     pending.resolve();
   }
+  await aborted;
   await wardrobe.locator("#wardrobeClose").click();
   await expect(page.locator("#menu")).toBeVisible();
   expect((await stored(page))?.state?.outfit).toBeUndefined();
   await page.locator("#wardrobeOpen").click();
   await skin(0).click();
-  await expect(wardrobe).toHaveAttribute("data-state", "ready");
+  await expect(wardrobe).toHaveAttribute("data-quality", "lite");
   await wardrobe.locator("#wardrobeUse").click();
   await expect(world).toHaveAttribute("data-outfit", "海盐橙");
-  expect(requests).toBe(1);
+  expect(requests).toBe(2);
   expect(await page.pageErrors()).toEqual([]);
 });
 

@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 import { mapFile, mapFiles } from "./maps";
 import { defineConfig } from "vite";
 import { campusOverview } from "../development-automation/campus-overview";
+import { avatarLod, liteAvatars } from "../development-automation/avatar-lod";
+import { lanyuGameModel } from "./src/pages/home/opening-route";
 import { gates } from "./src/pages/home/gates";
 
 // The Blender sandbox and the walking game use different ground elevations.
@@ -150,6 +152,7 @@ export default defineConfig({
         // coastal footprints, whereas a gate visit can draw without them.
         const vicinity = later("vicinity", ["vicinity"]);
         const extras = later("extras", ["pedestrians", "switcher", "haibin-rows"]);
+        const wardrobe = later("wardrobe", ["wardrobe-preview"]);
         const district = later("district", ["ground", "scenery"], districtFiles);
         const guideFiles = new Set(districtFiles);
         // Leave the tiny launcher and its transfer code at the front of
@@ -157,6 +160,7 @@ export default defineConfig({
         return [
           extras,
           vicinity,
+          wardrobe,
           district,
           later("guide", ["viewpoints", "scene-guide"], guideFiles),
           later("slopes", ["slope-map"]),
@@ -209,6 +213,21 @@ export default defineConfig({
             next(error);
           }
         });
+        // Exercise the same preview rigs on Vite without generating files
+        // under public/ or converting the whole cast at server startup.
+        for (const name of liteAvatars) {
+          const path = server.config.publicDir + "/assets/" + name.slice(0, -5) + ".glb";
+          server.middlewares.use("/assets/" + name + ".glb", async (_req, res, next) => {
+            try {
+              const data = await Bun.file(path).arrayBuffer();
+              const model = await avatarLod(data, name === lanyuGameModel ? "game" : "preview");
+              res.setHeader("Content-Type", "model/gltf-binary");
+              res.end(new Uint8Array(model));
+            } catch (error) {
+              next(error);
+            }
+          });
+        }
         for (const file of mapFiles) {
           server.middlewares.use("/assets/" + file, (_req, res) => {
             res.setHeader("Content-Type", "application/json; charset=utf-8");

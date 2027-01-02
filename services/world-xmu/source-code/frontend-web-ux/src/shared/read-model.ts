@@ -64,6 +64,9 @@ export async function readModel(
     progress,
     awaitSelection,
     preload,
+    interrupt,
+    signal,
+    concurrency,
   }: PartSchedule & {
     background: boolean;
     offlineFallback?: boolean;
@@ -113,6 +116,9 @@ export async function readModel(
         large && encoding === "siming" && (awaitSelection || committed) ? prepare : progress,
       awaitSelection,
       offlineFallback,
+      interrupt,
+      signal,
+      concurrency,
     });
   let model: PackedModel;
   try {
@@ -122,20 +128,26 @@ export async function readModel(
           return get();
         })
       : await get();
+    signal?.throwIfAborted();
     model = { buffer, raw: parts.raw, encoding };
     if (large) {
       stopWaiting();
       try {
         decoder ??= startDecoder();
+        signal?.addEventListener("abort", release, { once: true });
         return await decoder.decode(model);
       } catch (error) {
+        signal?.throwIfAborted();
         console.warn("模型解码进程不可用", error);
+      } finally {
+        signal?.removeEventListener("abort", release);
       }
     }
   } finally {
     release();
   }
   if (background) await yieldForInput();
+  signal?.throwIfAborted();
   // The game never needs the full terrain codec. The worker bundles it,
   // so only a failed or unavailable worker needs this separate module.
   if (encoding !== "site") return expandModel(model);

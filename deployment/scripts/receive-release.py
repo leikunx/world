@@ -43,6 +43,8 @@ REQUIRED = {
 MODEL_NAMES = {"campus-site", "campus-overview", "siming-gate", "siming-detail",
                "hero", "egret", "changfeng", "lanyu", "lanyu-lite", "qingxian", "linling", "lingchuan", "tingxue",
                "yanfei", "qitang", "chenzhou", "yelan", "linyu", "zhiqing", "ironman",
+               *(name + "-lite" for name in ("qingxian", "linling", "lingchuan", "tingxue", "yanfei",
+                                              "qitang", "chenzhou", "yelan", "linyu", "zhiqing")),
                "campus-white", "watersports", "kayak", "sup", "transit", "luxun", "chen-jiageng",
                "library-letters", "jiannan-letters", "haiyun-gables",
                "jiannan-eaves", "qunxian-carvings", "songen-bays", "furong-arcade",

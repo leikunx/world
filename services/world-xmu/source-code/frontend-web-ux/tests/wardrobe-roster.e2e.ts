@@ -28,7 +28,10 @@ const roster = [
 
 type Look = (typeof roster)[number];
 const experiences = Object.values(required).flat();
-const avatarModels = new Set([...Object.keys(characters), "egret", "lanyu-lite"]);
+const avatarModels = new Set([
+  ...Object.keys(characters).flatMap((name) => [name, name + "-lite"]),
+  "egret",
+]);
 const menuFor = (page: Page) => page.locator("#menu");
 const wardrobeFor = (page: Page) => page.locator("#wardrobe");
 const characterButton = (wardrobe: Locator, character: Character) =>
@@ -158,10 +161,20 @@ test("十三位角色的非默认配色、步行与飞行可在逐个读档和�
       await expect(wardrobe.locator(".lookProgress")).toHaveText("已解锁 13 / 13");
       if (character === "lanyu") expect(models).toEqual(["lanyu"]);
       const previous = await page.locator("#world").getAttribute("data-outfit");
+      const before = models.length;
       await characterButton(wardrobe, character).click();
       await skinButton(wardrobe, index).click();
       await expect(page.locator("#world")).toHaveAttribute("data-outfit", previous!);
       await apply(page, wardrobe, look);
+      // The current rig is already available. The two mechanical rigs each
+      // use a single tier. All other new fittings precede the gameplay model.
+      const expected =
+        character === "lanyu"
+          ? []
+          : character === "changfeng" || character === "ironman"
+            ? [character]
+            : [character + "-lite", character];
+      expect(models.slice(before), characters[character] + "试穿与使用").toEqual(expected);
       if (character === "lanyu") outfit = index;
       else if (character === "changfeng") mechSkin = index;
       else styles[character] = index;

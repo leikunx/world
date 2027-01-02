@@ -1,5 +1,5 @@
 import { downloadParts } from "../../shared/parts";
-import { canWarm, prepareModules } from "../../shared/warm";
+import { canWarm, prepareModules, stageDistrict, warmSignal } from "../../shared/warm";
 import * as T from "three";
 import { Game } from "./game";
 import { buildGate, entranceShell } from "./opening";
@@ -214,6 +214,7 @@ export function streamCampus(scene: T.Scene, game: Game, high: boolean, canvas: 
   let required = false;
   let paused: Promise<void> | undefined;
   let resume: (() => void) | undefined;
+  const travel = new AbortController();
   // Park the remaining requests, retries and decoder together, retaining
   // successful parts until the player returns or chooses to travel.
   function awaitSelection() {
@@ -225,17 +226,21 @@ export function streamCampus(scene: T.Scene, game: Game, high: boolean, canvas: 
   async function complete() {
     const campus = await buildings();
     if (!opening) return;
+    await awaitSelection();
     const prepare = scene.userData.loadDistrictShaders?.();
     const stagedScene = new T.Scene();
     const collision = new Game();
     // Let low-priority desktop textures overlap decoding and the remaining
     // scene work, once all the district model bytes have arrived.
     warmDistrict(!required, {
+      interrupt: () => (required ? undefined : warmSignal()),
       progress(done, total) {
         if (done === total) canvas.dispatchEvent(new Event("districtdownload"));
       },
       awaitSelection,
     });
+    if (!required) await stageDistrict(travel.signal, awaitSelection);
+    await awaitSelection();
     await assemble(stagedScene, collision, high, opening, awaitSelection);
     const rest = await loadBuildings(stagedScene, districtTransfer, roofs, true);
     stagedScene.add(rest.scene);
@@ -287,6 +292,7 @@ export function streamCampus(scene: T.Scene, game: Game, high: boolean, canvas: 
   }
   function ready() {
     required = true;
+    travel.abort();
     return start();
   }
   return {
