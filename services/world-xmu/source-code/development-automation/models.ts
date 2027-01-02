@@ -8,7 +8,7 @@ import { packChangfeng } from "./changfeng";
 import { unpackChangfeng } from "../frontend-web-ux/src/pages/home/changfeng-transfer";
 import { unpackHero } from "../frontend-web-ux/src/pages/home/hero-transfer";
 import { resolve } from "node:path";
-import { decompress } from "fzstd";
+import { ModelCache } from "./model-cache";
 import { packPilot, unpackPilot } from "../frontend-web-ux/src/shared/pilot-transfer";
 import { packGeometry, unpackGeometry } from "../frontend-web-ux/src/shared/geometry-transfer";
 import { partBytes, type ModelParts } from "../frontend-web-ux/src/shared/parts";
@@ -48,6 +48,7 @@ function packedModel(
 export async function prepareModels(web: string) {
   const source = resolve(web, "public/assets");
   const generated = new Map<string, Uint8Array>();
+  const cache = new ModelCache();
   // Compress the whole layer before cutting it. This preserves long runs
   // across boundaries and avoids hundreds of tiny requests for the terrain.
   function parts(
@@ -56,9 +57,7 @@ export async function prepareModels(web: string) {
     level = 19,
     suffix: ".bin" | ".part" = ".bin",
   ): ModelParts {
-    const frame = Bun.zstdCompressSync(data, { level });
-    const restored = decompress(frame);
-    if (digest(restored) !== digest(data)) throw Error("Model compression changed " + name);
+    const frame = cache.compress(name, data, level);
     const files: string[] = [];
     for (let offset = 0; offset < frame.byteLength; offset += partBytes) {
       const part = frame.subarray(offset, offset + partBytes);
@@ -124,6 +123,7 @@ export async function prepareModels(web: string) {
     const part = parts(name, bytes, 9, ".part");
     return { bytes: part.bytes, files: part.files };
   });
+  cache.finish();
   async function write(client: string) {
     for (const [name, bytes] of generated) await Bun.write(resolve(client, name), bytes);
     generated.clear();

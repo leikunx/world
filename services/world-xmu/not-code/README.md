@@ -231,6 +231,12 @@ Only the shared script, configuration and telemetry requests use the existing sa
 - `bun run build:dev` runs checks and the build in parallel, then verifies the generated pages, file sizes, compression and asset reconstruction. The root command `bun run build:dev --service world-xmu` also runs the deployment tests.
 - Use a separate `WORLD_XMU_DATA_DIRECTORY` for local previews. The location files in [test/dataset](../test/dataset/) support modeling and manual review. The client build uses the generated assets.
 
+### Local model cache
+
+The build reuses Zstandard frames for unchanged models and opening areas. The key includes the exact input bytes, compression level, Bun version and revision, platform and architecture. Every hit passes a checksum and a byte-for-byte decompression check before splitting. Missing or damaged entries are rebuilt. The build log reports how many frames were reused and compressed.
+
+On macOS the default directory is `~/Library/Caches/world-xmu/models`. Other systems use `world-xmu/models` under the local application data directory or `~/.cache`. An absolute `XDG_CACHE_HOME` overrides the cache root. After preparing the models, the build removes older entries to keep the cache within 256 MiB, preferring the current build's frames. The cache stays outside the release. Set `WORLD_XMU_MODEL_CACHE=0` to build without reading or writing it.
+
 ## Geography and image references
 
 The [derived map database](../source-code/frontend-web-ux/src/pages/home/siming.json) and the in-game 地图数据 download contain 208 mapped building outlines and 340 road or path sections plus water, fields and coastline. © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), distributed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Local metres are measured east and south of 118.100° E, 24.437° N using 101390 and −110760 metres per degree respectively. Geometry is clipped and simplified. Some heights and widths are inferred. Visual checks use the [official campus map](https://zs.xmu.edu.cn/zsdt/smxq.htm) and [university gallery](https://www.xmu.edu.cn/sdgl/xyfg.htm).
